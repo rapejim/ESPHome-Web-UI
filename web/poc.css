@@ -929,3 +929,13 @@ footer {
     animation: fan-spin 0.85s linear infinite !important;
   }
 }
+
+
+/* Draw the power state as SVG so OFF icons render consistently on mobile fonts. */
+.climate-selector-current-icon svg,
+.climate-chip-icon svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+}
