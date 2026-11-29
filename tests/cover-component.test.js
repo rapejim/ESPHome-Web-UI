@@ -1,0 +1,10 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {getCoverPresentation,buildCoverCommandParams}=require("../web/src/cover-component.js");
+test("cover detects position, tilt and movement capabilities",()=>{const v=getCoverPresentation({name:"Persiana",state:"OPEN",attributes:{position:0.6,tilt:0.25,current_operation:"OPENING"}});assert.equal(v.name,"Persiana");assert.equal(v.supportsPosition,true);assert.equal(v.supportsTilt,true);assert.equal(v.position,0.6);assert.equal(v.tilt,0.25);assert.equal(v.isMoving,true);assert.equal(v.status,"Abriendo");});
+test("binary cover does not expose position or tilt sliders",()=>{const v=getCoverPresentation({state:"CLOSED",attributes:{value:0,current_operation:"IDLE"}});assert.equal(v.supportsPosition,false);assert.equal(v.supportsTilt,false);assert.equal(v.status,"Cerrada");});
+test("cover assumed state is identified and intermediate position is clamped",()=>{const v=getCoverPresentation({state:"OPEN",attributes:{position:1.4,assumed_state:true,current_operation:"IDLE"}});assert.equal(v.position,1);assert.equal(v.assumedState,true);assert.equal(v.status,"Posición estimada: 100 %");});
+test("cover reports closing and idle states",()=>{assert.equal(getCoverPresentation({attributes:{current_operation:"CLOSING"}}).status,"Cerrando");assert.equal(getCoverPresentation({state:"OPEN",attributes:{current_operation:"IDLE"}}).status,"Abierta");});
+test("cover position and tilt commands use normalized 0..1 values",()=>{const p=buildCoverCommandParams({position:0.75,tilt:0.2});assert.equal(p.get("position"),"0.75");assert.equal(p.get("tilt"),"0.2");});
+test("cover command parameters are clamped and omit invalid values",()=>{const p=buildCoverCommandParams({position:1.5,tilt:-0.2});assert.equal(p.get("position"),"1");assert.equal(p.get("tilt"),"0");assert.equal(buildCoverCommandParams({position:"invalid",tilt:null}).toString(),"");});
