@@ -690,7 +690,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.7.5</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.7.6</span> · Sin servicios externos</footer>
       </main>
     `;
 
