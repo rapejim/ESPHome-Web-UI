@@ -29,7 +29,7 @@ The proof of concept has been validated on ESP32-C6 Mini hardware. Readings, con
 - Phase 9: browser-based visual dashboard editor, without rebuilding or reflashing.
 - Phase 10: generic fan (`fan`) components.
 - Phase 11: generic climate (`climate`) component with controls adapted to each entity's advertised capabilities.
-- Phase 12 (in progress): generic `number` and `select` components, adapting controls to their advertised limits and options.
+- Phase 12: generic `number` and `select` components, adapting controls to their advertised limits and options.
 - Phase 13: generic `cover` component with open, close, stop, position and tilt controls based on advertised capabilities.
 - Phase 14 (in progress): read-only `text_sensor` component, integrated into the readings group.
 
