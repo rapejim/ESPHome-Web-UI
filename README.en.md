@@ -33,7 +33,7 @@ The proof of concept has been validated on ESP32-C6 Mini hardware. Readings, con
 - Phase 13: generic `cover` component with open, close, stop, position and tilt controls based on advertised capabilities.
 - Phase 14: read-only `text_sensor` component, integrated into the readings group.
 
-See the [proposed architecture](docs/architecture.en.md) for the next implementation's layers, decisions and scope.
+See the [current architecture](docs/architecture.en.md) for the implemented layers, responsibilities and current decisions.
 
 ## Proof of concept
 
