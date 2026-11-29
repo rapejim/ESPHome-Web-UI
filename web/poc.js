@@ -202,7 +202,7 @@
  const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,groups:[
   {id:"readings",title:"Estado ambiental",domains:["sensor"],layout:"sensors",order:10},
   {id:"binary",title:"Sensores binarios",domains:["binary_sensor"],layout:"sensors",order:20},
-  {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate"],layout:"controls",order:30}],entities:{}};
+  {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate","number","select"],layout:"controls",order:30}],entities:{}};
  const clone=value=>JSON.parse(JSON.stringify(value));
  function mergeDashboardConfig(base,saved){
   if(!saved||typeof saved!=="object"||Array.isArray(saved))return base;
@@ -243,7 +243,7 @@
   if(root)root.DashboardEditor=api.DashboardEditor;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
-  const DOMAINS=["sensor","binary_sensor","switch","button","light","fan","climate"];
+  const DOMAINS=["sensor","binary_sensor","switch","button","light","fan","climate","number","select"];
   const el=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="class")node.className=value;else if(key==="checked")node.checked=value;else node.setAttribute(key,value);}if(text!==undefined)node.textContent=text;return node;};
   const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
   class DashboardEditor extends HTMLElement{
@@ -748,6 +748,62 @@ card.classList.toggle("climate-active",v.mode!=="OFF");card.classList.toggle("en
   return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
 });
 
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const num=v=>v!==undefined&&v!==null&&v!==""&&v!=="NA"&&Number.isFinite(Number(v))?Number(v):null;
+function getNumberPresentation(entity){
+ const a=entity.attributes||{},value=num(a.value)??num(entity.state),min=num(a.min_value)??num(a.min),max=num(a.max_value)??num(a.max),step=num(a.step);
+ return {name:entity.name||entity.objectId||"Número",value,min,max,step:step>0?step:1,unit:typeof a.uom==="string"?a.uom:(typeof a.unit_of_measurement==="string"?a.unit_of_measurement:""),mode:a.mode===1||a.mode==="box"?"box":"slider",hasRange:min!==null&&max!==null&&max>min};
+}
+function clampNumber(value,min,max){const n=num(value);if(n===null)return null;return Math.min(max,Math.max(min,n));}
+function buildNumberCommandParams(value,min,max){const raw=num(value),n=raw===null?null:(Number.isFinite(min)&&Number.isFinite(max)?clampNumber(raw,min,max):raw),p=new URLSearchParams();if(n!==null)p.set("value",String(n));return p;}
+function formatNumber(value,step){const decimals=Math.max(0,Math.min(6,(String(step).split(".")[1]||"").length));return Number(value).toFixed(decimals);}
+function createNumberCard(entity,onCommand){
+ const card=document.createElement("article");card.className="card number-card";card.dataset.entityId=entity.id;
+ card.innerHTML='<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
+ const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input");
+ const paint=()=>{const min=Number(slider.min),max=Number(slider.max),v=Number(slider.value);slider.style.setProperty("--range-progress",((v-min)/(max-min)*100)+"%");card.querySelector(".number-value").textContent=formatNumber(v,Number(slider.step))+(card._unit?" "+card._unit:"");};
+ const send=()=>{if(card._timer)clearTimeout(card._timer);const value=Number(card._hasRange?slider.value:input.value);const params=buildNumberCommandParams(value,card._hasRange?Number(slider.min):null,card._hasRange?Number(slider.max):null);if(params.has("value")){card._draft=value;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}};
+ slider.addEventListener("input",()=>{paint();});slider.addEventListener("change",send);input.addEventListener("change",send);
+ updateNumberCard(card,entity);return card;
+}
+function updateNumberCard(card,entity){
+ card._lastEntity=entity;const v=getNumberPresentation(entity);card._unit=v.unit;card.querySelector(".actuator-name").textContent=v.name;
+ const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input"),control=card.querySelector(".number-control");
+ card._hasRange=v.hasRange;control.hidden=!v.hasRange;input.hidden=v.hasRange;
+ if(v.hasRange){slider.min=String(v.min);slider.max=String(v.max);slider.step=String(v.step);input.min=String(v.min);input.max=String(v.max);input.step=String(v.step);}
+ let value=v.value;if(card._draft!==null&&card._draft!==undefined){if(Math.abs((v.value??NaN)-card._draft)<1e-6){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}else if(Date.now()<card._draftUntil)value=card._draft;else card._draft=null;}
+ if(value===null){card.querySelector(".number-value").textContent="—";return;}
+ if(v.hasRange){if(document.activeElement!==slider||card._draft!==null)slider.value=String(clampNumber(value,v.min,v.max));const decimals=formatNumber(value,v.step);card.querySelector(".number-value").textContent=decimals+(v.unit?" "+v.unit:"");const pct=(Number(slider.value)-v.min)/(v.max-v.min)*100;slider.style.setProperty("--range-progress",pct+"%");}
+ else{input.value=String(value);card.querySelector(".number-value").textContent=String(value)+(v.unit?" "+v.unit:"");}
+}
+return{getNumberPresentation,clampNumber,buildNumberCommandParams,createNumberCard,updateNumberCard};
+});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function getSelectPresentation(entity){const a=entity.attributes||{},options=Array.isArray(a.option)?[...new Set(a.option.filter(x=>typeof x==="string"))]:[];return{name:entity.name||entity.objectId||"Selector",value:typeof a.value==="string"?a.value:(typeof entity.state==="string"?entity.state:""),options};}
+function buildSelectCommandParams(option,options){const p=new URLSearchParams();if(typeof option==="string"&&options.includes(option))p.set("option",option);return p;}
+function createSelectCard(entity,onCommand){
+ const card=document.createElement("article");card.className="card select-card";card.dataset.entityId=entity.id;
+ card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3><button class="select-toggle" type="button" aria-expanded="false"><span class="select-current-icon" aria-hidden="true">☷</span><span class="select-current-value">Seleccionar</span><span aria-hidden="true">⌄</span></button></div><div class="select-options" hidden></div>';
+ const toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
+ toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));optionsBox.hidden=!open;card.classList.toggle("is-open",open);});
+ card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;toggle.setAttribute("aria-expanded","false");optionsBox.hidden=true;card.classList.remove("is-open");for(const button of optionsBox.children)button.setAttribute("aria-pressed",String(button.dataset.option===option));card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
+ updateSelectCard(card,entity);return card;
+}
+function updateSelectCard(card,entity){
+ card._lastEntity=entity;const v=getSelectPresentation(entity);card.querySelector(".actuator-name").textContent=v.name;card._options=v.options;
+ const current=card._draft&&Date.now()<card._draftUntil?card._draft:v.value;card.querySelector(".select-current-value").textContent=current||"Seleccionar";
+ const box=card.querySelector(".select-options"),signature=v.options.join("\u0000");
+ if(box.dataset.options!==signature){box.replaceChildren();box.dataset.options=signature;for(const option of v.options){const button=document.createElement("button");button.type="button";button.className="select-option";button.dataset.option=option;button.textContent=option;button.addEventListener("click",()=>card._choose(option));box.append(button);}}
+ for(const button of box.children)button.setAttribute("aria-pressed",String(button.dataset.option===current));
+ card.hidden=v.options.length===0;
+ if(card._draft&&v.value===card._draft){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}
+}
+return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSelectCard};
+});
+
 class ESPHomeWebUI extends HTMLElement {
   connectedCallback() {
     if (this.dataset.initialized === "true") return;
@@ -786,7 +842,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.8.7</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.9.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -801,7 +857,9 @@ class ESPHomeWebUI extends HTMLElement {
     this._actuatorCards = new Map();
     this._fanCards = new Map();
     this._climateCards = new Map();
-    this._climateDetailsRequested = new Set();
+    this._numberCards = new Map();
+    this._selectCards = new Map();
+    this._detailRequests = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
@@ -928,7 +986,7 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
@@ -936,6 +994,8 @@ class ESPHomeWebUI extends HTMLElement {
       this._actuatorCards.delete(entity.id);
       this._fanCards.delete(entity.id);
       this._climateCards.delete(entity.id);
+      this._numberCards.delete(entity.id);
+      this._selectCards.delete(entity.id);
       return;
     }
     const displayEntity = {...entity,name:presentation.label||entity.name,description:presentation.description};
@@ -950,6 +1010,20 @@ class ESPHomeWebUI extends HTMLElement {
       if(!card){card=createFanCard(displayEntity,onCommand);this._fanCards.set(entity.id,card);group.grid.append(card);}
       else{updateFanCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
       card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
+    } else if (entity.domain === "number") {
+      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
+      let card=this._numberCards.get(entity.id);
+      if(!card){card=createNumberCard(displayEntity,onCommand);this._numberCards.set(entity.id,card);group.grid.append(card);}
+      else{updateNumberCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
+      card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
+      this._loadEntityDetails(entity,"number");
+    } else if (entity.domain === "select") {
+      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
+      let card=this._selectCards.get(entity.id);
+      if(!card){card=createSelectCard(displayEntity,onCommand);this._selectCards.set(entity.id,card);group.grid.append(card);}
+      else{updateSelectCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
+      card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
+      this._loadEntityDetails(entity,"select");
     } else if (["switch","button","light","climate"].includes(entity.domain)) {
       const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
       const cards=entity.domain==="climate"?this._climateCards:this._actuatorCards;
@@ -971,13 +1045,14 @@ class ESPHomeWebUI extends HTMLElement {
       }
       card.dataset.order=String(presentation.order);
       this._sortGroupCards(group.grid);
-      if(entity.domain==="climate")this._loadClimateDetails(entity);
+      if(entity.domain==="climate")this._loadEntityDetails(entity,"climate");
     }
   }
 
-  async _loadClimateDetails(entity) {
-    if(this._climateDetailsRequested.has(entity.id))return;
-    this._climateDetailsRequested.add(entity.id);
+  async _loadEntityDetails(entity,domain) {
+    const key=entity.id;
+    if(this._detailRequests.has(key))return;
+    this._detailRequests.add(key);
     const path=entity.id.split("/").map(segment=>encodeURIComponent(segment)).join("/");
     try{
       const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
@@ -985,7 +1060,7 @@ class ESPHomeWebUI extends HTMLElement {
       const detail=await response.json();
       this._registry.update(detail);
     }catch(error){
-      this._climateDetailsRequested.delete(entity.id);
+      this._detailRequests.delete(key);
       this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
     }
   }
