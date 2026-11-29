@@ -582,3 +582,11 @@ footer {
 .climate-target{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
 .climate-temperature-control{grid-column:1/-1}
 @media(max-width:520px){.climate-controls{gap:8px}.climate-option-field{padding:8px}.climate-selector-toggle{grid-template-columns:minmax(0,1fr) auto;gap:5px}.climate-field-title{grid-column:1/-1}.climate-selector-current{text-align:left}.climate-selector-chevron{grid-column:2;grid-row:1/3;align-self:center}.climate-target{gap:8px}}
+
+/* Keep selector labels and values readable on narrow two-column cards. */
+@media(max-width:520px){
+  .climate-selector-toggle{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}
+  .climate-field-title{grid-column:1;grid-row:1}
+  .climate-selector-current{grid-column:1;grid-row:2;text-align:left}
+  .climate-selector-chevron{grid-column:2;grid-row:1/3;align-self:center}
+}
