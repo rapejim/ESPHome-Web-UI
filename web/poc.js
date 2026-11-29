@@ -640,6 +640,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
 
   const list=value=>Array.isArray(value)?value.filter(item=>typeof item==="string"&&item.length):[];
   const number=value=>value!==undefined&&value!==null&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
+  const LABELS={OFF:"Apagado",HEAT:"Calor",COOL:"Frío",AUTO:"Automático",HEAT_COOL:"Calor / frío",FAN_ONLY:"Solo ventilador",DRY:"Deshumidificar",ON:"Encendido",LOW:"Bajo",MEDIUM:"Medio",HIGH:"Alto",MIDDLE:"Intermedio",FOCUS:"Dirigido",DIFFUSE:"Difuso",QUIET:"Silencioso",BOTH:"Ambos",VERTICAL:"Vertical",HORIZONTAL:"Horizontal",NONE:"Ninguno",ECO:"Eco",AWAY:"Ausente",BOOST:"Potencia",COMFORT:"Confort",HOME:"Casa",SLEEP:"Sueño",ACTIVITY:"Actividad",HEATING:"Calentando",COOLING:"Enfriando",IDLE:"En espera",DRYING:"Deshumidificando",FAN:"Ventilando",DEFROSTING:"Descongelando"};
 
   function getClimatePresentation(entity){
     const a=entity.attributes||{};
@@ -696,7 +697,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     const signature=options.join("\u0000");
     if(select.dataset.options!==signature){
       select.replaceChildren();
-      options.forEach(option=>{const node=document.createElement("option");node.value=option;node.textContent=option.replaceAll("_"," ");select.append(node);});
+      options.forEach(option=>{const node=document.createElement("option");node.value=option;node.textContent=LABELS[option]||option.replaceAll("_"," ");select.append(node);});
       select.dataset.options=signature;
     }
     if(value&&options.includes(value)&&document.activeElement!==select)select.value=value;
@@ -706,10 +707,10 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     card._lastEntity=entity;
     const view=getClimatePresentation(entity);
     card.querySelector(".actuator-name").textContent=view.name;
-    const status=[view.mode,view.action].filter(Boolean).join(" · ");
+    const status=[LABELS[view.mode]||view.mode,LABELS[view.action]||view.action].filter(Boolean).join(" · ");
     card.querySelector(".climate-status").textContent=status||"Estado no disponible";
     const current=card.querySelector(".climate-current");
-    current.textContent=view.currentTemperature===null?"":view.currentTemperature.toFixed(1)+" "+view.unit;
+    current.textContent=[view.currentTemperature===null?"":view.currentTemperature.toFixed(1)+" "+view.unit,view.currentHumidity===null?"":Math.round(view.currentHumidity)+" %"].filter(Boolean).join(" · ");
     const modeField=card.querySelector(".climate-mode-field");
     modeField.hidden=view.modes.length===0;
     setOptions(card.querySelector(".climate-mode"),view.modes,view.mode);
@@ -722,7 +723,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
         const title=document.createElement("span");title.textContent=label;
         const input=document.createElement("input");input.type="number";input.className="climate-temperature";input.dataset.key=key;
         input.step=String(view.step);if(view.minTemperature!==null)input.min=String(view.minTemperature);if(view.maxTemperature!==null)input.max=String(view.maxTemperature);
-        input.addEventListener("change",()=>{const v=number(input.value);if(v!==null)send({[key]:v});});
+        input.addEventListener("change",()=>{if(!input.checkValidity()){input.reportValidity();return;}const v=number(input.value);if(v!==null)send({[key]:v});});
         wrapper.append(title,input);target.append(wrapper);
       };
       if(view.twoPoint){addTemperature("Temperatura mínima","target_temperature_low",view.targetLow);addTemperature("Temperatura máxima","target_temperature_high",view.targetHigh);}
@@ -782,7 +783,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.7.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.7.1</span> · Sin servicios externos</footer>
       </main>
     `;
 
