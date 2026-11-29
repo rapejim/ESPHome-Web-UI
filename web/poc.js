@@ -995,7 +995,8 @@ class ESPHomeWebUI extends HTMLElement {
 
   _sortGroupCards(grid) {
     const ordered=[...grid.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0));
-    // Keep existing nodes in place on routine SSE updates to preserve scroll anchoring.
+    // Do not detach/reappend cards on every SSE update: doing so can reset
+    // the browser's scroll anchoring on long, mobile dashboards.
     ordered.forEach((card,index)=>{const current=grid.children[index];if(current!==card)grid.insertBefore(card,current||null);});
   }
 
