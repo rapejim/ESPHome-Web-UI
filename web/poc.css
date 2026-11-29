@@ -537,3 +537,23 @@ footer {
 .climate-target { display:contents; }
 .climate-active { border-color:#526f96; }
 @media(max-width:520px){.climate-card{padding:16px}.climate-current{font-size:1.1rem}}
+
+/* Climate controls: compact icon chips and Home Assistant-like temperature sliders. */
+.climate-card{grid-column:1/-1;padding:18px 20px}
+.climate-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.climate-current{color:#dce6f5;font-size:1.2rem;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.climate-controls{display:grid;gap:16px}
+.climate-option-field{display:grid;gap:8px;min-width:0}
+.climate-field-title{color:#aab6c7;font-size:.76rem}
+.climate-chips{display:flex;flex-wrap:wrap;gap:8px}
+.climate-chip{display:inline-flex;min-height:42px;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border:1px solid #3b4a60;border-radius:12px;background:#1a2637;color:#c5d1e0;font:inherit;font-size:.78rem;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.climate-chip[aria-pressed=true]{border-color:#8bb8f4;background:#29466a;color:#fff;box-shadow:inset 0 0 0 1px #8bb8f4}
+.climate-chip-icon{min-width:17px;font-size:1rem;text-align:center}
+.climate-temperature-control{display:grid;gap:10px;min-width:0;padding:12px 14px;border:1px solid #344258;border-radius:13px;background:rgba(17,26,39,.65)}
+.climate-temperature-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#aab6c7;font-size:.78rem}
+.climate-temperature-value{color:#eef2f8;font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+.climate-temperature{width:100%;height:8px;margin:8px 0;appearance:none;-webkit-appearance:none;border-radius:99px;background:linear-gradient(to right,#8bb8f4 var(--range-progress,0%),#3b4a60 var(--range-progress,0%));cursor:pointer;touch-action:pan-y}
+.climate-temperature::-webkit-slider-thumb{width:22px;height:22px;margin-top:-7px;border:3px solid #dceaff;border-radius:50%;background:#8bb8f4;appearance:none;-webkit-appearance:none;box-shadow:0 1px 5px #0008}
+.climate-temperature::-moz-range-thumb{width:16px;height:16px;border:3px solid #dceaff;border-radius:50%;background:#8bb8f4;box-shadow:0 1px 5px #0008}
+.climate-temperature:focus-visible{outline:2px solid #8bb8f4;outline-offset:5px}
+@media(max-width:520px){.climate-card{padding:16px}.climate-current{font-size:1rem}.climate-chip{flex:1 1 auto}}
