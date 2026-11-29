@@ -53,6 +53,7 @@ class ESPHomeWebUI extends HTMLElement {
     this._climateCards = new Map();
     this._numberCards = new Map();
     this._selectCards = new Map();
+    this._fallbackCards = new Map();
     this._detailRequests = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
@@ -180,7 +181,7 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._fallbackCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
@@ -190,6 +191,7 @@ class ESPHomeWebUI extends HTMLElement {
       this._climateCards.delete(entity.id);
       this._numberCards.delete(entity.id);
       this._selectCards.delete(entity.id);
+      this._fallbackCards.delete(entity.id);
       return;
     }
     const displayEntity = {...entity,name:presentation.label||entity.name,description:presentation.description};
@@ -240,7 +242,35 @@ class ESPHomeWebUI extends HTMLElement {
       card.dataset.order=String(presentation.order);
       this._sortGroupCards(group.grid);
       if(entity.domain==="climate")this._loadEntityDetails(entity,"climate");
+    } else {
+      this._upsertFallbackCard(displayEntity,group.grid,presentation.order);
     }
+  }
+
+  _upsertFallbackCard(entity,grid,order) {
+    let card=this._fallbackCards.get(entity.id);
+    if(!card){
+      card=document.createElement("article");
+      card.className="card generic-entity-card";
+      const heading=document.createElement("div");heading.className="generic-entity-heading";
+      const name=document.createElement("strong");name.className="generic-entity-name";
+      const domain=document.createElement("span");domain.className="generic-entity-domain";
+      heading.append(name,domain);
+      const value=document.createElement("div");value.className="generic-entity-value";
+      const description=document.createElement("p");description.className="generic-entity-description";
+      card.append(heading,value,description);card._parts={name,domain,value,description};
+      this._fallbackCards.set(entity.id,card);grid.append(card);
+    } else if(card.parentElement!==grid) grid.append(card);
+    const parts=card._parts;
+    const rawState=entity.state??entity.attributes?.state??entity.attributes?.value;
+    const state=rawState===null||rawState===undefined||rawState===""?"—":String(rawState);
+    const unit=entity.attributes?.unit_of_measurement||entity.attributes?.unit||entity.attributes?.uom||"";
+    parts.name.textContent=entity.name||entity.id;
+    parts.domain.textContent=entity.domain;
+    parts.value.textContent=unit?state+" "+unit:state;
+    parts.description.textContent=entity.description||"";
+    parts.description.hidden=!entity.description;
+    card.dataset.order=String(order);this._sortGroupCards(grid);
   }
 
   async _loadEntityDetails(entity,domain) {

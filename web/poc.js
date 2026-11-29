@@ -243,15 +243,23 @@
   if(root)root.DashboardEditor=api.DashboardEditor;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
-  const DOMAINS=["sensor","binary_sensor","switch","button","light","fan","climate","number","select"];
+  const BASE_DOMAINS=["sensor","binary_sensor","switch","button","light","fan","climate","number","select"];
   const el=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="class")node.className=value;else if(key==="checked")node.checked=value;else node.setAttribute(key,value);}if(text!==undefined)node.textContent=text;return node;};
   const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
+  const domainChip=(domain,checked,onChange)=>{
+    const chip=el("label",{class:"editor-domain-chip"});
+    const input=el("input",{type:"checkbox",checked});
+    input.addEventListener("change",()=>onChange(input.checked));
+    chip.append(input,el("span",{},domain));
+    return chip;
+  };
   class DashboardEditor extends HTMLElement{
     setData(config,entities,onSave){this.config=config;this.entities=entities;this.onSave=onSave;this.render();}
     field(label,control){const wrapper=el("label",{class:"editor-field"});wrapper.append(el("span",{},label),control);return wrapper;}
     render(){
       if(!this.config||!this.entities)return;
       const groups=cloneGroups(this.config.groups||[]);
+      const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,"es"));
       const details=el("details",{class:"dashboard-editor"});
       details.append(el("summary",{},"⚙ Configurar dashboard"));
       const body=el("div",{class:"editor-body"});
@@ -268,7 +276,7 @@
       const newName=el("input",{type:"text",maxlength:"24",class:"editor-input",placeholder:"Nombre del grupo"});
       const domainChecks={};
       const domainBox=el("div",{class:"editor-domain-options"});
-      DOMAINS.forEach(domain=>{const input=el("input",{type:"checkbox",checked:["sensor","binary_sensor"].includes(domain)});domainChecks[domain]=input;domainBox.append(this.field(domain,input));});
+      domains.forEach(domain=>{const chip=domainChip(domain,["sensor","binary_sensor"].includes(domain),()=>{});domainChecks[domain]=chip.querySelector("input");domainBox.append(chip);});
       const add=el("button",{type:"button",class:"button secondary"},"Añadir grupo");
       create.append(newName,domainBox,add);
       groupContent.append(create,groupList);
@@ -349,13 +357,16 @@
           heading.append(this.field("Orden",groupOrder),remove);
           const title=el("input",{type:"text",maxlength:"24",class:"editor-input",value:group.title});
           title.addEventListener("input",()=>{group.title=title.value;heading.querySelector("strong").textContent=group.title;refreshGroupOptions();updateSize();});
-          const domains=el("div",{class:"editor-domain-options"});
-          DOMAINS.forEach(domain=>{
-            const input=el("input",{type:"checkbox",checked:group.domains.includes(domain)});
-            input.addEventListener("change",()=>{group.domains=input.checked?[...new Set([...group.domains,domain])]:group.domains.filter(item=>item!==domain);group.layout=group.domains.some(item=>["sensor","binary_sensor"].includes(item))?"sensors":"controls";refreshGroupOptions();updateSize();});
-            domains.append(this.field(domain,input));
+          const domainOptions=el("div",{class:"editor-domain-options"});
+          domains.forEach(domain=>{
+            const chip=domainChip(domain,group.domains.includes(domain),checked=>{
+              group.domains=checked?[...new Set([...group.domains,domain])]:group.domains.filter(item=>item!==domain);
+              group.layout=group.domains.some(item=>["sensor","binary_sensor"].includes(item))?"sensors":"controls";
+              refreshGroupOptions();updateSize();
+            });
+            domainOptions.append(chip);
           });
-          card.append(heading,this.field("Nombre",title),this.field("Dominios",domains));groupList.append(card);
+          const domainField=el("div",{class:"editor-field"});domainField.append(el("span",{},"Dominios"),domainOptions);card.append(heading,this.field("Nombre",title),domainField);groupList.append(card);
         });
       };
       refreshGroups();refreshGroupOptions();
@@ -365,8 +376,8 @@
         const title=newName.value.trim();if(!title){status.textContent="Indica un nombre para el grupo.";return;}
         const id=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,18);
         if(!id||groups.some(group=>group.id===id)){status.textContent="Nombre de grupo no válido o repetido.";return;}
-        const domains=DOMAINS.filter(domain=>domainChecks[domain].checked);
-        groups.push({id,title,domains,layout:domains.some(domain=>["sensor","binary_sensor"].includes(domain))?"sensors":"controls",order:(groups.length+1)*10});
+        const selectedDomains=domains.filter(domain=>domainChecks[domain]?.checked);
+        groups.push({id,title,domains:selectedDomains,layout:selectedDomains.some(domain=>["sensor","binary_sensor"].includes(domain))?"sensors":"controls",order:(groups.length+1)*10});
         newName.value="";refreshGroups();refreshGroupOptions();updateSize();
       });
       save.addEventListener("click",async()=>{
@@ -786,17 +797,17 @@ function getSelectPresentation(entity){const a=entity.attributes||{},options=Arr
 function buildSelectCommandParams(option,options){const p=new URLSearchParams();if(typeof option==="string"&&options.includes(option))p.set("option",option);return p;}
 function createSelectCard(entity,onCommand){
  const card=document.createElement("article");card.className="card select-card";card.dataset.entityId=entity.id;
- card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3><button class="select-toggle" type="button" aria-expanded="false"><span class="select-current-icon" aria-hidden="true">☷</span><span class="select-current-value">Seleccionar</span><span aria-hidden="true">⌄</span></button></div><div class="select-options" hidden></div>';
- const toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
- toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));optionsBox.hidden=!open;card.classList.toggle("is-open",open);});
- card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;toggle.setAttribute("aria-expanded","false");optionsBox.hidden=true;card.classList.remove("is-open");for(const button of optionsBox.children)button.setAttribute("aria-pressed",String(button.dataset.option===option));card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
+ card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3></div><section class="climate-option-field select-field"><button class="climate-selector-toggle select-toggle" type="button" aria-expanded="false"><span class="climate-field-title">Opción</span><span class="climate-selector-current"><span class="climate-selector-current-icon select-current-icon" aria-hidden="true">☷</span><span class="climate-selector-current-label select-current-value">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips select-options" hidden></div></section>';
+ const field=card.querySelector(".select-field"),toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
+ toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));optionsBox.hidden=!open;field.classList.toggle("is-open",open);});
+ card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;toggle.setAttribute("aria-expanded","false");optionsBox.hidden=true;field.classList.remove("is-open");for(const button of optionsBox.children)button.setAttribute("aria-pressed",String(button.dataset.option===option));card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
  updateSelectCard(card,entity);return card;
 }
 function updateSelectCard(card,entity){
  card._lastEntity=entity;const v=getSelectPresentation(entity);card.querySelector(".actuator-name").textContent=v.name;card._options=v.options;
  const current=card._draft&&Date.now()<card._draftUntil?card._draft:v.value;card.querySelector(".select-current-value").textContent=current||"Seleccionar";
  const box=card.querySelector(".select-options"),signature=v.options.join("\u0000");
- if(box.dataset.options!==signature){box.replaceChildren();box.dataset.options=signature;for(const option of v.options){const button=document.createElement("button");button.type="button";button.className="select-option";button.dataset.option=option;button.textContent=option;button.addEventListener("click",()=>card._choose(option));box.append(button);}}
+ if(box.dataset.options!==signature){box.replaceChildren();box.dataset.options=signature;for(const option of v.options){const button=document.createElement("button");button.type="button";button.className="climate-chip select-option";button.dataset.option=option;const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent="•";const text=document.createElement("span");text.textContent=option;button.append(icon,text);button.addEventListener("click",()=>card._choose(option));box.append(button);}}
  for(const button of box.children)button.setAttribute("aria-pressed",String(button.dataset.option===current));
  card.hidden=v.options.length===0;
  if(card._draft&&v.value===card._draft){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}
@@ -842,7 +853,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.9.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.9.2</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -859,6 +870,7 @@ class ESPHomeWebUI extends HTMLElement {
     this._climateCards = new Map();
     this._numberCards = new Map();
     this._selectCards = new Map();
+    this._fallbackCards = new Map();
     this._detailRequests = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
@@ -986,7 +998,7 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._fallbackCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
@@ -996,6 +1008,7 @@ class ESPHomeWebUI extends HTMLElement {
       this._climateCards.delete(entity.id);
       this._numberCards.delete(entity.id);
       this._selectCards.delete(entity.id);
+      this._fallbackCards.delete(entity.id);
       return;
     }
     const displayEntity = {...entity,name:presentation.label||entity.name,description:presentation.description};
@@ -1046,7 +1059,35 @@ class ESPHomeWebUI extends HTMLElement {
       card.dataset.order=String(presentation.order);
       this._sortGroupCards(group.grid);
       if(entity.domain==="climate")this._loadEntityDetails(entity,"climate");
+    } else {
+      this._upsertFallbackCard(displayEntity,group.grid,presentation.order);
     }
+  }
+
+  _upsertFallbackCard(entity,grid,order) {
+    let card=this._fallbackCards.get(entity.id);
+    if(!card){
+      card=document.createElement("article");
+      card.className="card generic-entity-card";
+      const heading=document.createElement("div");heading.className="generic-entity-heading";
+      const name=document.createElement("strong");name.className="generic-entity-name";
+      const domain=document.createElement("span");domain.className="generic-entity-domain";
+      heading.append(name,domain);
+      const value=document.createElement("div");value.className="generic-entity-value";
+      const description=document.createElement("p");description.className="generic-entity-description";
+      card.append(heading,value,description);card._parts={name,domain,value,description};
+      this._fallbackCards.set(entity.id,card);grid.append(card);
+    } else if(card.parentElement!==grid) grid.append(card);
+    const parts=card._parts;
+    const rawState=entity.state??entity.attributes?.state??entity.attributes?.value;
+    const state=rawState===null||rawState===undefined||rawState===""?"—":String(rawState);
+    const unit=entity.attributes?.unit_of_measurement||entity.attributes?.unit||entity.attributes?.uom||"";
+    parts.name.textContent=entity.name||entity.id;
+    parts.domain.textContent=entity.domain;
+    parts.value.textContent=unit?state+" "+unit:state;
+    parts.description.textContent=entity.description||"";
+    parts.description.hidden=!entity.description;
+    card.dataset.order=String(order);this._sortGroupCards(grid);
   }
 
   async _loadEntityDetails(entity,domain) {
