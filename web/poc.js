@@ -276,7 +276,7 @@
       const newName=el("input",{type:"text",maxlength:"24",class:"editor-input",placeholder:"Nombre del grupo"});
       const domainChecks={};
       const domainBox=el("div",{class:"editor-domain-options"});
-      domains.forEach(domain=>{const chip=domainChip(domain,["sensor","binary_sensor"].includes(domain),()=>updateSize());domainChecks[domain]=chip.querySelector("input");domainBox.append(chip);});
+      domains.forEach(domain=>{const chip=domainChip(domain,["sensor","binary_sensor"].includes(domain),()=>{});domainChecks[domain]=chip.querySelector("input");domainBox.append(chip);});
       const add=el("button",{type:"button",class:"button secondary"},"Añadir grupo");
       create.append(newName,domainBox,add);
       groupContent.append(create,groupList);
