@@ -115,4 +115,4 @@ The declarative configuration lives in `web/src/dashboard-config.js` and is bund
 
 ## Next deliverable
 
-Expand ESPHome domain coverage with generic `number` and `select` components. Controls must discover limits, steps and options through the detail REST API, respect the values advertised by each entity and send only supported parameters. Next, prioritize domains with movement controls and states, such as `cover`, while retaining physical testing on ESP32-C6 Mini.
+Expand ESPHome domain coverage with a read-only `text_sensor` component, integrated into the readings group and safely presenting potentially long text states. Preserve dashboard group editor compatibility and validate both ESP32 examples in CI before requesting ESP32-C6 Mini hardware testing.
