@@ -64,6 +64,7 @@ class ESPHomeWebUI extends HTMLElement {
     this._numberCards = new Map();
     this._selectCards = new Map();
     this._coverCards = new Map();
+    this._lockCards = new Map();
     this._fallbackCards = new Map();
     this._detailRequests = new Set();
     this._groupContainers = new Map();
@@ -192,7 +193,7 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._textSensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._coverCards.get(entity.id) || this._fallbackCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._textSensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._coverCards.get(entity.id) || this._lockCards.get(entity.id) || this._fallbackCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
@@ -204,6 +205,7 @@ class ESPHomeWebUI extends HTMLElement {
       this._numberCards.delete(entity.id);
       this._selectCards.delete(entity.id);
       this._coverCards.delete(entity.id);
+      this._lockCards.delete(entity.id);
       this._fallbackCards.delete(entity.id);
       return;
     }
@@ -215,6 +217,12 @@ class ESPHomeWebUI extends HTMLElement {
       this._upsertDashboardCard(displayEntity,this._textSensorCards,group.grid,createTextSensorCard,updateTextSensorCard,presentation.order);
     } else if (entity.domain === "binary_sensor") {
       this._upsertDashboardCard(displayEntity,this._binarySensorCards,group.grid,createBinarySensorCard,updateBinarySensorCard,presentation.order);
+    } else if (entity.domain === "lock") {
+      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
+      let card=this._lockCards.get(entity.id);
+      if(!card){card=createLockCard(displayEntity,onCommand);this._lockCards.set(entity.id,card);group.grid.append(card);}
+      else{updateLockCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
+      card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
     } else if (entity.domain === "fan") {
       const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
       let card=this._fanCards.get(entity.id);
