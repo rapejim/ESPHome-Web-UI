@@ -71,6 +71,7 @@ fan:
   - platform: template
     name: "Ventilador demo"
     id: demo_fan
+    restore_mode: NO_RESTORE
     has_oscillating: true
     speed_count: 3
 
