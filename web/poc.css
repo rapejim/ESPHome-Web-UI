@@ -434,7 +434,14 @@ footer {
 }
 
 
-[hidden]{display:none!important}.binary-sensor-card .sensor-value{font-size:1.65rem}.binary-sensor-card.binary-active{border-color:#51d49a}.binary-sensor-card.binary-inactive{border-color:#52647d}
+[hidden]{display:none!important}.binary-sensor-card .sensor-value{font-size:1.65rem}.binary-sensor-card.binary-active{border-color:#526f96}.binary-sensor-card.binary-inactive{border-color:#52647d}
+
+/* Shared active-state treatment for entities with an on/off state. */
+.actuator-card.entity-active,
+.binary-sensor-card.entity-active,
+.climate-card.climate-active {
+  border: 2px solid #526f96;
+}
 
 .actuators-grid {
   display: grid;
