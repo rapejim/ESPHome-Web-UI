@@ -45,7 +45,7 @@ Two board configurations are currently available, both sharing the same frontend
 - JavaScript module: [web/poc.js](web/poc.js)
 - Stylesheet: [web/poc.css](web/poc.css)
 
-The UI automatically displays `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select`, `cover` and `text_sensor` entities received from ESPHome. It uses ESPHome's `/events` SSE stream for state updates and log messages, and its REST endpoints to send commands. For climate entities, it requests `detail=all` to discover supported modes, temperature ranges, fan settings, swing modes and presets, showing only controls advertised by the device.
+The UI automatically displays `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` and `cover` entities received from ESPHome. It uses ESPHome's `/events` SSE stream for state updates and log messages, and its REST endpoints to send commands. For climate entities, it requests `detail=all` to discover supported modes, temperature ranges, fan settings, swing modes and presets, showing only controls advertised by the device.
 
 ## Dashboard configuration
 
