@@ -158,9 +158,8 @@ select:
       - "Ausente"
     initial_option: "Automático"
     set_action:
-      - logger.log:
-          format: "Select option requested: %s"
-          args: ["x"]
+      - lambda: |-
+          ESP_LOGI("select", "Selected option: %s", x.c_str());
 
 output:
   - platform: template
