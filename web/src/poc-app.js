@@ -47,6 +47,7 @@ class ESPHomeWebUI extends HTMLElement {
     this._logCount = this.querySelector("#log-count");
     this._logStatus = this.querySelector("#log-status");
     this._sensorCards = new Map();
+    this._textSensorCards = new Map();
     this._binarySensorCards = new Map();
     this._actuatorCards = new Map();
     this._fanCards = new Map();
@@ -182,10 +183,11 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._coverCards.get(entity.id) || this._fallbackCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._textSensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._coverCards.get(entity.id) || this._fallbackCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
+      this._textSensorCards.delete(entity.id);
       this._binarySensorCards.delete(entity.id);
       this._actuatorCards.delete(entity.id);
       this._fanCards.delete(entity.id);
@@ -200,6 +202,8 @@ class ESPHomeWebUI extends HTMLElement {
     const group = this._getGroupContainer(presentation.group);
     if (entity.domain === "sensor") {
       this._upsertDashboardCard(displayEntity,this._sensorCards,group.grid,createSensorCard,updateSensorCard,presentation.order);
+    } else if (entity.domain === "text_sensor") {
+      this._upsertDashboardCard(displayEntity,this._textSensorCards,group.grid,createTextSensorCard,updateTextSensorCard,presentation.order);
     } else if (entity.domain === "binary_sensor") {
       this._upsertDashboardCard(displayEntity,this._binarySensorCards,group.grid,createBinarySensorCard,updateBinarySensorCard,presentation.order);
     } else if (entity.domain === "fan") {
