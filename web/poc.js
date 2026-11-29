@@ -200,7 +200,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
  const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,groups:[
-  {id:"readings",title:"Estado ambiental",domains:["sensor"],layout:"sensors",order:10},
+  {id:"readings",title:"Estado ambiental",domains:["sensor","text_sensor"],layout:"sensors",order:10},
   {id:"binary",title:"Sensores binarios",domains:["binary_sensor"],layout:"sensors",order:20},
   {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate","number","select","cover"],layout:"controls",order:30}],entities:{}};
  const clone=value=>JSON.parse(JSON.stringify(value));
@@ -243,7 +243,7 @@
   if(root)root.DashboardEditor=api.DashboardEditor;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
-  const BASE_DOMAINS=["sensor","binary_sensor","switch","button","light","fan","climate","number","select","cover"];
+  const BASE_DOMAINS=["sensor","text_sensor","binary_sensor","switch","button","light","fan","climate","number","select","cover"];
   const el=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="class")node.className=value;else if(key==="checked")node.checked=value;else node.setAttribute(key,value);}if(text!==undefined)node.textContent=text;return node;};
   const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
   const domainChip=(domain,checked,onChange)=>{
@@ -405,6 +405,28 @@ function getSensorPresentation(entity){const a=entity.attributes||{};return{name
 function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span><span class="sensor-description"></span>';updateSensorCard(card,entity);return card;}
 function updateSensorCard(card,entity){const v=getSensorPresentation(entity);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.unit;card.querySelector(".sensor-description").textContent=v.description;}
 return{getSensorPresentation,createSensorCard,updateSensorCard};});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function getTextSensorPresentation(entity){
+ const attributes=entity.attributes||{},raw=entity.state??attributes.value??attributes.state;
+ return {name:entity.name||entity.objectId||"Sensor de texto",value:raw===null||raw===undefined||raw===""?"—":String(raw),description:entity.description||""};
+}
+function createTextSensorCard(entity){
+ const card=document.createElement("article");
+ card.className="card sensor-card text-sensor-card";card.dataset.entityId=entity.id;
+ card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-description"></span>';
+ updateTextSensorCard(card,entity);return card;
+}
+function updateTextSensorCard(card,entity){
+ const view=getTextSensorPresentation(entity);
+ card.querySelector(".card-label").textContent=view.name;
+ card.querySelector(".sensor-value").textContent=view.value;
+ const description=card.querySelector(".sensor-description");
+ description.textContent=view.description;description.hidden=!view.description;
+}
+return {getTextSensorPresentation,createTextSensorCard,updateTextSensorCard};
+});
 
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
 function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{name:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
@@ -903,7 +925,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.10.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.11.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -914,6 +936,7 @@ class ESPHomeWebUI extends HTMLElement {
     this._logCount = this.querySelector("#log-count");
     this._logStatus = this.querySelector("#log-status");
     this._sensorCards = new Map();
+    this._textSensorCards = new Map();
     this._binarySensorCards = new Map();
     this._actuatorCards = new Map();
     this._fanCards = new Map();
@@ -1049,10 +1072,11 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._coverCards.get(entity.id) || this._fallbackCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._textSensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._coverCards.get(entity.id) || this._fallbackCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
+      this._textSensorCards.delete(entity.id);
       this._binarySensorCards.delete(entity.id);
       this._actuatorCards.delete(entity.id);
       this._fanCards.delete(entity.id);
@@ -1067,6 +1091,8 @@ class ESPHomeWebUI extends HTMLElement {
     const group = this._getGroupContainer(presentation.group);
     if (entity.domain === "sensor") {
       this._upsertDashboardCard(displayEntity,this._sensorCards,group.grid,createSensorCard,updateSensorCard,presentation.order);
+    } else if (entity.domain === "text_sensor") {
+      this._upsertDashboardCard(displayEntity,this._textSensorCards,group.grid,createTextSensorCard,updateTextSensorCard,presentation.order);
     } else if (entity.domain === "binary_sensor") {
       this._upsertDashboardCard(displayEntity,this._binarySensorCards,group.grid,createBinarySensorCard,updateBinarySensorCard,presentation.order);
     } else if (entity.domain === "fan") {
