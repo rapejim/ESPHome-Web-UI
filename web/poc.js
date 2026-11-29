@@ -676,6 +676,9 @@ return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,crea
     const container=field.querySelector(".climate-chips");
     const toggle=field.querySelector(".climate-selector-toggle");
     const current=field.querySelector(".climate-selector-current");
+    const currentIcon=current.querySelector(".climate-selector-current-icon");
+    const currentLabel=current.querySelector(".climate-selector-current-label");
+    const setCurrent=value=>{currentIcon.textContent=ICONS[value]||"•";currentLabel.textContent=label(value);};
     field.hidden=options.length===0;
     const signature=options.join("\\u0000");
     if(container.dataset.options!==signature){
@@ -685,7 +688,7 @@ return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,crea
         const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";
         const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);
         button.addEventListener("click",()=>{
-          current.textContent=label(value);
+          setCurrent(value);
           for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
             const siblingToggle=sibling.querySelector(".climate-selector-toggle");
             const siblingChips=sibling.querySelector(".climate-chips");
@@ -699,12 +702,12 @@ return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,crea
         container.append(button);
       }
     }
-    current.textContent=selected?label(selected):"Seleccionar";
+    if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
     for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
   }
   function createClimateCard(entity,onCommand){
     const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
-    card.innerHTML='<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><div class="climate-target"></div><section class="climate-option-field climate-mode-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Modo</span><span class="climate-selector-current">Seleccionar</span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-modes" hidden></div></section><section class="climate-option-field climate-fan-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Ventilador</span><span class="climate-selector-current">Seleccionar</span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-fan" hidden></div></section><section class="climate-option-field climate-swing-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Oscilación</span><span class="climate-selector-current">Seleccionar</span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-swing" hidden></div></section><section class="climate-option-field climate-preset-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Programa</span><span class="climate-selector-current">Seleccionar</span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-preset" hidden></div></section></div>';
+    card.innerHTML='<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><div class="climate-target"></div><section class="climate-option-field climate-mode-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Modo</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-modes" hidden></div></section><section class="climate-option-field climate-fan-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Ventilador</span><span class="climate-selector-current">Seleccionar</span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-fan" hidden></div></section><section class="climate-option-field climate-swing-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Oscilación</span><span class="climate-selector-current">Seleccionar</span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-swing" hidden></div></section><section class="climate-option-field climate-preset-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Programa</span><span class="climate-selector-current">Seleccionar</span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-preset" hidden></div></section></div>';
     const send=values=>{const targetKeys=Object.keys(values).filter(k=>k.startsWith("target_temperature"));if(targetKeys.length){card._climateDraft=card._climateDraft||{};Object.assign(card._climateDraft,values);if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);card._climateDraftTimer=setTimeout(()=>{card._climateDraft=null;if(card._lastEntity)updateClimateCard(card,card._lastEntity);},5000);}onCommand(entity.id,"set",buildClimateCommandParams(values));};
     for(const field of card.querySelectorAll(".climate-option-field")){
       const toggle=field.querySelector(".climate-selector-toggle"),chips=field.querySelector(".climate-chips");
@@ -780,7 +783,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.8.5</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.8.6</span> · Sin servicios externos</footer>
       </main>
     `;
 
