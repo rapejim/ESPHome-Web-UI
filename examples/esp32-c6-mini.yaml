@@ -58,6 +58,14 @@ sensor:
     lambda: |-
       return 48.0 + (float)(millis() % 10000) / 1000.0;
 
+text_sensor:
+  - platform: template
+    name: "Estado de conexión demo"
+    id: demo_text_status
+    update_interval: 10s
+    lambda: |-
+      return {"Conectado"};
+
 switch:
   - platform: template
     name: "Interruptor demo"
