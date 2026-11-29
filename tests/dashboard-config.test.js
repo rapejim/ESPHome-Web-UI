@@ -76,3 +76,10 @@ test("routes number and select to a custom compatible group when removed from co
   assert.equal(getDashboardEntityConfig({id:"number/Setpoint",domain:"number",name:"Setpoint"},config).group.id,"numeric");
   assert.equal(getDashboardEntityConfig({id:"select/Mode",domain:"select",name:"Mode"},config).group.id,"numeric");
 });
+
+test("routes text sensors to a compatible custom readings group",()=>{
+ const groups=DASHBOARD_CONFIG.groups.map(group=>group.id==="readings"?{...group,domains:group.domains.filter(domain=>domain!=="text_sensor")}:group);
+ groups.push({id:"messages",title:"Mensajes",domains:["text_sensor"],layout:"sensors",order:40});
+ const config=mergeDashboardConfig(DASHBOARD_CONFIG,{groups});
+ assert.equal(getDashboardEntityConfig({id:"text_sensor/Status",domain:"text_sensor",name:"Status"},config).group.id,"messages");
+});
