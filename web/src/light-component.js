@@ -106,6 +106,7 @@
     card.querySelector(".actuator-state").textContent=view.state;
     card.querySelector(".light-on").disabled=view.isOn;
     card.querySelector(".light-off").disabled=!view.isOn;
+    card.classList.toggle("entity-active",view.isOn);
     const colorControl=card.querySelector(".light-color-control");
     const brightnessControl=card.querySelector(".brightness-control");
     colorControl.hidden=!view.supportsColor;
