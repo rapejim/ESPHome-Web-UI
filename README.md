@@ -32,6 +32,7 @@ La prueba de concepto está validada en hardware ESP32-C6 Mini. Se han comprobad
 - Fase 12: componentes genéricos para `number` y `select`, con controles adaptados a sus límites y opciones anunciados.
 - Fase 13: componente genérico para `cover`, con controles de apertura, cierre, parada, posición e inclinación según capacidades anunciadas.
 - Fase 14: componente de solo lectura para `text_sensor`, integrado en el grupo de lecturas.
+- Fase 15: componente `lock` con estados detallados y acciones de bloqueo, desbloqueo y apertura.
 
 Consulta la [arquitectura actual](docs/arquitectura.md) para conocer las capas, responsabilidades y decisiones vigentes.
 
@@ -45,7 +46,7 @@ Actualmente hay dos configuraciones, ambas con el mismo frontend:
 - Módulo JavaScript: [web/poc.js](web/poc.js)
 - Hoja de estilos: [web/poc.css](web/poc.css)
 
-La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
+La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select`, `cover` y `lock` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
 
 ## Configuración del dashboard
 
