@@ -115,4 +115,4 @@ La configuración declarativa vive en `web/src/dashboard-config.js` y se empaque
 
 ## Siguiente entrega
 
-Ampliar la cobertura de dominios ESPHome con componentes `number` y `select`. Los controles deben descubrir límites, pasos y opciones mediante la API REST de detalle, respetar los valores anunciados y enviar únicamente los parámetros admitidos. Después se priorizarán dominios con controles de movimiento y estados, como `cover`, manteniendo las pruebas físicas en ESP32-C6 Mini.
+Ampliar la cobertura de dominios ESPHome con componentes de solo lectura para `text_sensor`, integrados en el grupo de lecturas y con presentación segura de estados de texto potencialmente largos. Mantener la compatibilidad con el editor de grupos y validar ambos ejemplos ESP32 en CI antes de solicitar pruebas físicas en ESP32-C6 Mini.

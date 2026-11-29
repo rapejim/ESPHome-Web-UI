@@ -29,7 +29,9 @@ The proof of concept has been validated on ESP32-C6 Mini hardware. Readings, con
 - Phase 9: browser-based visual dashboard editor, without rebuilding or reflashing.
 - Phase 10: generic fan (`fan`) components.
 - Phase 11: generic climate (`climate`) component with controls adapted to each entity's advertised capabilities.
-- Phase 12 (in progress): generic `number` and `select` components, adapting controls to their advertised limits and options.\n- Phase 13 (in progress): generic `cover` component with open, close, stop, position and tilt controls based on advertised capabilities.
+- Phase 12: generic `number` and `select` components, adapting controls to their advertised limits and options.
+- Phase 13: generic `cover` component with open, close, stop, position and tilt controls based on advertised capabilities.
+- Phase 14 (in progress): read-only `text_sensor` component, integrated into the readings group.
 
 See the [proposed architecture](docs/architecture.en.md) for the next implementation's layers, decisions and scope.
 
@@ -43,7 +45,7 @@ Two board configurations are currently available, both sharing the same frontend
 - JavaScript module: [web/poc.js](web/poc.js)
 - Stylesheet: [web/poc.css](web/poc.css)
 
-The UI automatically displays `sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` and `cover` entities received from ESPHome. It uses ESPHome's `/events` SSE stream for state updates and log messages, and its REST endpoints to send commands. For climate entities, it requests `detail=all` to discover supported modes, temperature ranges, fan settings, swing modes and presets, showing only controls advertised by the device.
+The UI automatically displays `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` and `cover` entities received from ESPHome. It uses ESPHome's `/events` SSE stream for state updates and log messages, and its REST endpoints to send commands. For climate entities, it requests `detail=all` to discover supported modes, temperature ranges, fan settings, swing modes and presets, showing only controls advertised by the device.
 
 ## Dashboard configuration
 
