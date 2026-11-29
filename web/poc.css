@@ -899,3 +899,25 @@ footer {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Mobile-first actuator layout: keep complex controls readable below tablet width. */
+@media (max-width: 799px) {
+  .actuators-grid { grid-template-columns: minmax(0, 1fr); }
+  .actuator-card, .climate-card, .cover-card { grid-column: 1 / -1; min-width: 0; }
+}
+@media (max-width: 520px) {
+  .climate-controls, .climate-target { grid-template-columns: minmax(0, 1fr); }
+  .climate-target .climate-temperature-control { grid-column: 1; }
+}
+
+/* Keep fan SVG rotation centered and explicit on desktop Chromium as well. */
+.fan-icon.fan-running svg {
+  display: block;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: fan-spin 0.85s linear infinite;
+}
+@keyframes fan-spin {
+  to { transform: rotate(360deg); }
+}
