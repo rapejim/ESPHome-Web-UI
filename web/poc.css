@@ -634,7 +634,7 @@ footer {
 .number-control-label{font-size:.78rem;color:#aab6c7}
 .number-slider{width:100%}
 .number-input{width:100%;min-width:0;padding:9px 10px;border:1px solid #344258;border-radius:9px;background:#111a27;color:#eef2f8;font:inherit}
-.number-input[hidden]{display:none!important}
+.number-control[hidden],.number-input[hidden]{display:none!important}
 .select-toggle{display:flex;align-items:center;gap:8px;max-width:65%;padding:8px 10px;border:1px solid #344258;border-radius:9px;background:#111a27;color:#eef2f8;font:inherit;cursor:pointer}
 .select-current-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
 .select-current-icon{color:#8bb8f4}
