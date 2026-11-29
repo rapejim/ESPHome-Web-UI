@@ -15,6 +15,19 @@
   }
   function buildClimateCommandParams(values={}){const p=new URLSearchParams();for(const k of ["mode","fan_mode","swing_mode","preset"])if(typeof values[k]==="string"&&values[k])p.set(k,values[k]);for(const k of ["target_temperature","target_temperature_low","target_temperature_high"]){const v=number(values[k]);if(v!==null)p.set(k,String(v));}return p;}
   function label(value){return LABELS[value]||String(value).replaceAll("_"," ");}
+  function setClimateIcon(element,value){
+    element.replaceChildren();
+    if(value==="OFF"||value==="ON"){
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
+      const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+      path.setAttribute("d","M12 2v10 M6.2 6.2a8 8 0 1 0 11.6 0");
+      path.setAttribute("fill","none");path.setAttribute("stroke","currentColor");
+      path.setAttribute("stroke-width","2");path.setAttribute("stroke-linecap","round");
+      svg.append(path);element.append(svg);return;
+    }
+    element.textContent=ICONS[value]||"•";
+  }
   function makeChips(field,options,selected,key,send){
     const container=field.querySelector(".climate-chips");
     const toggle=field.querySelector(".climate-selector-toggle");
@@ -24,14 +37,14 @@
     let currentLabel=current.querySelector(".climate-selector-current-label");
     if(!currentIcon){currentIcon=document.createElement("span");currentIcon.className="climate-selector-current-icon";currentIcon.setAttribute("aria-hidden","true");current.prepend(currentIcon);}
     if(!currentLabel){currentLabel=document.createElement("span");currentLabel.className="climate-selector-current-label";currentLabel.textContent=current.textContent||"Seleccionar";current.append(currentLabel);}
-    const setCurrent=value=>{currentIcon.textContent=ICONS[value]||"•";currentLabel.textContent=label(value);};
+    const setCurrent=value=>{setClimateIcon(currentIcon,value);currentLabel.textContent=label(value);};
     field.hidden=options.length===0;
     const signature=options.join("\\u0000");
     if(container.dataset.options!==signature){
       container.replaceChildren();container.dataset.options=signature;
       for(const value of options){
         const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;
-        const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";
+        const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");setClimateIcon(icon,value);
         const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);
         button.addEventListener("click",()=>{
           setCurrent(value);
