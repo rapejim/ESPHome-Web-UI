@@ -67,6 +67,62 @@ switch:
     turn_off_action:
       - logger.log: "Demo switch turned off"
 
+climate:
+  - platform: template
+    name: "Climatización demo"
+    id: demo_climate
+    optimistic: true
+    restore_mode: NO_RESTORE
+    sensor: demo_temperature
+    supported_modes:
+      - "OFF"
+      - HEAT
+      - COOL
+      - AUTO
+    supported_fan_modes:
+      - AUTO
+      - LOW
+      - MEDIUM
+      - HIGH
+    supported_swing_modes:
+      - "OFF"
+      - VERTICAL
+      - HORIZONTAL
+    supported_presets:
+      - NONE
+      - ECO
+      - BOOST
+    visual:
+      min_temperature: 16 °C
+      max_temperature: 30 °C
+      temperature_step: 0.5 °C
+    initial_state:
+      mode: "OFF"
+      target_temperature: 22 °C
+      fan_mode: AUTO
+      swing_mode: "OFF"
+      preset: NONE
+    set_mode_action:
+      - logger.log:
+          format: "Climate mode requested: %d"
+          args: ["(int) x"]
+    set_target_temperature_action:
+      - logger.log:
+          format: "Climate target temperature requested: %.1f"
+          args: ["x"]
+    set_fan_mode_action:
+      - logger.log:
+          format: "Climate fan mode requested: %d"
+          args: ["(int) x"]
+    set_swing_mode_action:
+      - logger.log:
+          format: "Climate swing mode requested: %d"
+          args: ["(int) x"]
+    set_preset_action:
+      - logger.log:
+          format: "Climate preset requested: %d"
+          args: ["(int) x"]
+
 output:
   - platform: template
     id: demo_red
