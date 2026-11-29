@@ -1,6 +1,6 @@
 # ESP32 proof of concept
 
-The PoC includes two board-specific configurations that share the same local frontend (`web/poc.js` and `web/poc.css`). Both examples use virtual sensors, a switch, an RGB light, a fan, a climate entity and a virtual cover, so no external peripherals are required.
+The PoC includes two board-specific configurations that share the same local frontend (`web/poc.js` and `web/poc.css`). Both examples use virtual numeric and text sensors, a switch, an RGB light, a fan, a climate entity and a virtual cover, so no external peripherals are required.
 
 [Versión en español](README.md)
 
@@ -48,6 +48,7 @@ Connect the board over USB for the first flash. After it joins Wi-Fi, open its I
 ## What to test
 
 - Temperature and humidity update every five seconds.
+- The text sensor displays the “Connected” status without a numeric unit.
 - The switch can be turned on and off.
 - The color picker sends red, green and blue values to the light.
 - The demo cover supports open, close, stop, position and tilt; commands are logged.
