@@ -620,3 +620,7 @@ footer {
   .fan-speed{width:min(100%,220px)}
   .brightness-control{flex:1 1 100%;min-width:0}
 }
+
+.climate-selector-current{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+.climate-selector-current-icon{display:inline-flex;align-items:center;justify-content:center;min-width:1em;font-size:1rem;line-height:1}
+@media(max-width:520px){.climate-selector-current{justify-content:flex-start}}
