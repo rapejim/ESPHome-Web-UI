@@ -286,12 +286,16 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   _sortGroupCards(grid) {
-    [...grid.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0)).forEach((card)=>grid.append(card));
+    const ordered=[...grid.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0));
+    // Do not detach/reappend cards on every SSE update: doing so can reset
+    // the browser's scroll anchoring on long, mobile dashboards.
+    ordered.forEach((card,index)=>{const current=grid.children[index];if(current!==card)grid.insertBefore(card,current||null);});
   }
 
   _sortDashboardGroups() {
     const root=this.querySelector("#dashboard-sections");
-    [...root.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0)).forEach((section)=>root.append(section));
+    const ordered=[...root.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0));
+    ordered.forEach((section,index)=>{const current=root.children[index];if(current!==section)root.insertBefore(section,current||null);});
   }
 
   async _sendEntity(entityId,action,params=new URLSearchParams()) {
