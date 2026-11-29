@@ -55,3 +55,8 @@ test("climate command serializes two-point targets and rejects non-numeric value
   assert.equal(params.get("target_temperature_high"),"24");
   assert.equal(params.has("target_temperature"),false);
 });
+
+test("climate reads the advertised temperature limits and step",()=>{
+ const view=getClimatePresentation({attributes:{min_temp:17,max_temp:29,step:0.25}});
+ assert.equal(view.minTemperature,17);assert.equal(view.maxTemperature,29);assert.equal(view.step,0.25);
+});
