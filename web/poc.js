@@ -670,6 +670,712 @@ return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,crea
   function buildClimateCommandParams(values={}){const p=new URLSearchParams();for(const k of ["mode","fan_mode","swing_mode","preset"])if(typeof values[k]==="string"&&values[k])p.set(k,values[k]);for(const k of ["target_temperature","target_temperature_low","target_temperature_high"]){const v=number(values[k]);if(v!==null)p.set(k,String(v));}return p;}
   function label(value){return LABELS[value]||String(value).replaceAll("_"," ");}
   function makeChips(container,options,selected,key,send){
+    container.hidden=options.length===0;
+    const signature=options.join("\\u0000");
+    if(container.dataset.options!==signature){
+      container.replaceChildren();container.dataset.options=signature;
+      for(const value of options){const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);button.addEventListener("click",()=>{for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));send({[key]:value});});container.append(button);}
+    }
+    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+  }
+  function createClimateCard(entity,onCommand){
+    const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><section class="climate-option-field climate-mode-field"><span class="climate-field-title">Modo</span><div class="climate-chips climate-modes"></div></section><div class="climate-target"></div><section class="climate-option-field climate-fan-field" hidden><span class="climate-field-title">Ventilador</span><div class="climate-chips climate-fan"></div></section><section class="climate-option-field climate-swing-field" hidden><span class="climate-field-title">Oscilación</span><div class="climate-chips climate-swing"></div></section><section class="climate-option-field climate-preset-field" hidden><span class="climate-field-title">Programa</span><div class="climate-chips climate-preset"></div></section></div>';
+    const send=values=>{const targetKeys=Object.keys(values).filter(k=>k.startsWith("target_temperature"));if(targetKeys.length){card._climateDraft=card._climateDraft||{};Object.assign(card._climateDraft,values);if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);card._climateDraftTimer=setTimeout(()=>{card._climateDraft=null;if(card._lastEntity)updateClimateCard(card,card._lastEntity);},5000);}onCommand(entity.id,"set",buildClimateCommandParams(values));};
+    card._sendClimate=send;updateClimateCard(card,entity);return card;
+  }
+  function addTemperatureSlider(card,target,labelText,key,value,view){
+    const wrapper=document.createElement("label");wrapper.className="climate-temperature-control";const head=document.createElement("span");head.className="climate-temperature-heading";const title=document.createElement("span");title.textContent=labelText;const output=document.createElement("output");output.className="climate-temperature-value";head.append(title,output);
+    const input=document.createElement("input");input.type="range";input.className="climate-temperature";input.dataset.key=key;input.step=String(view.step);const min=view.minTemperature??Math.max(0,value-10),max=view.maxTemperature??value+10;input.min=String(min);input.max=String(max);input.value=String(Math.min(max,Math.max(min,value)));output.textContent=Number(input.value).toFixed(1)+" "+view.unit;
+    const paint=()=>{const pct=(Number(input.value)-min)/(max-min)*100;input.style.setProperty("--range-progress",pct+"%");output.textContent=Number(input.value).toFixed(1)+" "+view.unit;};input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
+    input.addEventListener("change",()=>{const v=Number(input.value);card._sendClimate({[key]:v});});wrapper.append(head,input);target.append(wrapper);paint();
+  }
+  function updateClimateCard(card,entity){
+    card._lastEntity=entity;const v=getClimatePresentation(entity);card.querySelector(".actuator-name").textContent=v.name;
+    card.querySelector(".climate-status").textContent=[label(v.mode),label(v.action)].filter(Boolean).join(" · ");
+    card.querySelector(".climate-current").textContent=[v.currentTemperature===null?"":v.currentTemperature.toFixed(1)+" "+v.unit,v.currentHumidity===null?"":Math.round(v.currentHumidity)+" %"].filter(Boolean).join(" · ");
+    const send=card._sendClimate||(()=>{});
+    makeChips(card.querySelector(".climate-modes"),v.modes,v.mode,"mode",send);
+    const target=card.querySelector(".climate-target"),signature=v.twoPoint?"two":v.targetTemperature!==null?"single":"none";
+    if(target.dataset.type!==signature){target.replaceChildren();target.dataset.type=signature;if(signature!=="none"){if(v.twoPoint){addTemperatureSlider(card,target,"Temperatura mínima","target_temperature_low",v.targetLow,v);addTemperatureSlider(card,target,"Temperatura máxima","target_temperature_high",v.targetHigh,v);}else addTemperatureSlider(card,target,"Temperatura objetivo","target_temperature",v.targetTemperature,v);}}
+    const draft=card._climateDraft;for(const input of target.querySelectorAll("input")){const key=input.dataset.key,server=key==="target_temperature"?v.targetTemperature:key==="target_temperature_low"?v.targetLow:v.targetHigh;const pending=draft&&number(draft[key]);if(pending!==null&&pending!==undefined){input.value=String(pending);input.dispatchEvent(new Event("input",{bubbles:false}));if(Math.abs(server-pending)<0.001)delete draft[key];}else if(document.activeElement!==input&&server!==null){input.value=String(server);input.dispatchEvent(new Event("input",{bubbles:false}));}}
+    if(draft&&!Object.keys(draft).length){card._climateDraft=null;if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);}
+    makeChips(card.querySelector(".climate-fan"),v.fanModes,v.fanMode,"fan_mode",send);makeChips(card.querySelector(".climate-swing"),v.swingModes,v.swingMode,"swing_mode",send);makeChips(card.querySelector(".climate-preset"),v.presets,v.preset,"preset",send);
+    card.querySelector(".climate-mode-field").hidden=!v.modes.length;card.querySelector(".climate-fan-field").hidden=!v.fanModes.length;card.querySelector(".climate-swing-field").hidden=!v.swingModes.length;card.querySelector(".climate-preset-field").hidden=!v.presets.length;card.classList.toggle("climate-active",v.mode!=="OFF");
+  }
+  return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
+});* Generated by scripts/build.js. Do not edit this file directly. */
+
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.ESPHomeClient = api.ESPHomeClient;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  class ESPHomeClient {
+    constructor(options = {}) {
+      this.EventSourceClass = options.EventSourceClass || globalThis.EventSource;
+      this.fetchImpl = options.fetchImpl || globalThis.fetch.bind(globalThis);
+      this.now = options.now || Date.now;
+      this.setIntervalFn = options.setIntervalFn || globalThis.setInterval.bind(globalThis);
+      this.clearIntervalFn = options.clearIntervalFn || globalThis.clearInterval.bind(globalThis);
+      this.heartbeatTimeout = options.heartbeatTimeout ?? 25000;
+      this.heartbeatInterval = options.heartbeatInterval ?? 5000;
+      this.listeners = new Map();
+      this.events = null;
+      this.heartbeatTimer = null;
+      this.lastPingAt = 0;
+      this.connection = { connected: false, label: "Conectando…" };
+    }
+
+    on(type, callback) {
+      if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+      this.listeners.get(type).add(callback);
+      return () => this.off(type, callback);
+    }
+
+    off(type, callback) {
+      this.listeners.get(type)?.delete(callback);
+    }
+
+    _emit(type, detail) {
+      for (const callback of this.listeners.get(type) || []) callback(detail);
+    }
+
+    connect() {
+      if (this.events || !this.EventSourceClass) return;
+      this.events = new this.EventSourceClass("/events");
+      this.lastPingAt = this.now();
+
+      this.heartbeatTimer = this.setIntervalFn(() => {
+        if (this.now() - this.lastPingAt > this.heartbeatTimeout) {
+          this._setConnection(false, "Sin comunicación");
+        }
+      }, this.heartbeatInterval);
+
+      this.events.addEventListener("open", () => {
+        this.lastPingAt = this.now();
+        this._setConnection(true, "Conectado");
+      });
+
+      this.events.addEventListener("state", (event) => {
+        try {
+          this._emit("state", JSON.parse(event.data));
+        } catch (error) {
+          this._emit("protocolError", error);
+        }
+      });
+
+      this.events.addEventListener("log", (event) => this._emit("log", event.data));
+
+      this.events.addEventListener("ping", (event) => {
+        this.lastPingAt = this.now();
+        if (event.data) {
+          try {
+            const config = JSON.parse(event.data);
+            if (config && typeof config === "object") this._emit("deviceConfig", config);
+          } catch (error) {
+            this._emit("protocolError", error);
+          }
+        }
+        this._setConnection(true, "Conectado");
+      });
+
+      this.events.addEventListener("error", () => {
+        this._setConnection(false, "Reconectando…");
+      });
+    }
+
+    async command(entityId, action, params = new URLSearchParams()) {
+      if (!this.fetchImpl) throw new Error("Fetch API no disponible");
+      const path = entityId
+        .split("/")
+        .map((segment) => encodeURIComponent(segment))
+        .join("/");
+      const query = params.toString();
+      const url = `/${path}/${action}${query ? `?${query}` : ""}`;
+      const response = await this.fetchImpl(url, { method: "POST" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response;
+    }
+
+    close() {
+      if (this.heartbeatTimer !== null) {
+        this.clearIntervalFn(this.heartbeatTimer);
+        this.heartbeatTimer = null;
+      }
+      if (this.events) {
+        this.events.close();
+        this.events = null;
+      }
+      this._setConnection(false, "Desconectado");
+    }
+
+    _setConnection(connected, label) {
+      if (
+        this.connection.connected === connected &&
+        this.connection.label === label
+      ) return;
+      this.connection = { connected, label };
+      this._emit("connection", this.connection);
+    }
+  }
+
+  return { ESPHomeClient };
+});
+
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.ESPHomeEntityRegistry = api.ESPHomeEntityRegistry;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  class ESPHomeEntityRegistry {
+    constructor() {
+      this.entities = new Map();
+      this.listeners = new Set();
+    }
+
+    static normalize(payload) {
+      if (!payload || typeof payload !== "object") return null;
+      const entityId = payload.name_id || payload.id;
+      if (typeof entityId !== "string" || !entityId.includes("/")) return null;
+      const separator = entityId.indexOf("/");
+      const domain = entityId.slice(0, separator);
+      const objectId = entityId.slice(separator + 1);
+      if (!domain || !objectId) return null;
+      return {
+        id: entityId,
+        domain,
+        objectId,
+        name: payload.name || objectId,
+        state: payload.state ?? payload.value ?? null,
+        attributes: payload,
+        updatedAt: Date.now(),
+      };
+    }
+
+    update(payload) {
+      const entity = ESPHomeEntityRegistry.normalize(payload);
+      if (!entity) return null;
+      const previous = this.entities.get(entity.id);
+      const next = {
+        ...previous,
+        ...entity,
+        attributes: { ...(previous?.attributes || {}), ...entity.attributes },
+      };
+      this.entities.set(next.id, next);
+      this._emit({ type: previous ? "updated" : "added", entity: next, previous: previous || null });
+      return next;
+    }
+
+    get(id) {
+      return this.entities.get(id) || null;
+    }
+
+    getAll() {
+      return [...this.entities.values()];
+    }
+
+    getByDomain(domain) {
+      return this.getAll().filter((entity) => entity.domain === domain);
+    }
+
+    subscribe(callback) {
+      this.listeners.add(callback);
+      return () => this.listeners.delete(callback);
+    }
+
+    _emit(change) {
+      for (const callback of this.listeners) callback(change);
+    }
+
+    clear() {
+      this.entities.clear();
+      this._emit({ type: "cleared", entity: null, previous: null });
+    }
+  }
+
+  return { ESPHomeEntityRegistry };
+});
+
+(function(root,factory){
+ const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+ "use strict";
+ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,groups:[
+  {id:"readings",title:"Estado ambiental",domains:["sensor"],layout:"sensors",order:10},
+  {id:"binary",title:"Sensores binarios",domains:["binary_sensor"],layout:"sensors",order:20},
+  {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate"],layout:"controls",order:30}],entities:{}};
+ const clone=value=>JSON.parse(JSON.stringify(value));
+ function mergeDashboardConfig(base,saved){
+  if(!saved||typeof saved!=="object"||Array.isArray(saved))return base;
+  let groups=base.groups;
+  if(Array.isArray(saved.groups))groups=saved.groups.filter(g=>g&&typeof g.id==="string"&&(base.groups.some(x=>x.id===g.id)||(typeof g.title==="string"&&Array.isArray(g.domains))))
+   .map(g=>{const original=base.groups.find(x=>x.id===g.id);return {...(original||{}),...g,domains:Array.isArray(g.domains)?g.domains:[...(original?.domains||[])]};})
+   .filter(g=>typeof g.title==="string"&&Array.isArray(g.domains));
+  const entities=saved.entities&&typeof saved.entities==="object"&&!Array.isArray(saved.entities)?Object.fromEntries(Object.entries(saved.entities).filter(([,v])=>v&&typeof v==="object"&&!Array.isArray(v))):{};
+  return {...base,deviceName:typeof saved.deviceName==="string"?saved.deviceName:base.deviceName,subtitle:typeof saved.subtitle==="string"?saved.subtitle:base.subtitle,
+   showUnconfiguredEntities:typeof saved.showUnconfiguredEntities==="boolean"?saved.showUnconfiguredEntities:base.showUnconfiguredEntities,groups,entities:{...base.entities,...entities}};
+ }
+ function getDashboardEntityConfig(entity,config=DASHBOARD_CONFIG){
+  const custom=config.entities?.[entity.id]||{},compatible=config.groups.filter(g=>g.domains.includes(entity.domain));
+  const group=compatible.find(g=>g.id===custom.group)||compatible[0]||{id:"other",title:"Otras entidades",layout:["sensor","binary_sensor"].includes(entity.domain)?"sensors":"controls",order:1000};
+  return {visible:custom.visible===undefined?config.showUnconfiguredEntities!==false:custom.visible===true,label:custom.label||entity.name,description:custom.description||"",group,order:Number.isFinite(Number(custom.order))?Number(custom.order):1000};
+ }
+ function serializeDashboardConfig(config,entityList=[]){
+  const saved={};if(config.deviceName)saved.deviceName=config.deviceName;if(config.subtitle)saved.subtitle=config.subtitle;
+  if(config.showUnconfiguredEntities!==true)saved.showUnconfiguredEntities=config.showUnconfiguredEntities;
+  const defaults=new Map(DASHBOARD_CONFIG.groups.map(g=>[g.id,g]));
+  const groupDiff=config.groups.length!==DASHBOARD_CONFIG.groups.length||config.groups.some(g=>{const d=defaults.get(g.id);return !d||g.title!==d.title||JSON.stringify(g.domains)!==JSON.stringify(d.domains)||g.layout!==d.layout||g.order!==d.order;});
+  if(groupDiff)saved.groups=config.groups.map(g=>{const d=defaults.get(g.id);if(!d)return clone(g);const item={id:g.id};if(g.title!==d.title)item.title=g.title;if(JSON.stringify(g.domains)!==JSON.stringify(d.domains))item.domains=clone(g.domains);if(g.layout!==d.layout)item.layout=g.layout;if(g.order!==d.order)item.order=g.order;return item;});
+  const byId=new Map(entityList.map(e=>[e.id,e])),entities={};
+  for(const [id,c] of Object.entries(config.entities||{})){const e=byId.get(id),d={};
+   if(c.visible!==undefined&&c.visible!==(config.showUnconfiguredEntities!==false))d.visible=c.visible;
+   if(c.label&&(!e||c.label!==e.name))d.label=c.label;if(c.description)d.description=c.description;
+   if(c.group){const compatible=config.groups.filter(g=>e&&g.domains.includes(e.domain));if(!compatible[0]||c.group!==compatible[0].id)d.group=c.group;}
+   if(c.order!==undefined&&c.order!==1000)d.order=c.order;if(Object.keys(d).length)entities[id]=d;
+  }
+  if(Object.keys(entities).length)saved.entities=entities;return saved;
+ }
+ return {DASHBOARD_CONFIG,mergeDashboardConfig,getDashboardEntityConfig,serializeDashboardConfig};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.DashboardEditor=api.DashboardEditor;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  const DOMAINS=["sensor","binary_sensor","switch","button","light","fan","climate"];
+  const el=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="class")node.className=value;else if(key==="checked")node.checked=value;else node.setAttribute(key,value);}if(text!==undefined)node.textContent=text;return node;};
+  const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
+  class DashboardEditor extends HTMLElement{
+    setData(config,entities,onSave){this.config=config;this.entities=entities;this.onSave=onSave;this.render();}
+    field(label,control){const wrapper=el("label",{class:"editor-field"});wrapper.append(el("span",{},label),control);return wrapper;}
+    render(){
+      if(!this.config||!this.entities)return;
+      const groups=cloneGroups(this.config.groups||[]);
+      const details=el("details",{class:"dashboard-editor"});
+      details.append(el("summary",{},"⚙ Configurar dashboard"));
+      const body=el("div",{class:"editor-body"});
+      body.append(el("p",{class:"editor-help"},"Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
+      const name=el("input",{type:"text",maxlength:"48",class:"editor-input",value:this.config.deviceName||""});
+      const subtitle=el("input",{type:"text",maxlength:"64",class:"editor-input",value:this.config.subtitle||""});
+      const show=el("input",{type:"checkbox",checked:this.config.showUnconfiguredEntities!==false});
+      body.append(this.field("Nombre del panel",name),this.field("Subtítulo",subtitle),this.field("Mostrar entidades nuevas automáticamente",show));
+      const groupSection=el("details",{class:"editor-subsection"});
+      groupSection.append(el("summary",{},"Grupos"));
+      const groupContent=el("div",{class:"editor-subsection-content"});
+      const groupList=el("div",{class:"editor-groups"});
+      const create=el("div",{class:"editor-group-create"});
+      const newName=el("input",{type:"text",maxlength:"24",class:"editor-input",placeholder:"Nombre del grupo"});
+      const domainChecks={};
+      const domainBox=el("div",{class:"editor-domain-options"});
+      DOMAINS.forEach(domain=>{const input=el("input",{type:"checkbox",checked:["sensor","binary_sensor"].includes(domain)});domainChecks[domain]=input;domainBox.append(this.field(domain,input));});
+      const add=el("button",{type:"button",class:"button secondary"},"Añadir grupo");
+      create.append(newName,domainBox,add);
+      groupContent.append(create,groupList);
+      groupSection.append(groupContent);
+      body.append(groupSection);
+      const entitySection=el("details",{class:"editor-subsection"});
+      entitySection.append(el("summary",{},"Entidades"));
+      const entityContent=el("div",{class:"editor-subsection-content"});
+      const list=el("div",{class:"editor-entities"}),rows=[];
+      this.entities.slice().sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id,"es")).forEach(entity=>{
+        const custom=this.config.entities[entity.id]||{};
+        const row=el("div",{class:"editor-entity"});
+        const visible=el("input",{type:"checkbox",checked:custom.visible===undefined?show.checked:custom.visible===true});
+        const copy=el("div",{class:"editor-entity-copy"});
+        copy.append(el("strong",{},entity.name||entity.id),el("small",{},entity.id));
+        const label=el("input",{type:"text",maxlength:"32",class:"editor-input",placeholder:"Etiqueta",value:custom.label||""});
+        const description=el("input",{type:"text",maxlength:"40",class:"editor-input",placeholder:"Descripción",value:custom.description||""});
+        const group=el("select",{class:"editor-input"});
+        const order=el("input",{type:"number",min:"0",max:"999",step:"1",class:"editor-order",value:custom.order===undefined?"":String(custom.order),placeholder:"Auto"});
+        row.append(this.field("Mostrar",visible),copy,this.field("Etiqueta",label),this.field("Descripción",description),this.field("Grupo",group),this.field("Orden",order));
+        list.append(row);rows.push({entity,visible,label,description,group,order});
+      });
+      entityContent.append(list);
+      entitySection.append(entityContent);
+      body.append(entitySection);
+      const footer=el("div",{class:"editor-footer"});
+      const size=el("span",{class:"editor-size"});
+      const save=el("button",{type:"button",class:"button primary"},"Guardar cambios");
+      const reset=el("button",{type:"button",class:"button secondary"},"Restablecer valores de fábrica");
+      const status=el("span",{class:"editor-status","aria-live":"polite"});
+      footer.append(size,save,reset,status);body.append(footer);details.append(body);
+      const compatibleGroups=entity=>groups.filter(g=>g.domains.includes(entity.domain));
+      const defaultGroup=entity=>compatibleGroups(entity)[0];
+      const refreshGroupOptions=()=>{
+        rows.forEach(row=>{
+          const previous=row.group.value||this.config.entities?.[row.entity.id]?.group;
+          row.group.replaceChildren();
+          const compatible=compatibleGroups(row.entity);
+          compatible.forEach(group=>row.group.append(el("option",{value:group.id},group.title)));
+          row.group.append(el("option",{value:"other"},"Otras entidades"));
+          const fallback=defaultGroup(row.entity);
+          row.group.value=compatible.some(g=>g.id===previous)?previous:(fallback?fallback.id:"other");
+        });
+      };
+      const buildConfig=()=>{
+        const entities={};
+        rows.forEach(row=>{
+          const custom={};
+          if(row.visible.checked!==show.checked)custom.visible=row.visible.checked;
+          const label=row.label.value.trim();if(label&&label!==row.entity.name)custom.label=label;
+          const description=row.description.value.trim();if(description)custom.description=description;
+          const fallback=defaultGroup(row.entity);
+          if(row.group.value!==(fallback?fallback.id:"other"))custom.group=row.group.value;
+          if(row.order.value.trim()!=="")custom.order=Math.max(0,Math.min(999,Number(row.order.value)||0));
+          if(Object.keys(custom).length)entities[row.entity.id]=custom;
+        });
+        return serializeDashboardConfig({deviceName:name.value.trim(),subtitle:subtitle.value.trim(),showUnconfiguredEntities:show.checked,groups:cloneGroups(groups),entities},this.entities);
+      };
+      const updateSize=()=>{
+        const bytes=new TextEncoder().encode(JSON.stringify(buildConfig())).length;
+        size.textContent="Configuración: "+bytes+"/768 bytes";
+        size.classList.toggle("over-limit",bytes>768);save.disabled=bytes>768;
+      };
+      const refreshGroups=()=>{
+        groupList.replaceChildren();
+        groups.forEach((group,index)=>{
+          const card=el("div",{class:"editor-group"});
+          const heading=el("div",{class:"editor-group-heading"});
+          heading.append(el("strong",{},group.title));
+          const groupOrder=el("input",{type:"number",min:"0",max:"999",step:"1",class:"editor-order",value:String(group.order??(index+1)*10),"aria-label":"Orden de "+group.title});
+          groupOrder.addEventListener("input",()=>{group.order=Math.max(0,Math.min(999,Number(groupOrder.value)||0));updateSize();});
+          const remove=el("button",{type:"button",class:"button danger"},"Eliminar");
+          remove.addEventListener("click",()=>{
+            const index=groups.findIndex(item=>item.id===group.id);if(index>=0)groups.splice(index,1);
+            rows.forEach(row=>{if(row.group.value===group.id){const fallback=defaultGroup(row.entity);row.group.value=fallback?fallback.id:"other";}});
+            refreshGroups();refreshGroupOptions();updateSize();
+          });
+          heading.append(this.field("Orden",groupOrder),remove);
+          const title=el("input",{type:"text",maxlength:"24",class:"editor-input",value:group.title});
+          title.addEventListener("input",()=>{group.title=title.value;heading.querySelector("strong").textContent=group.title;refreshGroupOptions();updateSize();});
+          const domains=el("div",{class:"editor-domain-options"});
+          DOMAINS.forEach(domain=>{
+            const input=el("input",{type:"checkbox",checked:group.domains.includes(domain)});
+            input.addEventListener("change",()=>{group.domains=input.checked?[...new Set([...group.domains,domain])]:group.domains.filter(item=>item!==domain);group.layout=group.domains.some(item=>["sensor","binary_sensor"].includes(item))?"sensors":"controls";refreshGroupOptions();updateSize();});
+            domains.append(this.field(domain,input));
+          });
+          card.append(heading,this.field("Nombre",title),this.field("Dominios",domains));groupList.append(card);
+        });
+      };
+      refreshGroups();refreshGroupOptions();
+      show.addEventListener("change",()=>{rows.forEach(row=>row.visible.checked=show.checked);updateSize();});
+      [name,subtitle,show,...rows.flatMap(row=>[row.visible,row.label,row.description,row.group,row.order])].forEach(input=>input.addEventListener("input",updateSize));
+      add.addEventListener("click",()=>{
+        const title=newName.value.trim();if(!title){status.textContent="Indica un nombre para el grupo.";return;}
+        const id=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,18);
+        if(!id||groups.some(group=>group.id===id)){status.textContent="Nombre de grupo no válido o repetido.";return;}
+        const domains=DOMAINS.filter(domain=>domainChecks[domain].checked);
+        groups.push({id,title,domains,layout:domains.some(domain=>["sensor","binary_sensor"].includes(domain))?"sensors":"controls",order:(groups.length+1)*10});
+        newName.value="";refreshGroups();refreshGroupOptions();updateSize();
+      });
+      save.addEventListener("click",async()=>{
+        save.disabled=true;status.textContent="Guardando…";
+        try{await this.onSave(buildConfig());status.textContent="Guardado correctamente.";}
+        catch(error){status.textContent=error.message||"No se pudo guardar.";}
+        save.disabled=false;
+      });
+      reset.addEventListener("click",async()=>{
+        if(typeof globalThis.confirm==="function"&&!globalThis.confirm("Se perderán los cambios personalizados y se recuperará la configuración incluida en el firmware. ¿Continuar?"))return;
+        reset.disabled=true;save.disabled=true;status.textContent="Restableciendo…";
+        try{await this.onSave({});status.textContent="Configuración de fábrica restaurada.";}
+        catch(error){status.textContent=error.message||"No se pudo restablecer.";}
+        reset.disabled=false;save.disabled=false;
+      });
+      this.replaceChildren(details);updateSize();
+    }
+  }
+  if(typeof customElements!=="undefined"&&!customElements.get("dashboard-editor"))customElements.define("dashboard-editor",DashboardEditor);
+  return {DashboardEditor};
+});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
+function getSensorPresentation(entity){const a=entity.attributes||{};return{name:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
+function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span><span class="sensor-description"></span>';updateSensorCard(card,entity);return card;}
+function updateSensorCard(card,entity){const v=getSensorPresentation(entity);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.unit;card.querySelector(".sensor-description").textContent=v.description;}
+return{getSensorPresentation,createSensorCard,updateSensorCard};});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
+function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{name:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
+function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span>';updateBinarySensorCard(card,entity);return card;}
+function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);card.classList.toggle("binary-active",v.active===true);card.classList.toggle("binary-inactive",v.active===false);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.description;}
+return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard};});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  function getSwitchPresentation(entity){
+    const raw=entity.state;
+    const isOn=raw===true||raw===1||raw==="ON"||raw==="on"||raw==="true";
+    const isOff=raw===false||raw===0||raw==="OFF"||raw==="off"||raw==="false";
+    return {
+      name:entity.name||entity.objectId||"Interruptor",
+      isOn:isOn?true:isOff?false:null,
+      state:isOn?"Encendido":isOff?"Apagado":"Desconocido",
+      action:isOn?"turn_off":"turn_on",
+      actionLabel:isOn?"Apagar":"Encender"
+    };
+  }
+
+  function createSwitchCard(entity,onCommand){
+    const card=document.createElement("article");
+    card.className="card control-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">◉</div><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div></div><button class="button secondary actuator-action" type="button"></button>';
+    card.querySelector(".actuator-action").addEventListener("click",()=>{
+      const action=card.dataset.action||"turn_on";
+      onCommand(entity.id,action);
+    });
+    updateSwitchCard(card,entity);
+    return card;
+  }
+
+  function updateSwitchCard(card,entity){
+    const view=getSwitchPresentation(entity);
+    card.querySelector(".actuator-name").textContent=view.name;
+    card.querySelector(".actuator-state").textContent=view.state;
+    const button=card.querySelector(".actuator-action");
+    button.textContent=view.actionLabel;
+    button.disabled=false;
+    card.dataset.action=view.action;
+  }
+
+  return {getSwitchPresentation,createSwitchCard,updateSwitchCard};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  function getButtonPresentation(entity){
+    return {name:entity.name||entity.objectId||"Botón",description:entity.attributes?.device_class||"Acción"};
+  }
+
+  function createButtonCard(entity,onPress){
+    const card=document.createElement("article");
+    card.className="card control-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">↯</div><div><h3 class="actuator-name"></h3><p class="muted actuator-description"></p></div></div><button class="button primary actuator-action" type="button">Pulsar</button>';
+    card.querySelector(".actuator-action").addEventListener("click",()=>onPress(entity.id,"press"));
+    updateButtonCard(card,entity);
+    return card;
+  }
+
+  function updateButtonCard(card,entity){
+    const view=getButtonPresentation(entity);
+    card.querySelector(".actuator-name").textContent=view.name;
+    card.querySelector(".actuator-description").textContent=view.description;
+  }
+
+  return {getButtonPresentation,createButtonCard,updateButtonCard};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  function getLightPresentation(entity){
+    const attributes=entity.attributes||{};
+    const color=attributes.color;
+    const supportsColor=!!color&&["r","g","b"].every((key)=>Number.isFinite(Number(color[key])));
+    const brightness=Number(attributes.brightness);
+    const supportsBrightness=attributes.brightness!==undefined&&Number.isFinite(brightness);
+    const isOn=entity.state==="ON"||entity.state===true;
+    return {
+      name:entity.name||entity.objectId||"Luz",
+      isOn,
+      state:isOn?"Encendida":"Apagada",
+      supportsColor,
+      supportsBrightness,
+      brightness:supportsBrightness?Math.max(0,Math.min(255,brightness)):255,
+      color:supportsColor?color:null
+    };
+  }
+
+  function channelHex(value){
+    return Math.round(Math.max(0,Math.min(255,Number(value)))).toString(16).padStart(2,"0");
+  }
+
+  function buildLightCommandParams({color="#ffffff",brightness=255,supportsColor=true,supportsBrightness=true}={}){
+    const params=new URLSearchParams({transition:"0.3"});
+    if(supportsBrightness)params.set("brightness",String(Math.max(0,Math.min(255,Math.round(Number(brightness))))));
+    if(supportsColor){
+      const hex=String(color).replace(/^#/,"");
+      if(/^[0-9a-f]{6}$/i.test(hex)){
+        params.set("r",String(Number.parseInt(hex.slice(0,2),16)));
+        params.set("g",String(Number.parseInt(hex.slice(2,4),16)));
+        params.set("b",String(Number.parseInt(hex.slice(4,6),16)));
+      }
+    }
+    return params;
+  }
+
+  function createLightCard(entity,onCommand){
+    const card=document.createElement("article");
+    card.className="card light-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+    const colorInput=card.querySelector(".light-color");
+    const brightnessInput=card.querySelector(".light-brightness");
+
+    const currentSettings=()=>({
+      color:colorInput.value,
+      brightness:Number(brightnessInput.value),
+      supportsColor:!card.querySelector(".light-color-control").hidden,
+      supportsBrightness:!card.querySelector(".brightness-control").hidden
+    });
+
+    const sendSettings=async()=>{
+      if(card._lightTimer)clearTimeout(card._lightTimer);
+      card._lightTimer=null;
+      if(!card._lightDirty)return;
+      card._lightDirty=false;
+      const settings=currentSettings();
+      if(card._lightDraftTimer)clearTimeout(card._lightDraftTimer);
+      card._lightDraft={...settings,expiresAt:Date.now()+3000};
+      card._lightDraftTimer=setTimeout(()=>{
+        card._lightDraft=null;
+        if(card._lastEntity)updateLightCard(card,card._lastEntity);
+      },3100);
+      await onCommand(entity.id,"turn_on",buildLightCommandParams(settings));
+    };
+
+    const scheduleSettings=(delay)=>{
+      card._lightDirty=true;
+      if(card._lightTimer)clearTimeout(card._lightTimer);
+      card._lightTimer=setTimeout(()=>{sendSettings();},delay);
+    };
+
+    brightnessInput.addEventListener("input",()=>{
+      card.querySelector(".brightness-value").textContent=`${Math.round(Number(brightnessInput.value)/255*100)} %`;
+    });
+    brightnessInput.addEventListener("change",()=>scheduleSettings(100));
+    colorInput.addEventListener("input",()=>{
+      card.querySelector(".light-preview").style.backgroundColor=colorInput.value;
+    });
+    colorInput.addEventListener("change",()=>scheduleSettings(80));
+
+    card.querySelector(".light-on").addEventListener("click",async()=>{
+      if(card._lightDirty)await sendSettings();
+      else await onCommand(entity.id,"turn_on",buildLightCommandParams(currentSettings()));
+    });
+    card.querySelector(".light-off").addEventListener("click",async()=>{
+      if(card._lightDirty)await sendSettings();
+      await onCommand(entity.id,"turn_off");
+    });
+
+    updateLightCard(card,entity);
+    return card;
+  }
+
+  function updateLightCard(card,entity){
+    card._lastEntity=entity;
+    const view=getLightPresentation(entity);
+    card.querySelector(".actuator-name").textContent=view.name;
+    card.querySelector(".actuator-state").textContent=view.state;
+    card.querySelector(".light-on").disabled=view.isOn;
+    card.querySelector(".light-off").disabled=!view.isOn;
+    const colorControl=card.querySelector(".light-color-control");
+    const brightnessControl=card.querySelector(".brightness-control");
+    colorControl.hidden=!view.supportsColor;
+    brightnessControl.hidden=!view.supportsBrightness;
+    card.classList.toggle("has-extra-controls",view.supportsColor||view.supportsBrightness);
+
+    let draft=card._lightDraft;
+    if(draft&&Date.now()>=draft.expiresAt){
+      card._lightDraft=null;
+      draft=null;
+    }
+    if(draft){
+      const colorMatches=!draft.supportsColor||(
+        view.supportsColor&&
+        Number(view.color.r)===Number.parseInt(draft.color.slice(1,3),16)&&
+        Number(view.color.g)===Number.parseInt(draft.color.slice(3,5),16)&&
+        Number(view.color.b)===Number.parseInt(draft.color.slice(5,7),16)
+      );
+      const brightnessMatches=!draft.supportsBrightness||(
+        view.supportsBrightness&&view.brightness===draft.brightness
+      );
+      if(colorMatches&&brightnessMatches){
+        card._lightDraft=null;
+        if(card._lightDraftTimer)clearTimeout(card._lightDraftTimer);
+        draft=null;
+      }
+    }
+
+    if(view.supportsColor){
+      const hex=draft?.supportsColor?draft.color:`#${channelHex(view.color.r)}${channelHex(view.color.g)}${channelHex(view.color.b)}`;
+      const input=card.querySelector(".light-color");
+      if(!draft&&document.activeElement!==input)input.value=hex;
+      if(draft)input.value=hex;
+      card.querySelector(".light-preview").style.backgroundColor=hex;
+    }
+    if(view.supportsBrightness){
+      const brightness=draft?.supportsBrightness?draft.brightness:view.brightness;
+      const input=card.querySelector(".light-brightness");
+      if(!draft&&document.activeElement!==input)input.value=String(brightness);
+      if(draft)input.value=String(brightness);
+      card.querySelector(".brightness-value").textContent=`${Math.round(brightness/255*100)} %`;
+    }
+  }
+
+  return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
+});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
+function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
+function getFanSpeedProgress(value,min=1,max=1){const low=Number(min),high=Number(max),current=Number(value);if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;return Math.max(0,Math.min(100,(current-low)/(high-low)*100));}
+function buildFanCommandParams(o){const p=new URLSearchParams();if(o.supportsSpeed){const max=Math.max(1,Math.floor(Number(o.speedCount)||1)),n=Math.floor(Number(o.speedLevel));if(Number.isFinite(n))p.set("speed_level",String(Math.max(1,Math.min(max,n))));}if(o.supportsOscillation)p.set("oscillation",o.oscillation?"ON":"OFF");return p;}
+function createFanCard(e,send){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
+const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");
+const updateSpeedPresentation=()=>{c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");};
+const sendSettings=async()=>{if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=null;if(!c._fanDirty)return;c._fanDirty=false;const params=buildFanCommandParams({speedLevel:speed.value,speedCount:Number(speed.max),oscillation:osc.checked,supportsSpeed:!c.querySelector(".fan-speed-control").hidden,supportsOscillation:!c.querySelector(".fan-oscillation-control").hidden});if(params.toString()){c._fanDraft={speedLevel:Number(speed.value),oscillation:osc.checked,expiresAt:Date.now()+3000};if(c._fanDraftTimer)clearTimeout(c._fanDraftTimer);c._fanDraftTimer=setTimeout(()=>{c._fanDraft=null;if(c._lastEntity)updateFanCard(c,c._lastEntity);},3100);await send(e.id,"turn_on",params);}};
+const schedule=()=>{c._fanDirty=true;if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=setTimeout(sendSettings,100);};
+speed.addEventListener("input",updateSpeedPresentation);
+speed.addEventListener("change",schedule);
+osc.addEventListener("change",schedule);
+c.querySelector(".fan-on").addEventListener("click",()=>send(e.id,"turn_on"));
+c.querySelector(".fan-off").addEventListener("click",()=>send(e.id,"turn_off"));
+updateFanCard(c,e);return c;}
+function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;c.querySelector(".fan-on").disabled=v.isOn;c.querySelector(".fan-off").disabled=!v.isOn;c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");}
+return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,createFanCard,updateFanCard};});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
+  const number=value=>value!==undefined&&value!==null&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
+  const LABELS={OFF:"Apagado",HEAT:"Calor",COOL:"Frío",AUTO:"Automático",HEAT_COOL:"Calor / frío",FAN_ONLY:"Solo ventilador",DRY:"Deshumidificar",ON:"Encendido",LOW:"Bajo",MEDIUM:"Medio",HIGH:"Alto",MIDDLE:"Intermedio",FOCUS:"Dirigido",DIFFUSE:"Difuso",QUIET:"Silencioso",BOTH:"Ambos",VERTICAL:"Vertical",HORIZONTAL:"Horizontal",NONE:"Ninguno",ECO:"Eco",AWAY:"Ausente",BOOST:"Potencia",COMFORT:"Confort",HOME:"Casa",SLEEP:"Sueño",ACTIVITY:"Actividad"};
+  const ICONS={OFF:"⏻",HEAT:"☀",COOL:"❄",AUTO:"A",HEAT_COOL:"↔",FAN_ONLY:"✣",DRY:"💧",ON:"⏻",LOW:"Ⅰ",MEDIUM:"Ⅱ",HIGH:"Ⅲ",MIDDLE:"Ⅱ",QUIET:"◌",FOCUS:"➤",DIFFUSE:"✣",BOTH:"↕",VERTICAL:"↕",HORIZONTAL:"↔",NONE:"—",ECO:"♧",AWAY:"⌂",BOOST:"⚡",COMFORT:"♥",HOME:"⌂",SLEEP:"☾",ACTIVITY:"↗"};
+  function getClimatePresentation(entity){
+    const a=entity.attributes||{},modes=list(a.modes),fanModes=list([...(a.fan_modes||[]),...(a.custom_fan_modes||[])]),swingModes=list(a.swing_modes),presets=list([...(a.presets||[]),...(a.custom_presets||[])]);
+    const low=number(a.target_temperature_low),high=number(a.target_temperature_high),target=number(a.target_temperature);
+    return {name:entity.name||entity.objectId||"Climatización",mode:typeof a.mode==="string"?a.mode:"OFF",action:typeof a.action==="string"?a.action:"",modes,fanModes,swingModes,presets,fanMode:typeof a.custom_fan_mode==="string"?a.custom_fan_mode:(typeof a.fan_mode==="string"?a.fan_mode:""),swingMode:typeof a.swing_mode==="string"?a.swing_mode:"",preset:typeof a.custom_preset==="string"?a.custom_preset:(typeof a.preset==="string"?a.preset:""),currentTemperature:number(a.current_temperature),currentHumidity:number(a.current_humidity),targetTemperature:target,targetLow:low,targetHigh:high,twoPoint:low!==null&&high!==null,minTemperature:number(a.min_temp),maxTemperature:number(a.max_temp),step:number(a.step)>0?number(a.step):0.5,unit:a.temperature_unit===1?"°F":a.temperature_unit===2?"K":"°C"};
+  }
+  function buildClimateCommandParams(values={}){const p=new URLSearchParams();for(const k of ["mode","fan_mode","swing_mode","preset"])if(typeof values[k]==="string"&&values[k])p.set(k,values[k]);for(const k of ["target_temperature","target_temperature_low","target_temperature_high"]){const v=number(values[k]);if(v!==null)p.set(k,String(v));}return p;}
+  function label(value){return LABELS[value]||String(value).replaceAll("_"," ");}
+  function makeChips(container,options,selected,key,send){
     container.replaceChildren();container.hidden=options.length===0;
     for(const value of options){const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;button.setAttribute("aria-pressed",String(value===selected));const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);button.addEventListener("click",()=>{for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));send({[key]:value});});container.append(button);}
   }
