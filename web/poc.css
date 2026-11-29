@@ -525,3 +525,15 @@ footer {
 .fan-speed::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5px;border:2px solid #dceaff;border-radius:50%;background:#8bb8f4;appearance:none;-webkit-appearance:none;box-shadow:0 1px 5px #0008}
 .fan-speed::-moz-range-thumb{width:12px;height:12px;border:2px solid #dceaff;border-radius:50%;background:#8bb8f4;box-shadow:0 1px 5px #0008}
 .fan-speed:focus-visible{outline:2px solid #8bb8f4;outline-offset:4px}.fan-oscillation-control{display:flex;align-items:center;gap:7px;color:#aab6c7;font-size:.8rem}.fan-oscillation-control input{width:17px;height:17px;accent-color:#8bb8f4}.fan-settings [hidden]{display:none!important}@media(max-width:520px){.fan-card{padding:16px}.fan-settings{align-items:flex-start}}
+
+
+.climate-card { grid-column: 1 / -1; padding: 18px 20px; }
+.climate-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.climate-current { color:#dce6f5; font-size:1.35rem; font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.climate-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:12px; align-items:end; }
+.climate-field { display:grid; min-width:0; gap:6px; color:#aab6c7; font-size:.76rem; }
+.climate-field select,.climate-field input { width:100%; min-height:40px; padding:8px 10px; border:1px solid #3b4a60; border-radius:9px; background:#172334; color:#eef2f8; font:inherit; font-size:.82rem; }
+.climate-field input[type=number] { font-variant-numeric:tabular-nums; }
+.climate-target { display:contents; }
+.climate-active { border-color:#526f96; }
+@media(max-width:520px){.climate-card{padding:16px}.climate-current{font-size:1.1rem}}

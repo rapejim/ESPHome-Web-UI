@@ -26,7 +26,9 @@ The proof of concept has been validated on ESP32-C6 Mini hardware. Readings, con
 - Phase 6: generic sensor and binary sensor components, with a visible UI version.
 - Phase 7: generic `switch`, `button` and `light` components.
 - Phase 8: declarative dashboard configuration and NVS persistence.
-- Phase 9 (in progress): browser-based visual dashboard editor, without rebuilding or reflashing.
+- Phase 9: browser-based visual dashboard editor, without rebuilding or reflashing.
+- Phase 10: generic fan (`fan`) components.
+- Phase 11 (in progress): generic climate (`climate`) component with controls adapted to each entity's advertised capabilities.
 
 See the [proposed architecture](docs/architecture.en.md) for the next implementation's layers, decisions and scope.
 
@@ -40,7 +42,7 @@ Two board configurations are currently available, both sharing the same frontend
 - JavaScript module: [web/poc.js](web/poc.js)
 - Stylesheet: [web/poc.css](web/poc.css)
 
-The UI automatically displays `sensor`, `binary_sensor`, `switch`, `button` and `light` entities received from ESPHome. It uses ESPHome's `/events` SSE stream for state updates and log messages, and its REST endpoints to send commands.
+The UI automatically displays `sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan` and `climate` entities received from ESPHome. It uses ESPHome's `/events` SSE stream for state updates and log messages, and its REST endpoints to send commands. For climate entities, it requests `detail=all` to discover supported modes, temperature ranges, fan settings, swing modes and presets, showing only controls advertised by the device.
 
 ## Dashboard configuration
 

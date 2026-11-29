@@ -26,7 +26,9 @@ La prueba de concepto está validada en hardware ESP32-C6 Mini. Se han comprobad
 - Fase 6: componentes genéricos para sensores y sensores binarios, con versión visible en la interfaz.
 - Fase 7: componentes genéricos para `switch`, `button` y `light`.
 - Fase 8: configuración declarativa y persistencia de dashboards en NVS.
-- Fase 9 (en curso): editor visual del dashboard desde el navegador, sin recompilar ni reflashear.
+- Fase 9: editor visual del dashboard desde el navegador, sin recompilar ni reflashear.
+- Fase 10: componentes genéricos para ventiladores (`fan`).
+- Fase 11 (en curso): componente genérico de climatización (`climate`) con controles adaptados a las capacidades anunciadas por cada entidad.
 
 Consulta la [arquitectura propuesta](docs/arquitectura.md) para conocer las capas, decisiones y alcance de la siguiente implementación.
 
@@ -40,7 +42,7 @@ Actualmente hay dos configuraciones, ambas con el mismo frontend:
 - Módulo JavaScript: [web/poc.js](web/poc.js)
 - Hoja de estilos: [web/poc.css](web/poc.css)
 
-La interfaz muestra automáticamente las entidades `sensor`, `binary_sensor`, `switch`, `button` y `light` recibidas desde ESPHome. Utiliza el flujo SSE `/events` de ESPHome para recibir estados y mensajes de log, y sus endpoints REST para enviar órdenes.
+La interfaz muestra automáticamente las entidades `sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan` y `climate` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
 
 ## Configuración del dashboard
 
