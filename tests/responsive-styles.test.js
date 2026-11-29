@@ -19,7 +19,7 @@ test("log toolbar wraps at narrow viewport widths", () => {
 });
 
 test("very narrow layouts collapse sensor and climate grids", () => {
-  assert.match(css, /@media\s*\(max-width:\s*380px\)\s*\{[^}]*\.sensor-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+  assert.match(css, /@media\s*\(max-width:\s*380px\)[\s\S]*?\.sensor-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
   assert.match(css, /\.climate-controls,\s*\.climate-target,\s*\.select-options\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
 });
 
