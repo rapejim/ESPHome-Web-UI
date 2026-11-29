@@ -67,6 +67,7 @@ test("routes only domains without a component to Otras entidades",()=>{
   assert.equal(getDashboardEntityConfig({id:"number/Setpoint",domain:"number",name:"Setpoint"},DASHBOARD_CONFIG).group.id,"controls");
   assert.equal(getDashboardEntityConfig({id:"select/Mode",domain:"select",name:"Mode"},DASHBOARD_CONFIG).group.id,"controls");
   assert.equal(getDashboardEntityConfig({id:"cover/Blind",domain:"cover",name:"Blind"},DASHBOARD_CONFIG).group.id,"controls");
+  assert.equal(getDashboardEntityConfig({id:"text_sensor/Status",domain:"text_sensor",name:"Status"},DASHBOARD_CONFIG).group.id,"readings");
 });
 test("routes number and select to a custom compatible group when removed from controls",()=>{
   const groups=DASHBOARD_CONFIG.groups.map(group=>group.id==="controls"?{...group,domains:group.domains.filter(domain=>!["number","select"].includes(domain))}:group);
