@@ -939,3 +939,17 @@ footer {
   height: 1em;
   overflow: visible;
 }
+
+
+/* Lock states: distinguish secure, open, fault and in-progress states. */
+.lock-card { display: grid; gap: 16px; }
+.lock-heading, .lock-copy { display: flex; align-items: center; gap: 12px; }
+.lock-copy { min-width: 0; }
+.lock-icon { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 13px; background: #263b58; color: #9fc4fa; font-size: 1.35rem; }
+.lock-card.lock-locked { border-color: #526f96; }
+.lock-card.lock-unlocked { border-color: #8a7047; }
+.lock-card.lock-problem { border-color: #a64f55; }
+.lock-card.lock-busy .lock-icon { animation: lock-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes lock-pulse { to { opacity: .45; } }
+.lock-actions .button { flex: 1 1 120px; }
+@media (prefers-reduced-motion: reduce) { .lock-card.lock-busy .lock-icon { animation: none; } }
