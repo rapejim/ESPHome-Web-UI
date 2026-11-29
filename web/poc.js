@@ -400,6 +400,421 @@
   return {DashboardEditor};
 });
 
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
+function getSensorPresentation(entity){const a=entity.attributes||{};return{name:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
+function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span><span class="sensor-description"></span>';updateSensorCard(card,entity);return card;}
+function updateSensorCard(card,entity){const v=getSensorPresentation(entity);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.unit;card.querySelector(".sensor-description").textContent=v.description;}
+return{getSensorPresentation,createSensorCard,updateSensorCard};});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
+function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{name:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
+function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span>';updateBinarySensorCard(card,entity);return card;}
+function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);card.classList.toggle("binary-active",v.active===true);card.classList.toggle("binary-inactive",v.active===false);card.classList.toggle("entity-active",v.active===true);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.description;}
+return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard};});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  function getSwitchPresentation(entity){
+    const raw=entity.state;
+    const isOn=raw===true||raw===1||raw==="ON"||raw==="on"||raw==="true";
+    const isOff=raw===false||raw===0||raw==="OFF"||raw==="off"||raw==="false";
+    return {
+      name:entity.name||entity.objectId||"Interruptor",
+      isOn:isOn?true:isOff?false:null,
+      state:isOn?"Encendido":isOff?"Apagado":"Desconocido",
+      action:isOn?"turn_off":"turn_on",
+      actionLabel:isOn?"Apagar":"Encender"
+    };
+  }
+
+  function createSwitchCard(entity,onCommand){
+    const card=document.createElement("article");
+    card.className="card control-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">◉</div><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div></div><button class="button secondary actuator-action" type="button"></button>';
+    card.querySelector(".actuator-action").addEventListener("click",()=>{
+      const action=card.dataset.action||"turn_on";
+      onCommand(entity.id,action);
+    });
+    updateSwitchCard(card,entity);
+    return card;
+  }
+
+  function updateSwitchCard(card,entity){
+    const view=getSwitchPresentation(entity);
+    card.querySelector(".actuator-name").textContent=view.name;
+    card.querySelector(".actuator-state").textContent=view.state;
+    const button=card.querySelector(".actuator-action");
+    button.textContent=view.actionLabel;
+    button.disabled=false;
+    card.dataset.action=view.action;
+    card.classList.toggle("entity-active",view.isOn===true);
+  }
+
+  return {getSwitchPresentation,createSwitchCard,updateSwitchCard};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  function getButtonPresentation(entity){
+    return {name:entity.name||entity.objectId||"Botón",description:entity.attributes?.device_class||"Acción"};
+  }
+
+  function createButtonCard(entity,onPress){
+    const card=document.createElement("article");
+    card.className="card control-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">↯</div><div><h3 class="actuator-name"></h3><p class="muted actuator-description"></p></div></div><button class="button primary actuator-action" type="button">Pulsar</button>';
+    card.querySelector(".actuator-action").addEventListener("click",()=>onPress(entity.id,"press"));
+    updateButtonCard(card,entity);
+    return card;
+  }
+
+  function updateButtonCard(card,entity){
+    const view=getButtonPresentation(entity);
+    card.querySelector(".actuator-name").textContent=view.name;
+    card.querySelector(".actuator-description").textContent=view.description;
+  }
+
+  return {getButtonPresentation,createButtonCard,updateButtonCard};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  function getLightPresentation(entity){
+    const attributes=entity.attributes||{};
+    const color=attributes.color;
+    const supportsColor=!!color&&["r","g","b"].every((key)=>Number.isFinite(Number(color[key])));
+    const brightness=Number(attributes.brightness);
+    const supportsBrightness=attributes.brightness!==undefined&&Number.isFinite(brightness);
+    const isOn=entity.state==="ON"||entity.state===true;
+    return {
+      name:entity.name||entity.objectId||"Luz",
+      isOn,
+      state:isOn?"Encendida":"Apagada",
+      supportsColor,
+      supportsBrightness,
+      brightness:supportsBrightness?Math.max(0,Math.min(255,brightness)):255,
+      color:supportsColor?color:null
+    };
+  }
+
+  function channelHex(value){
+    return Math.round(Math.max(0,Math.min(255,Number(value)))).toString(16).padStart(2,"0");
+  }
+
+  function buildLightCommandParams({color="#ffffff",brightness=255,supportsColor=true,supportsBrightness=true}={}){
+    const params=new URLSearchParams({transition:"0.3"});
+    if(supportsBrightness)params.set("brightness",String(Math.max(0,Math.min(255,Math.round(Number(brightness))))));
+    if(supportsColor){
+      const hex=String(color).replace(/^#/,"");
+      if(/^[0-9a-f]{6}$/i.test(hex)){
+        params.set("r",String(Number.parseInt(hex.slice(0,2),16)));
+        params.set("g",String(Number.parseInt(hex.slice(2,4),16)));
+        params.set("b",String(Number.parseInt(hex.slice(4,6),16)));
+      }
+    }
+    return params;
+  }
+
+  function createLightCard(entity,onCommand){
+    const card=document.createElement("article");
+    card.className="card light-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+    const colorInput=card.querySelector(".light-color");
+    const brightnessInput=card.querySelector(".light-brightness");
+
+    const currentSettings=()=>({
+      color:colorInput.value,
+      brightness:Number(brightnessInput.value),
+      supportsColor:!card.querySelector(".light-color-control").hidden,
+      supportsBrightness:!card.querySelector(".brightness-control").hidden
+    });
+
+    const sendSettings=async()=>{
+      if(card._lightTimer)clearTimeout(card._lightTimer);
+      card._lightTimer=null;
+      if(!card._lightDirty)return;
+      card._lightDirty=false;
+      const settings=currentSettings();
+      if(card._lightDraftTimer)clearTimeout(card._lightDraftTimer);
+      card._lightDraft={...settings,expiresAt:Date.now()+3000};
+      card._lightDraftTimer=setTimeout(()=>{
+        card._lightDraft=null;
+        if(card._lastEntity)updateLightCard(card,card._lastEntity);
+      },3100);
+      await onCommand(entity.id,"turn_on",buildLightCommandParams(settings));
+    };
+
+    const scheduleSettings=(delay)=>{
+      card._lightDirty=true;
+      if(card._lightTimer)clearTimeout(card._lightTimer);
+      card._lightTimer=setTimeout(()=>{sendSettings();},delay);
+    };
+
+    brightnessInput.addEventListener("input",()=>{
+      card.querySelector(".brightness-value").textContent=`${Math.round(Number(brightnessInput.value)/255*100)} %`;
+    });
+    brightnessInput.addEventListener("change",()=>scheduleSettings(100));
+    colorInput.addEventListener("input",()=>{
+      card.querySelector(".light-preview").style.backgroundColor=colorInput.value;
+    });
+    colorInput.addEventListener("change",()=>scheduleSettings(80));
+
+    card.querySelector(".light-on").addEventListener("click",async()=>{
+      if(card._lightDirty)await sendSettings();
+      else await onCommand(entity.id,"turn_on",buildLightCommandParams(currentSettings()));
+    });
+    card.querySelector(".light-off").addEventListener("click",async()=>{
+      if(card._lightDirty)await sendSettings();
+      await onCommand(entity.id,"turn_off");
+    });
+
+    updateLightCard(card,entity);
+    return card;
+  }
+
+  function updateLightCard(card,entity){
+    card._lastEntity=entity;
+    const view=getLightPresentation(entity);
+    card.querySelector(".actuator-name").textContent=view.name;
+    card.querySelector(".actuator-state").textContent=view.state;
+    card.querySelector(".light-on").disabled=view.isOn;
+    card.querySelector(".light-off").disabled=!view.isOn;
+    card.classList.toggle("entity-active",view.isOn);
+    const colorControl=card.querySelector(".light-color-control");
+    const brightnessControl=card.querySelector(".brightness-control");
+    colorControl.hidden=!view.supportsColor;
+    brightnessControl.hidden=!view.supportsBrightness;
+    card.classList.toggle("has-extra-controls",view.supportsColor||view.supportsBrightness);
+
+    let draft=card._lightDraft;
+    if(draft&&Date.now()>=draft.expiresAt){
+      card._lightDraft=null;
+      draft=null;
+    }
+    if(draft){
+      const colorMatches=!draft.supportsColor||(
+        view.supportsColor&&
+        Number(view.color.r)===Number.parseInt(draft.color.slice(1,3),16)&&
+        Number(view.color.g)===Number.parseInt(draft.color.slice(3,5),16)&&
+        Number(view.color.b)===Number.parseInt(draft.color.slice(5,7),16)
+      );
+      const brightnessMatches=!draft.supportsBrightness||(
+        view.supportsBrightness&&view.brightness===draft.brightness
+      );
+      if(colorMatches&&brightnessMatches){
+        card._lightDraft=null;
+        if(card._lightDraftTimer)clearTimeout(card._lightDraftTimer);
+        draft=null;
+      }
+    }
+
+    if(view.supportsColor){
+      const hex=draft?.supportsColor?draft.color:`#${channelHex(view.color.r)}${channelHex(view.color.g)}${channelHex(view.color.b)}`;
+      const input=card.querySelector(".light-color");
+      if(!draft&&document.activeElement!==input)input.value=hex;
+      if(draft)input.value=hex;
+      card.querySelector(".light-preview").style.backgroundColor=hex;
+    }
+    if(view.supportsBrightness){
+      const brightness=draft?.supportsBrightness?draft.brightness:view.brightness;
+      const input=card.querySelector(".light-brightness");
+      if(!draft&&document.activeElement!==input)input.value=String(brightness);
+      if(draft)input.value=String(brightness);
+      card.querySelector(".brightness-value").textContent=`${Math.round(brightness/255*100)} %`;
+      input.style.setProperty("--range-progress",(brightness/255*100)+"%");
+    }
+  }
+
+  return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
+});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
+function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
+function getFanSpeedProgress(value,min=1,max=1){const low=Number(min),high=Number(max),current=Number(value);if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;return Math.max(0,Math.min(100,(current-low)/(high-low)*100));}
+function buildFanCommandParams(o){const p=new URLSearchParams();if(o.supportsSpeed){const max=Math.max(1,Math.floor(Number(o.speedCount)||1)),n=Math.floor(Number(o.speedLevel));if(Number.isFinite(n))p.set("speed_level",String(Math.max(1,Math.min(max,n))));}if(o.supportsOscillation)p.set("oscillation",o.oscillation?"ON":"OFF");return p;}
+function createFanCard(e,send){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
+const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");
+const updateSpeedPresentation=()=>{c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");};
+const sendSettings=async()=>{if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=null;if(!c._fanDirty)return;c._fanDirty=false;const params=buildFanCommandParams({speedLevel:speed.value,speedCount:Number(speed.max),oscillation:osc.checked,supportsSpeed:!c.querySelector(".fan-speed-control").hidden,supportsOscillation:!c.querySelector(".fan-oscillation-control").hidden});if(params.toString()){c._fanDraft={speedLevel:Number(speed.value),oscillation:osc.checked,expiresAt:Date.now()+3000};if(c._fanDraftTimer)clearTimeout(c._fanDraftTimer);c._fanDraftTimer=setTimeout(()=>{c._fanDraft=null;if(c._lastEntity)updateFanCard(c,c._lastEntity);},3100);await send(e.id,"turn_on",params);}};
+const schedule=()=>{c._fanDirty=true;if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=setTimeout(sendSettings,100);};
+speed.addEventListener("input",updateSpeedPresentation);
+speed.addEventListener("change",schedule);
+osc.addEventListener("change",schedule);
+c.querySelector(".fan-on").addEventListener("click",()=>send(e.id,"turn_on"));
+c.querySelector(".fan-off").addEventListener("click",()=>send(e.id,"turn_off"));
+updateFanCard(c,e);return c;}
+function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;c.querySelector(".fan-on").disabled=v.isOn;c.querySelector(".fan-off").disabled=!v.isOn;c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");}
+return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,createFanCard,updateFanCard};});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
+  const number=value=>value!==undefined&&value!==null&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
+  const LABELS={OFF:"Apagado",HEAT:"Calor",COOL:"Frío",AUTO:"Automático",HEAT_COOL:"Calor / frío",FAN_ONLY:"Solo ventilador",DRY:"Deshumidificar",ON:"Encendido",LOW:"Bajo",MEDIUM:"Medio",HIGH:"Alto",MIDDLE:"Intermedio",FOCUS:"Dirigido",DIFFUSE:"Difuso",QUIET:"Silencioso",BOTH:"Ambos",VERTICAL:"Vertical",HORIZONTAL:"Horizontal",NONE:"Ninguno",ECO:"Eco",AWAY:"Ausente",BOOST:"Potencia",COMFORT:"Confort",HOME:"Casa",SLEEP:"Sueño",ACTIVITY:"Actividad"};
+  const ICONS={OFF:"⏻",HEAT:"☀",COOL:"❄",AUTO:"A",HEAT_COOL:"↔",FAN_ONLY:"✣",DRY:"💧",ON:"⏻",LOW:"Ⅰ",MEDIUM:"Ⅱ",HIGH:"Ⅲ",MIDDLE:"Ⅱ",QUIET:"◌",FOCUS:"➤",DIFFUSE:"✣",BOTH:"↕",VERTICAL:"↕",HORIZONTAL:"↔",NONE:"—",ECO:"♧",AWAY:"⌂",BOOST:"⚡",COMFORT:"♥",HOME:"⌂",SLEEP:"☾",ACTIVITY:"↗"};
+  function getClimatePresentation(entity){
+    const a=entity.attributes||{},modes=list(a.modes),fanModes=list([...(a.fan_modes||[]),...(a.custom_fan_modes||[])]),swingModes=list(a.swing_modes),presets=list([...(a.presets||[]),...(a.custom_presets||[])]);
+    const low=number(a.target_temperature_low),high=number(a.target_temperature_high),target=number(a.target_temperature);
+    return {name:entity.name||entity.objectId||"Climatización",mode:typeof a.mode==="string"?a.mode:"OFF",action:typeof a.action==="string"?a.action:"",modes,fanModes,swingModes,presets,fanMode:typeof a.custom_fan_mode==="string"?a.custom_fan_mode:(typeof a.fan_mode==="string"?a.fan_mode:""),swingMode:typeof a.swing_mode==="string"?a.swing_mode:"",preset:typeof a.custom_preset==="string"?a.custom_preset:(typeof a.preset==="string"?a.preset:""),currentTemperature:number(a.current_temperature),currentHumidity:number(a.current_humidity),targetTemperature:target,targetLow:low,targetHigh:high,twoPoint:low!==null&&high!==null,minTemperature:number(a.min_temp),maxTemperature:number(a.max_temp),step:number(a.step)>0?number(a.step):0.5,unit:a.temperature_unit===1?"°F":a.temperature_unit===2?"K":"°C"};
+  }
+  function buildClimateCommandParams(values={}){const p=new URLSearchParams();for(const k of ["mode","fan_mode","swing_mode","preset"])if(typeof values[k]==="string"&&values[k])p.set(k,values[k]);for(const k of ["target_temperature","target_temperature_low","target_temperature_high"]){const v=number(values[k]);if(v!==null)p.set(k,String(v));}return p;}
+  function label(value){return LABELS[value]||String(value).replaceAll("_"," ");}
+  function makeChips(field,options,selected,key,send){
+    const container=field.querySelector(".climate-chips");
+    const toggle=field.querySelector(".climate-selector-toggle");
+    const current=field.querySelector(".climate-selector-current");
+    // Keep the selector resilient if markup is older or partially customized.
+    let currentIcon=current.querySelector(".climate-selector-current-icon");
+    let currentLabel=current.querySelector(".climate-selector-current-label");
+    if(!currentIcon){currentIcon=document.createElement("span");currentIcon.className="climate-selector-current-icon";currentIcon.setAttribute("aria-hidden","true");current.prepend(currentIcon);}
+    if(!currentLabel){currentLabel=document.createElement("span");currentLabel.className="climate-selector-current-label";currentLabel.textContent=current.textContent||"Seleccionar";current.append(currentLabel);}
+    const setCurrent=value=>{currentIcon.textContent=ICONS[value]||"•";currentLabel.textContent=label(value);};
+    field.hidden=options.length===0;
+    const signature=options.join("\\u0000");
+    if(container.dataset.options!==signature){
+      container.replaceChildren();container.dataset.options=signature;
+      for(const value of options){
+        const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;
+        const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";
+        const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);
+        button.addEventListener("click",()=>{
+          setCurrent(value);
+          for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
+            const siblingToggle=sibling.querySelector(".climate-selector-toggle");
+            const siblingChips=sibling.querySelector(".climate-chips");
+            if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
+            if(siblingChips)siblingChips.hidden=true;
+          }
+          toggle.setAttribute("aria-expanded","false");field.classList.remove("is-open");container.hidden=true;
+          for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));
+          send({[key]:value});
+        });
+        container.append(button);
+      }
+    }
+    if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
+    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+  }
+  function createClimateCard(entity,onCommand){
+    const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><div class="climate-target"></div><section class="climate-option-field climate-mode-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Modo</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-modes" hidden></div></section><section class="climate-option-field climate-fan-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Ventilador</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-fan" hidden></div></section><section class="climate-option-field climate-swing-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Oscilación</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-swing" hidden></div></section><section class="climate-option-field climate-preset-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Programa</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-preset" hidden></div></section></div>';
+    const send=values=>{const targetKeys=Object.keys(values).filter(k=>k.startsWith("target_temperature"));if(targetKeys.length){card._climateDraft=card._climateDraft||{};Object.assign(card._climateDraft,values);if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);card._climateDraftTimer=setTimeout(()=>{card._climateDraft=null;if(card._lastEntity)updateClimateCard(card,card._lastEntity);},5000);}onCommand(entity.id,"set",buildClimateCommandParams(values));};
+    for(const field of card.querySelectorAll(".climate-option-field")){
+      const toggle=field.querySelector(".climate-selector-toggle"),chips=field.querySelector(".climate-chips");
+      toggle.addEventListener("click",()=>{
+        const open=toggle.getAttribute("aria-expanded")!=="true";
+        for(const sibling of card.querySelectorAll(".climate-option-field")){
+          const siblingToggle=sibling.querySelector(".climate-selector-toggle"),siblingChips=sibling.querySelector(".climate-chips");
+          if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
+          if(siblingChips)siblingChips.hidden=true;
+        }
+        if(open){toggle.setAttribute("aria-expanded","true");field.classList.add("is-open");chips.hidden=false;}
+      });
+    }
+    card._sendClimate=send;updateClimateCard(card,entity);return card;
+  }
+  function addTemperatureSlider(card,target,labelText,key,value,view){
+    const wrapper=document.createElement("label");wrapper.className="climate-temperature-control";const head=document.createElement("span");head.className="climate-temperature-heading";const title=document.createElement("span");title.textContent=labelText;const output=document.createElement("output");output.className="climate-temperature-value";head.append(title,output);
+    const input=document.createElement("input");input.type="range";input.className="range-slider climate-temperature";input.dataset.key=key;input.step=String(view.step);const min=view.minTemperature??Math.max(0,value-10),max=view.maxTemperature??value+10;input.min=String(min);input.max=String(max);input.value=String(Math.min(max,Math.max(min,value)));output.textContent=Number(input.value).toFixed(1)+" "+view.unit;
+    const paint=()=>{const pct=(Number(input.value)-min)/(max-min)*100;input.style.setProperty("--range-progress",pct+"%");output.textContent=Number(input.value).toFixed(1)+" "+view.unit;};input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
+    input.addEventListener("change",()=>{const v=Number(input.value);card._sendClimate({[key]:v});});wrapper.append(head,input);target.append(wrapper);paint();
+  }
+  function updateClimateCard(card,entity){
+    card._lastEntity=entity;const v=getClimatePresentation(entity);card.querySelector(".actuator-name").textContent=v.name;
+    card.querySelector(".climate-status").textContent=[label(v.mode),label(v.action)].filter(Boolean).join(" · ");
+    card.querySelector(".climate-current").textContent=[v.currentTemperature===null?"":v.currentTemperature.toFixed(1)+" "+v.unit,v.currentHumidity===null?"":Math.round(v.currentHumidity)+" %"].filter(Boolean).join(" · ");
+    const send=card._sendClimate||(()=>{});
+    makeChips(card.querySelector(".climate-mode-field"),v.modes,v.mode,"mode",send);
+    const target=card.querySelector(".climate-target"),signature=v.twoPoint?"two":v.targetTemperature!==null?"single":"none";
+    if(target.dataset.type!==signature){target.replaceChildren();target.dataset.type=signature;if(signature!=="none"){if(v.twoPoint){addTemperatureSlider(card,target,"Temperatura mínima","target_temperature_low",v.targetLow,v);addTemperatureSlider(card,target,"Temperatura máxima","target_temperature_high",v.targetHigh,v);}else addTemperatureSlider(card,target,"Temperatura objetivo","target_temperature",v.targetTemperature,v);}}
+    const draft=card._climateDraft;for(const input of target.querySelectorAll("input")){const key=input.dataset.key,server=key==="target_temperature"?v.targetTemperature:key==="target_temperature_low"?v.targetLow:v.targetHigh;const pending=draft&&number(draft[key]);if(pending!==null&&pending!==undefined){input.value=String(pending);input.dispatchEvent(new Event("input",{bubbles:false}));if(Math.abs(server-pending)<0.001)delete draft[key];}else if(document.activeElement!==input&&server!==null){input.value=String(server);input.dispatchEvent(new Event("input",{bubbles:false}));}}
+    if(draft&&!Object.keys(draft).length){card._climateDraft=null;if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);}
+    makeChips(card.querySelector(".climate-fan-field"),v.fanModes,v.fanMode,"fan_mode",send);makeChips(card.querySelector(".climate-swing-field"),v.swingModes,v.swingMode,"swing_mode",send);makeChips(card.querySelector(".climate-preset-field"),v.presets,v.preset,"preset",send);
+card.classList.toggle("climate-active",v.mode!=="OFF");card.classList.toggle("entity-active",v.mode!=="OFF");
+  }
+  return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
+});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+const num=v=>v!==undefined&&v!==null&&v!==""&&v!=="NA"&&Number.isFinite(Number(v))?Number(v):null;
+function getNumberPresentation(entity){
+ const a=entity.attributes||{},value=num(a.value)??num(entity.state),min=num(a.min_value)??num(a.min),max=num(a.max_value)??num(a.max),step=num(a.step);
+ return {name:entity.name||entity.objectId||"Número",value,min,max,step:step>0?step:1,unit:typeof a.uom==="string"?a.uom:(typeof a.unit_of_measurement==="string"?a.unit_of_measurement:""),mode:a.mode===1||a.mode==="box"?"box":"slider",hasRange:min!==null&&max!==null&&max>min};
+}
+function clampNumber(value,min,max){const n=num(value);if(n===null)return null;return Math.min(max,Math.max(min,n));}
+function buildNumberCommandParams(value,min,max){const raw=num(value),n=raw===null?null:(Number.isFinite(min)&&Number.isFinite(max)?clampNumber(raw,min,max):raw),p=new URLSearchParams();if(n!==null)p.set("value",String(n));return p;}
+function formatNumber(value,step){const decimals=Math.max(0,Math.min(6,(String(step).split(".")[1]||"").length));return Number(value).toFixed(decimals);}
+function createNumberCard(entity,onCommand){
+ const card=document.createElement("article");card.className="card number-card";card.dataset.entityId=entity.id;
+ card.innerHTML='<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
+ const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input");
+ const paint=()=>{const min=Number(slider.min),max=Number(slider.max),v=Number(slider.value);slider.style.setProperty("--range-progress",((v-min)/(max-min)*100)+"%");card.querySelector(".number-value").textContent=formatNumber(v,Number(slider.step))+(card._unit?" "+card._unit:"");};
+ const send=()=>{if(card._timer)clearTimeout(card._timer);const value=Number(card._hasRange?slider.value:input.value);const params=buildNumberCommandParams(value,card._hasRange?Number(slider.min):null,card._hasRange?Number(slider.max):null);if(params.has("value")){card._draft=value;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}};
+ slider.addEventListener("input",()=>{paint();});slider.addEventListener("change",send);input.addEventListener("change",send);
+ updateNumberCard(card,entity);return card;
+}
+function updateNumberCard(card,entity){
+ card._lastEntity=entity;const v=getNumberPresentation(entity);card._unit=v.unit;card.querySelector(".actuator-name").textContent=v.name;
+ const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input"),control=card.querySelector(".number-control");
+ card._hasRange=v.hasRange;control.hidden=!v.hasRange;input.hidden=v.hasRange;
+ if(v.hasRange){slider.min=String(v.min);slider.max=String(v.max);slider.step=String(v.step);input.min=String(v.min);input.max=String(v.max);input.step=String(v.step);}
+ let value=v.value;if(card._draft!==null&&card._draft!==undefined){if(Math.abs((v.value??NaN)-card._draft)<1e-6){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}else if(Date.now()<card._draftUntil)value=card._draft;else card._draft=null;}
+ if(value===null){card.querySelector(".number-value").textContent="—";return;}
+ if(v.hasRange){if(document.activeElement!==slider||card._draft!==null)slider.value=String(clampNumber(value,v.min,v.max));const decimals=formatNumber(value,v.step);card.querySelector(".number-value").textContent=decimals+(v.unit?" "+v.unit:"");const pct=(Number(slider.value)-v.min)/(v.max-v.min)*100;slider.style.setProperty("--range-progress",pct+"%");}
+ else{input.value=String(value);card.querySelector(".number-value").textContent=String(value)+(v.unit?" "+v.unit:"");}
+}
+return{getNumberPresentation,clampNumber,buildNumberCommandParams,createNumberCard,updateNumberCard};
+});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function getSelectPresentation(entity){const a=entity.attributes||{},options=Array.isArray(a.option)?[...new Set(a.option.filter(x=>typeof x==="string"))]:[];return{name:entity.name||entity.objectId||"Selector",value:typeof a.value==="string"?a.value:(typeof entity.state==="string"?entity.state:""),options};}
+function buildSelectCommandParams(option,options){const p=new URLSearchParams();if(typeof option==="string"&&options.includes(option))p.set("option",option);return p;}
+function createSelectCard(entity,onCommand){
+ const card=document.createElement("article");card.className="card select-card";card.dataset.entityId=entity.id;
+ card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3><button class="select-toggle" type="button" aria-expanded="false"><span class="select-current-icon" aria-hidden="true">☷</span><span class="select-current-value">Seleccionar</span><span aria-hidden="true">⌄</span></button></div><div class="select-options" hidden></div>';
+ const toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
+ toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));optionsBox.hidden=!open;card.classList.toggle("is-open",open);});
+ card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;toggle.setAttribute("aria-expanded","false");optionsBox.hidden=true;card.classList.remove("is-open");for(const button of optionsBox.children)button.setAttribute("aria-pressed",String(button.dataset.option===option));card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
+ updateSelectCard(card,entity);return card;
+}
+function updateSelectCard(card,entity){
+ card._lastEntity=entity;const v=getSelectPresentation(entity);card.querySelector(".actuator-name").textContent=v.name;card._options=v.options;
+ const current=card._draft&&Date.now()<card._draftUntil?card._draft:v.value;card.querySelector(".select-current-value").textContent=current||"Seleccionar";
+ const box=card.querySelector(".select-options"),signature=v.options.join("\u0000");
+ if(box.dataset.options!==signature){box.replaceChildren();box.dataset.options=signature;for(const option of v.options){const button=document.createElement("button");button.type="button";button.className="select-option";button.dataset.option=option;button.textContent=option;button.addEventListener("click",()=>card._choose(option));box.append(button);}}
+ for(const button of box.children)button.setAttribute("aria-pressed",String(button.dataset.option===current));
+ card.hidden=v.options.length===0;
+ if(card._draft&&v.value===card._draft){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}
+}
+return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSelectCard};
+});
+
 class ESPHomeWebUI extends HTMLElement {
   connectedCallback() {
     if (this.dataset.initialized === "true") return;
