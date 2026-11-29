@@ -1,6 +1,6 @@
 # ESP32 proof of concept
 
-The PoC includes two board-specific configurations that share the same local frontend (`web/poc.js` and `web/poc.css`). Both examples use virtual sensors, a virtual switch and a virtual RGB light, so no external peripherals are required.
+The PoC includes two board-specific configurations that share the same local frontend (`web/poc.js` and `web/poc.css`). Both examples use virtual sensors, a switch, an RGB light, a fan and a climate entity, so no external peripherals are required.
 
 [Versión en español](README.md)
 
@@ -64,5 +64,6 @@ The PoC reuses ESPHome's existing APIs:
 - `GET /events`: initial states, real-time updates and log messages.
 - `POST /switch/{entity}/turn_on` and `turn_off`: switch control.
 - `POST /light/{entity}/turn_on?r=...&g=...&b=...`: RGB light control.
+- `POST /climate/{entity}/set?...`: mode, temperature, fan, swing and preset changes. The frontend queries `GET /climate/{entity}?detail=all` to discover advertised capabilities.
 
 The frontend uses `name_id` when available and falls back to `id`, maintaining compatibility with ESPHome's entity identifier transition.

@@ -39,6 +39,7 @@
     button.textContent=view.actionLabel;
     button.disabled=false;
     card.dataset.action=view.action;
+    card.classList.toggle("entity-active",view.isOn===true);
   }
 
   return {getSwitchPresentation,createSwitchCard,updateSwitchCard};

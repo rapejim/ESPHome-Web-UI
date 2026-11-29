@@ -202,7 +202,7 @@
  const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,groups:[
   {id:"readings",title:"Estado ambiental",domains:["sensor"],layout:"sensors",order:10},
   {id:"binary",title:"Sensores binarios",domains:["binary_sensor"],layout:"sensors",order:20},
-  {id:"controls",title:"Controles",domains:["switch","button","light","fan"],layout:"controls",order:30}],entities:{}};
+  {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate"],layout:"controls",order:30}],entities:{}};
  const clone=value=>JSON.parse(JSON.stringify(value));
  function mergeDashboardConfig(base,saved){
   if(!saved||typeof saved!=="object"||Array.isArray(saved))return base;
@@ -243,7 +243,7 @@
   if(root)root.DashboardEditor=api.DashboardEditor;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
-  const DOMAINS=["sensor","binary_sensor","switch","button","light","fan"];
+  const DOMAINS=["sensor","binary_sensor","switch","button","light","fan","climate"];
   const el=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="class")node.className=value;else if(key==="checked")node.checked=value;else node.setAttribute(key,value);}if(text!==undefined)node.textContent=text;return node;};
   const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
   class DashboardEditor extends HTMLElement{
@@ -398,7 +398,7 @@ return{getSensorPresentation,createSensorCard,updateSensorCard};});
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
 function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{name:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
 function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span>';updateBinarySensorCard(card,entity);return card;}
-function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);card.classList.toggle("binary-active",v.active===true);card.classList.toggle("binary-inactive",v.active===false);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.description;}
+function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);card.classList.toggle("binary-active",v.active===true);card.classList.toggle("binary-inactive",v.active===false);card.classList.toggle("entity-active",v.active===true);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.description;}
 return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard};});
 
 (function(root,factory){
@@ -442,6 +442,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     button.textContent=view.actionLabel;
     button.disabled=false;
     card.dataset.action=view.action;
+    card.classList.toggle("entity-active",view.isOn===true);
   }
 
   return {getSwitchPresentation,createSwitchCard,updateSwitchCard};
@@ -524,7 +525,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     const card=document.createElement("article");
     card.className="card light-card actuator-card";
     card.dataset.entityId=entity.id;
-    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
     const colorInput=card.querySelector(".light-color");
     const brightnessInput=card.querySelector(".light-brightness");
 
@@ -585,6 +586,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     card.querySelector(".actuator-state").textContent=view.state;
     card.querySelector(".light-on").disabled=view.isOn;
     card.querySelector(".light-off").disabled=!view.isOn;
+    card.classList.toggle("entity-active",view.isOn);
     const colorControl=card.querySelector(".light-color-control");
     const brightnessControl=card.querySelector(".brightness-control");
     colorControl.hidden=!view.supportsColor;
@@ -626,6 +628,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
       if(!draft&&document.activeElement!==input)input.value=String(brightness);
       if(draft)input.value=String(brightness);
       card.querySelector(".brightness-value").textContent=`${Math.round(brightness/255*100)} %`;
+      input.style.setProperty("--range-progress",(brightness/255*100)+"%");
     }
   }
 
@@ -638,7 +641,7 @@ function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
 function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
 function getFanSpeedProgress(value,min=1,max=1){const low=Number(min),high=Number(max),current=Number(value);if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;return Math.max(0,Math.min(100,(current-low)/(high-low)*100));}
 function buildFanCommandParams(o){const p=new URLSearchParams();if(o.supportsSpeed){const max=Math.max(1,Math.floor(Number(o.speedCount)||1)),n=Math.floor(Number(o.speedLevel));if(Number.isFinite(n))p.set("speed_level",String(Math.max(1,Math.min(max,n))));}if(o.supportsOscillation)p.set("oscillation",o.oscillation?"ON":"OFF");return p;}
-function createFanCard(e,send){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
+function createFanCard(e,send){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
 const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");
 const updateSpeedPresentation=()=>{c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");};
 const sendSettings=async()=>{if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=null;if(!c._fanDirty)return;c._fanDirty=false;const params=buildFanCommandParams({speedLevel:speed.value,speedCount:Number(speed.max),oscillation:osc.checked,supportsSpeed:!c.querySelector(".fan-speed-control").hidden,supportsOscillation:!c.querySelector(".fan-oscillation-control").hidden});if(params.toString()){c._fanDraft={speedLevel:Number(speed.value),oscillation:osc.checked,expiresAt:Date.now()+3000};if(c._fanDraftTimer)clearTimeout(c._fanDraftTimer);c._fanDraftTimer=setTimeout(()=>{c._fanDraft=null;if(c._lastEntity)updateFanCard(c,c._lastEntity);},3100);await send(e.id,"turn_on",params);}};
@@ -649,8 +652,101 @@ osc.addEventListener("change",schedule);
 c.querySelector(".fan-on").addEventListener("click",()=>send(e.id,"turn_on"));
 c.querySelector(".fan-off").addEventListener("click",()=>send(e.id,"turn_off"));
 updateFanCard(c,e);return c;}
-function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;c.querySelector(".fan-on").disabled=v.isOn;c.querySelector(".fan-off").disabled=!v.isOn;c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");}
+function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;c.querySelector(".fan-on").disabled=v.isOn;c.querySelector(".fan-off").disabled=!v.isOn;c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");}
 return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,createFanCard,updateFanCard};});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
+  const number=value=>value!==undefined&&value!==null&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
+  const LABELS={OFF:"Apagado",HEAT:"Calor",COOL:"Frío",AUTO:"Automático",HEAT_COOL:"Calor / frío",FAN_ONLY:"Solo ventilador",DRY:"Deshumidificar",ON:"Encendido",LOW:"Bajo",MEDIUM:"Medio",HIGH:"Alto",MIDDLE:"Intermedio",FOCUS:"Dirigido",DIFFUSE:"Difuso",QUIET:"Silencioso",BOTH:"Ambos",VERTICAL:"Vertical",HORIZONTAL:"Horizontal",NONE:"Ninguno",ECO:"Eco",AWAY:"Ausente",BOOST:"Potencia",COMFORT:"Confort",HOME:"Casa",SLEEP:"Sueño",ACTIVITY:"Actividad"};
+  const ICONS={OFF:"⏻",HEAT:"☀",COOL:"❄",AUTO:"A",HEAT_COOL:"↔",FAN_ONLY:"✣",DRY:"💧",ON:"⏻",LOW:"Ⅰ",MEDIUM:"Ⅱ",HIGH:"Ⅲ",MIDDLE:"Ⅱ",QUIET:"◌",FOCUS:"➤",DIFFUSE:"✣",BOTH:"↕",VERTICAL:"↕",HORIZONTAL:"↔",NONE:"—",ECO:"♧",AWAY:"⌂",BOOST:"⚡",COMFORT:"♥",HOME:"⌂",SLEEP:"☾",ACTIVITY:"↗"};
+  function getClimatePresentation(entity){
+    const a=entity.attributes||{},modes=list(a.modes),fanModes=list([...(a.fan_modes||[]),...(a.custom_fan_modes||[])]),swingModes=list(a.swing_modes),presets=list([...(a.presets||[]),...(a.custom_presets||[])]);
+    const low=number(a.target_temperature_low),high=number(a.target_temperature_high),target=number(a.target_temperature);
+    return {name:entity.name||entity.objectId||"Climatización",mode:typeof a.mode==="string"?a.mode:"OFF",action:typeof a.action==="string"?a.action:"",modes,fanModes,swingModes,presets,fanMode:typeof a.custom_fan_mode==="string"?a.custom_fan_mode:(typeof a.fan_mode==="string"?a.fan_mode:""),swingMode:typeof a.swing_mode==="string"?a.swing_mode:"",preset:typeof a.custom_preset==="string"?a.custom_preset:(typeof a.preset==="string"?a.preset:""),currentTemperature:number(a.current_temperature),currentHumidity:number(a.current_humidity),targetTemperature:target,targetLow:low,targetHigh:high,twoPoint:low!==null&&high!==null,minTemperature:number(a.min_temp),maxTemperature:number(a.max_temp),step:number(a.step)>0?number(a.step):0.5,unit:a.temperature_unit===1?"°F":a.temperature_unit===2?"K":"°C"};
+  }
+  function buildClimateCommandParams(values={}){const p=new URLSearchParams();for(const k of ["mode","fan_mode","swing_mode","preset"])if(typeof values[k]==="string"&&values[k])p.set(k,values[k]);for(const k of ["target_temperature","target_temperature_low","target_temperature_high"]){const v=number(values[k]);if(v!==null)p.set(k,String(v));}return p;}
+  function label(value){return LABELS[value]||String(value).replaceAll("_"," ");}
+  function makeChips(field,options,selected,key,send){
+    const container=field.querySelector(".climate-chips");
+    const toggle=field.querySelector(".climate-selector-toggle");
+    const current=field.querySelector(".climate-selector-current");
+    // Keep the selector resilient if markup is older or partially customized.
+    let currentIcon=current.querySelector(".climate-selector-current-icon");
+    let currentLabel=current.querySelector(".climate-selector-current-label");
+    if(!currentIcon){currentIcon=document.createElement("span");currentIcon.className="climate-selector-current-icon";currentIcon.setAttribute("aria-hidden","true");current.prepend(currentIcon);}
+    if(!currentLabel){currentLabel=document.createElement("span");currentLabel.className="climate-selector-current-label";currentLabel.textContent=current.textContent||"Seleccionar";current.append(currentLabel);}
+    const setCurrent=value=>{currentIcon.textContent=ICONS[value]||"•";currentLabel.textContent=label(value);};
+    field.hidden=options.length===0;
+    const signature=options.join("\\u0000");
+    if(container.dataset.options!==signature){
+      container.replaceChildren();container.dataset.options=signature;
+      for(const value of options){
+        const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;
+        const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";
+        const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);
+        button.addEventListener("click",()=>{
+          setCurrent(value);
+          for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
+            const siblingToggle=sibling.querySelector(".climate-selector-toggle");
+            const siblingChips=sibling.querySelector(".climate-chips");
+            if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
+            if(siblingChips)siblingChips.hidden=true;
+          }
+          toggle.setAttribute("aria-expanded","false");field.classList.remove("is-open");container.hidden=true;
+          for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));
+          send({[key]:value});
+        });
+        container.append(button);
+      }
+    }
+    if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
+    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+  }
+  function createClimateCard(entity,onCommand){
+    const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><div class="climate-target"></div><section class="climate-option-field climate-mode-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Modo</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-modes" hidden></div></section><section class="climate-option-field climate-fan-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Ventilador</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-fan" hidden></div></section><section class="climate-option-field climate-swing-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Oscilación</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-swing" hidden></div></section><section class="climate-option-field climate-preset-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Programa</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-preset" hidden></div></section></div>';
+    const send=values=>{const targetKeys=Object.keys(values).filter(k=>k.startsWith("target_temperature"));if(targetKeys.length){card._climateDraft=card._climateDraft||{};Object.assign(card._climateDraft,values);if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);card._climateDraftTimer=setTimeout(()=>{card._climateDraft=null;if(card._lastEntity)updateClimateCard(card,card._lastEntity);},5000);}onCommand(entity.id,"set",buildClimateCommandParams(values));};
+    for(const field of card.querySelectorAll(".climate-option-field")){
+      const toggle=field.querySelector(".climate-selector-toggle"),chips=field.querySelector(".climate-chips");
+      toggle.addEventListener("click",()=>{
+        const open=toggle.getAttribute("aria-expanded")!=="true";
+        for(const sibling of card.querySelectorAll(".climate-option-field")){
+          const siblingToggle=sibling.querySelector(".climate-selector-toggle"),siblingChips=sibling.querySelector(".climate-chips");
+          if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
+          if(siblingChips)siblingChips.hidden=true;
+        }
+        if(open){toggle.setAttribute("aria-expanded","true");field.classList.add("is-open");chips.hidden=false;}
+      });
+    }
+    card._sendClimate=send;updateClimateCard(card,entity);return card;
+  }
+  function addTemperatureSlider(card,target,labelText,key,value,view){
+    const wrapper=document.createElement("label");wrapper.className="climate-temperature-control";const head=document.createElement("span");head.className="climate-temperature-heading";const title=document.createElement("span");title.textContent=labelText;const output=document.createElement("output");output.className="climate-temperature-value";head.append(title,output);
+    const input=document.createElement("input");input.type="range";input.className="range-slider climate-temperature";input.dataset.key=key;input.step=String(view.step);const min=view.minTemperature??Math.max(0,value-10),max=view.maxTemperature??value+10;input.min=String(min);input.max=String(max);input.value=String(Math.min(max,Math.max(min,value)));output.textContent=Number(input.value).toFixed(1)+" "+view.unit;
+    const paint=()=>{const pct=(Number(input.value)-min)/(max-min)*100;input.style.setProperty("--range-progress",pct+"%");output.textContent=Number(input.value).toFixed(1)+" "+view.unit;};input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
+    input.addEventListener("change",()=>{const v=Number(input.value);card._sendClimate({[key]:v});});wrapper.append(head,input);target.append(wrapper);paint();
+  }
+  function updateClimateCard(card,entity){
+    card._lastEntity=entity;const v=getClimatePresentation(entity);card.querySelector(".actuator-name").textContent=v.name;
+    card.querySelector(".climate-status").textContent=[label(v.mode),label(v.action)].filter(Boolean).join(" · ");
+    card.querySelector(".climate-current").textContent=[v.currentTemperature===null?"":v.currentTemperature.toFixed(1)+" "+v.unit,v.currentHumidity===null?"":Math.round(v.currentHumidity)+" %"].filter(Boolean).join(" · ");
+    const send=card._sendClimate||(()=>{});
+    makeChips(card.querySelector(".climate-mode-field"),v.modes,v.mode,"mode",send);
+    const target=card.querySelector(".climate-target"),signature=v.twoPoint?"two":v.targetTemperature!==null?"single":"none";
+    if(target.dataset.type!==signature){target.replaceChildren();target.dataset.type=signature;if(signature!=="none"){if(v.twoPoint){addTemperatureSlider(card,target,"Temperatura mínima","target_temperature_low",v.targetLow,v);addTemperatureSlider(card,target,"Temperatura máxima","target_temperature_high",v.targetHigh,v);}else addTemperatureSlider(card,target,"Temperatura objetivo","target_temperature",v.targetTemperature,v);}}
+    const draft=card._climateDraft;for(const input of target.querySelectorAll("input")){const key=input.dataset.key,server=key==="target_temperature"?v.targetTemperature:key==="target_temperature_low"?v.targetLow:v.targetHigh;const pending=draft&&number(draft[key]);if(pending!==null&&pending!==undefined){input.value=String(pending);input.dispatchEvent(new Event("input",{bubbles:false}));if(Math.abs(server-pending)<0.001)delete draft[key];}else if(document.activeElement!==input&&server!==null){input.value=String(server);input.dispatchEvent(new Event("input",{bubbles:false}));}}
+    if(draft&&!Object.keys(draft).length){card._climateDraft=null;if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);}
+    makeChips(card.querySelector(".climate-fan-field"),v.fanModes,v.fanMode,"fan_mode",send);makeChips(card.querySelector(".climate-swing-field"),v.swingModes,v.swingMode,"swing_mode",send);makeChips(card.querySelector(".climate-preset-field"),v.presets,v.preset,"preset",send);
+card.classList.toggle("climate-active",v.mode!=="OFF");card.classList.toggle("entity-active",v.mode!=="OFF");
+  }
+  return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
+});
 
 class ESPHomeWebUI extends HTMLElement {
   connectedCallback() {
@@ -690,7 +786,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.7.6</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.8.7</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -704,6 +800,8 @@ class ESPHomeWebUI extends HTMLElement {
     this._binarySensorCards = new Map();
     this._actuatorCards = new Map();
     this._fanCards = new Map();
+    this._climateCards = new Map();
+    this._climateDetailsRequested = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
@@ -830,13 +928,14 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
       this._binarySensorCards.delete(entity.id);
       this._actuatorCards.delete(entity.id);
       this._fanCards.delete(entity.id);
+      this._climateCards.delete(entity.id);
       return;
     }
     const displayEntity = {...entity,name:presentation.label||entity.name,description:presentation.description};
@@ -851,14 +950,15 @@ class ESPHomeWebUI extends HTMLElement {
       if(!card){card=createFanCard(displayEntity,onCommand);this._fanCards.set(entity.id,card);group.grid.append(card);}
       else{updateFanCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
       card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
-    } else if (["switch","button","light"].includes(entity.domain)) {
+    } else if (["switch","button","light","climate"].includes(entity.domain)) {
       const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
-      const cards=this._actuatorCards;
+      const cards=entity.domain==="climate"?this._climateCards:this._actuatorCards;
       let card=cards.get(entity.id);
       if(!card){
         if(entity.domain==="switch")card=createSwitchCard(displayEntity,onCommand);
         else if(entity.domain==="button")card=createButtonCard(displayEntity,onCommand);
         else if(entity.domain==="light")card=createLightCard(displayEntity,onCommand);
+        else if(entity.domain==="climate")card=createClimateCard(displayEntity,onCommand);
         if(!card)return;
         cards.set(entity.id,card);
         group.grid.append(card);
@@ -866,10 +966,27 @@ class ESPHomeWebUI extends HTMLElement {
         if(entity.domain==="switch")updateSwitchCard(card,displayEntity);
         else if(entity.domain==="button")updateButtonCard(card,displayEntity);
         else if(entity.domain==="light")updateLightCard(card,displayEntity);
+        else if(entity.domain==="climate")updateClimateCard(card,displayEntity);
         if(card.parentElement!==group.grid)group.grid.append(card);
       }
       card.dataset.order=String(presentation.order);
       this._sortGroupCards(group.grid);
+      if(entity.domain==="climate")this._loadClimateDetails(entity);
+    }
+  }
+
+  async _loadClimateDetails(entity) {
+    if(this._climateDetailsRequested.has(entity.id))return;
+    this._climateDetailsRequested.add(entity.id);
+    const path=entity.id.split("/").map(segment=>encodeURIComponent(segment)).join("/");
+    try{
+      const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const detail=await response.json();
+      this._registry.update(detail);
+    }catch(error){
+      this._climateDetailsRequested.delete(entity.id);
+      this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
     }
   }
 
@@ -919,12 +1036,16 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   _sortGroupCards(grid) {
-    [...grid.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0)).forEach((card)=>grid.append(card));
+    const ordered=[...grid.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0));
+    // Do not detach/reappend cards on every SSE update: doing so can reset
+    // the browser's scroll anchoring on long, mobile dashboards.
+    ordered.forEach((card,index)=>{const current=grid.children[index];if(current!==card)grid.insertBefore(card,current||null);});
   }
 
   _sortDashboardGroups() {
     const root=this.querySelector("#dashboard-sections");
-    [...root.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0)).forEach((section)=>root.append(section));
+    const ordered=[...root.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0));
+    ordered.forEach((section,index)=>{const current=root.children[index];if(current!==section)root.insertBefore(section,current||null);});
   }
 
   async _sendEntity(entityId,action,params=new URLSearchParams()) {
