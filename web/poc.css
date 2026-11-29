@@ -512,10 +512,12 @@ footer {
 .editor-subsection-content { display: grid; gap: 10px; padding: 0 10px 12px; }
 .editor-subsection[open] > summary { border-bottom: 1px solid #29384d; margin-bottom: 10px; }
 
-.fan-icon{display:inline-block;transform-origin:center}
-.fan-icon.fan-running{animation:fan-spin 1.25s linear infinite}
+.fan-icon{display:grid;place-items:center;flex:0 0 42px}
+.fan-icon svg{display:block;width:27px;height:27px;overflow:visible}
+.fan-icon svg path{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.fan-icon svg circle{fill:currentColor;stroke:none}
+.fan-icon.fan-running svg{animation:fan-spin .85s linear infinite;transform-origin:50% 50%}
 @keyframes fan-spin{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
-@media(prefers-reduced-motion:reduce){.fan-icon.fan-running{animation:none}}
 .fan-card{padding:18px 20px}.fan-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.fan-heading h3{margin:0 0 5px}.fan-settings{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}.fan-speed-control{display:flex;align-items:center;gap:8px;color:#aab6c7;font-size:.8rem}.fan-speed{width:min(220px,42vw);min-width:110px;height:24px;margin:0;padding:0;border:0;border-radius:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:pan-y}
 .fan-speed::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(to right,#8bb8f4 0%,#8bb8f4 var(--range-progress,0%),#3b4a60 var(--range-progress,0%),#3b4a60 100%)}
 .fan-speed::-moz-range-track{height:6px;border-radius:999px;background:#3b4a60}
