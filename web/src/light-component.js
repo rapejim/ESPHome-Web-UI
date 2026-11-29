@@ -45,7 +45,7 @@
     const card=document.createElement("article");
     card.className="card light-card actuator-card";
     card.dataset.entityId=entity.id;
-    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
     const colorInput=card.querySelector(".light-color");
     const brightnessInput=card.querySelector(".light-brightness");
 
@@ -148,6 +148,7 @@
       if(!draft&&document.activeElement!==input)input.value=String(brightness);
       if(draft)input.value=String(brightness);
       card.querySelector(".brightness-value").textContent=`${Math.round(brightness/255*100)} %`;
+      input.style.setProperty("--range-progress",(brightness/255*100)+"%");
     }
   }
 
