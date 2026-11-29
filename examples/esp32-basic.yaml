@@ -131,6 +131,36 @@ climate:
           format: "Climate preset requested: %d"
           args: ["(int) x"]
 
+number:
+  - platform: template
+    name: "Consigna numérica demo"
+    id: demo_number
+    min_value: 0
+    max_value: 100
+    step: 1
+    optimistic: true
+    initial_value: 35
+    set_action:
+      - logger.log:
+          format: "Number value requested: %.0f"
+          args: ["x"]
+
+select:
+  - platform: template
+    name: "Selector demo"
+    id: demo_select
+    optimistic: true
+    options:
+      - "Automático"
+      - "Confort"
+      - "Eco"
+      - "Ausente"
+    initial_option: "Automático"
+    set_action:
+      - logger.log:
+          format: "Select option requested: %s"
+          args: ["x"]
+
 output:
   - platform: template
     id: demo_red
