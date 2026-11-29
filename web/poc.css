@@ -670,3 +670,10 @@ footer {
 .select-options[hidden]{display:none!important}
 .select-option{width:100%;min-width:0;justify-content:flex-start;overflow-wrap:anywhere;text-align:left}
 @media(max-width:520px){.number-card,.select-card{padding:16px}.select-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media(max-width:520px){
+  .select-toggle.climate-selector-toggle{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px}
+  .select-toggle.climate-selector-toggle .climate-field-title{grid-column:1;grid-row:1}
+  .select-toggle.climate-selector-toggle .climate-selector-current{grid-column:1;grid-row:2;text-align:left}
+  .select-toggle.climate-selector-toggle .climate-selector-chevron{grid-column:2;grid-row:1/3;align-self:center}
+}
