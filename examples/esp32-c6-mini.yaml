@@ -161,6 +161,30 @@ select:
       - lambda: |-
           ESP_LOGI("select", "Selected option: %s", x.c_str());
 
+cover:
+  - platform: template
+    name: "Persiana demo"
+    id: demo_cover
+    optimistic: true
+    assumed_state: false
+    has_position: true
+    position_action:
+      - logger.log:
+          format: "Cover position requested: %.2f"
+          args: ["pos"]
+    tilt_action:
+      - logger.log:
+          format: "Cover tilt requested: %.2f"
+          args: ["tilt"]
+    stop_tilt_action:
+      - logger.log: "Cover tilt stop requested"
+    open_action:
+      - logger.log: "Demo cover opening requested"
+    close_action:
+      - logger.log: "Demo cover closing requested"
+    stop_action:
+      - logger.log: "Demo cover stop requested"
+
 output:
   - platform: template
     id: demo_red

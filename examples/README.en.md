@@ -1,6 +1,6 @@
 # ESP32 proof of concept
 
-The PoC includes two board-specific configurations that share the same local frontend (`web/poc.js` and `web/poc.css`). Both examples use virtual sensors, a switch, an RGB light, a fan and a climate entity, so no external peripherals are required.
+The PoC includes two board-specific configurations that share the same local frontend (`web/poc.js` and `web/poc.css`). Both examples use virtual sensors, a switch, an RGB light, a fan, a climate entity and a virtual cover, so no external peripherals are required.
 
 [Versión en español](README.md)
 
@@ -50,6 +50,7 @@ Connect the board over USB for the first flash. After it joins Wi-Fi, open its I
 - Temperature and humidity update every five seconds.
 - The switch can be turned on and off.
 - The color picker sends red, green and blue values to the light.
+- The demo cover supports open, close, stop, position and tilt; commands are logged.
 - State changes and log messages arrive through Server-Sent Events on `/events`. The saved dashboard configuration is served from `/dashboard-config` and persists in ESP32 preferences.
 - All UI assets are served by the ESP32. The browser does not need a CDN or internet access.
 
@@ -65,5 +66,6 @@ The PoC reuses ESPHome's existing APIs:
 - `POST /switch/{entity}/turn_on` and `turn_off`: switch control.
 - `POST /light/{entity}/turn_on?r=...&g=...&b=...`: RGB light control.
 - `POST /climate/{entity}/set?...`: mode, temperature, fan, swing and preset changes. The frontend queries `GET /climate/{entity}?detail=all` to discover advertised capabilities.
+- `POST /cover/{entity}/open`, `close` and `stop`: basic cover control. `POST /cover/{entity}/set?position=...&tilt=...` adjusts position and tilt; the frontend queries `GET /cover/{entity}?detail=all` to discover available capabilities.
 
 The frontend uses `name_id` when available and falls back to `id`, maintaining compatibility with ESPHome's entity identifier transition.
