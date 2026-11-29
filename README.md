@@ -29,7 +29,7 @@ La prueba de concepto está validada en hardware ESP32-C6 Mini. Se han comprobad
 - Fase 9: editor visual del dashboard desde el navegador, sin recompilar ni reflashear.
 - Fase 10: componentes genéricos para ventiladores (`fan`).
 - Fase 11: componente genérico de climatización (`climate`) con controles adaptados a las capacidades anunciadas por cada entidad.
-- Fase 12 (en curso): componentes genéricos para `number` y `select`, con controles adaptados a sus límites y opciones anunciados.
+- Fase 12: componentes genéricos para `number` y `select`, con controles adaptados a sus límites y opciones anunciados.
 - Fase 13: componente genérico para `cover`, con controles de apertura, cierre, parada, posición e inclinación según capacidades anunciadas.
 - Fase 14 (en curso): componente de solo lectura para `text_sensor`, integrado en el grupo de lecturas.
 
