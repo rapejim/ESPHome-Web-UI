@@ -659,3 +659,14 @@ footer {
 .generic-entity-value { margin-top:12px; color:#eef2f8; font-size:1.35rem; font-weight:650; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .generic-entity-description { margin:7px 0 0; color:#9ba8ba; font-size:.72rem; }
 .generic-entity-description[hidden] { display:none; }
+
+/* Number/select cards share the same internal spacing as the other controls. */
+.number-card,.select-card{padding:18px 20px}
+.select-field{width:100%}
+.select-field.is-open{grid-column:1/-1}
+.select-toggle{max-width:none;min-height:36px}
+.select-current-value{min-width:0;overflow-wrap:anywhere}
+.select-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-top:8px;border-top:1px solid #344258}
+.select-options[hidden]{display:none!important}
+.select-option{width:100%;min-width:0;justify-content:flex-start;overflow-wrap:anywhere;text-align:left}
+@media(max-width:520px){.number-card,.select-card{padding:16px}.select-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
