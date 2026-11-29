@@ -677,3 +677,20 @@ footer {
   .select-toggle.climate-selector-toggle .climate-selector-current{grid-column:1;grid-row:2;text-align:left}
   .select-toggle.climate-selector-toggle .climate-selector-chevron{grid-column:2;grid-row:1/3;align-self:center}
 }
+
+
+/* Cover cards: open/close/stop plus optional position and tilt controls. */
+.cover-card{grid-column:1/-1;padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cover-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.cover-heading h3{margin:0}.cover-state{margin:5px 0 0;font-size:.78rem;color:#aab6c7}
+.cover-icon{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid #3b4a60;border-radius:12px;background:#1a2637;color:#9fc4fa;font-size:1.5rem}
+.cover-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cover-position-control,.cover-tilt-control{display:grid;gap:7px;min-width:0;padding:11px 13px;border:1px solid #344258;border-radius:12px;background:rgba(17,26,39,.58)}
+.cover-position-control[hidden],.cover-tilt-control[hidden]{display:none!important}
+.cover-control-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#aab6c7;font-size:.78rem}
+.cover-control-heading output{color:#eef2f8;font-weight:700;font-variant-numeric:tabular-nums}
+.cover-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cover-actions .button{flex:1 1 100px}
+.cover-stop[hidden]{display:none!important}
+.cover-card.entity-active .cover-icon{border-color:#8bb8f4;color:#dceaff}
+@media(max-width:520px){.cover-card{padding:16px}.cover-controls{grid-template-columns:minmax(0,1fr)}.cover-actions .button{flex:1 1 0}}
