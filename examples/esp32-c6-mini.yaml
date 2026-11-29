@@ -193,6 +193,18 @@ cover:
     stop_action:
       - logger.log: "Demo cover stop requested"
 
+lock:
+  - platform: template
+    name: "Cerradura demo"
+    id: demo_lock
+    optimistic: true
+    lock_action:
+      - logger.log: "Demo lock locked"
+    unlock_action:
+      - logger.log: "Demo lock unlocked"
+    open_action:
+      - logger.log: "Demo lock opened"
+
 output:
   - platform: template
     id: demo_red
