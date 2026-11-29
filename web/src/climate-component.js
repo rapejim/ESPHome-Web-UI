@@ -16,8 +16,13 @@
   function buildClimateCommandParams(values={}){const p=new URLSearchParams();for(const k of ["mode","fan_mode","swing_mode","preset"])if(typeof values[k]==="string"&&values[k])p.set(k,values[k]);for(const k of ["target_temperature","target_temperature_low","target_temperature_high"]){const v=number(values[k]);if(v!==null)p.set(k,String(v));}return p;}
   function label(value){return LABELS[value]||String(value).replaceAll("_"," ");}
   function makeChips(container,options,selected,key,send){
-    container.replaceChildren();container.hidden=options.length===0;
-    for(const value of options){const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;button.setAttribute("aria-pressed",String(value===selected));const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);button.addEventListener("click",()=>{for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));send({[key]:value});});container.append(button);}
+    container.hidden=options.length===0;
+    const signature=options.join("\\u0000");
+    if(container.dataset.options!==signature){
+      container.replaceChildren();container.dataset.options=signature;
+      for(const value of options){const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent=ICONS[value]||"•";const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);button.addEventListener("click",()=>{for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));send({[key]:value});});container.append(button);}
+    }
+    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
   }
   function createClimateCard(entity,onCommand){
     const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
