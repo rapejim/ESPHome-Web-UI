@@ -1,5 +1,14 @@
 class ESPHomeWebUI extends HTMLElement {
   connectedCallback() {
+    // Ensure mobile browsers use the device-width layout viewport.
+    let viewport = document.querySelector('meta[name="viewport"]');
+    if (!viewport) {
+      viewport = document.createElement("meta");
+      viewport.name = "viewport";
+      document.head.append(viewport);
+    }
+    viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+
     if (this.dataset.initialized === "true") return;
     this.dataset.initialized = "true";
 
