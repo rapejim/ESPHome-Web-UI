@@ -1,12 +1,10 @@
-# Arquitectura propuesta del frontend reutilizable
+# Arquitectura actual del frontend ESPHome Web UI
 
 [English version](architecture.en.md)
 
 ## Propósito
 
-Evolucionar la PoC validada hacia una biblioteca frontend reutilizable para distintos dispositivos ESPHome, manteniendo el firmware y la interfaz desacoplados de la placa concreta y de los nombres de las entidades de cada instalación.
-
-Este documento fija las decisiones de arquitectura para la siguiente fase. No implica todavía implementar todos los componentes.
+Describir la arquitectura que ya está implementada en la PoC y las restricciones que deben conservarse al evolucionarla hacia una biblioteca reutilizable.
 
 ## Restricciones y decisiones
 
@@ -18,7 +16,7 @@ Este documento fija las decisiones de arquitectura para la siguiente fase. No im
 6. **Autenticación delegada:** la autenticación HTTP Digest se configura en ESPHome. El frontend no almacenará credenciales ni intentará implementar autenticación propia.
 7. **Compatibilidad de identificadores:** utilizar `name_id` y recurrir a `id` como fallback, como hace la PoC validada.
 
-## Capas propuestas
+## Capas implementadas
 
 ### 1. Transporte ESPHome
 
@@ -38,18 +36,13 @@ Mantener el último estado conocido de las entidades y normalizar sus identifica
 
 Cada entidad debe poder identificarse por dominio e identificador ESPHome, conservando nombre visible, estado y atributos disponibles. El registro notificará altas/actualizaciones a la capa de componentes.
 
-La primera iteración mantendrá compatibilidad con la identificación por nombre usada por la PoC; el descubrimiento y la configuración avanzada se implementarán de forma incremental.
+El registro está implementado en `web/src/entity-registry.js`; normaliza `name_id` con fallback a `id`, mantiene estado y atributos y notifica altas y actualizaciones.
 
 ### 3. Componentes visuales
 
 Componentes independientes por tipo de entidad, con una interfaz común de actualización y ciclo de vida.
 
-Orden inicial propuesto:
-
-1. Sensor y binary sensor: solo lectura.
-2. Switch y button: acciones básicas.
-3. Light: encendido/apagado, brillo y color cuando el estado expuesto por ESPHome confirma que esas capacidades están disponibles.
-4. Fan y climate: en fases posteriores, tras validar sus modelos y endpoints.
+Dominios con presentación específica: `sensor`, `text_sensor` y `binary_sensor` (solo lectura); `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` (controles). Los dominios todavía no soportados utilizan una tarjeta fallback con estado y atributos básicos.
 
 Los componentes no deben abrir conexiones SSE ni construir peticiones HTTP directamente; utilizarán el cliente y el registro.
 
@@ -72,7 +65,7 @@ No se debe asumir que todas las entidades del dispositivo tienen que mostrarse. 
 
 ## Estructura de código objetivo
 
-La estructura exacta se decidirá al implementar, pero debe separar claramente:
+La estructura actual separa:
 
 - Código fuente del cliente ESPHome.
 - Registro/modelo de entidades.
@@ -113,6 +106,6 @@ La configuración personalizada se guarda como JSON acotado en las preferencias 
 
 La configuración declarativa vive en `web/src/dashboard-config.js` y se empaqueta en el bundle local. Cada entidad puede configurarse por su identificador normalizado (`name_id`, con fallback a `id`) con `visible`, `label`, `description`, `group` y `order`. Los grupos declaran título, dominios, tipo de cuadrícula y orden. `showUnconfiguredEntities: false` activa el modo de selección explícita. La cabecera obtiene el nombre real desde `title` en el primer evento SSE `ping`, que ESPHome rellena con `friendly_name` o `name`; `deviceName` permite una etiqueta fija.
 
-## Siguiente entrega
+## Estado actual y siguiente fase
 
-Ampliar la cobertura de dominios ESPHome con componentes de solo lectura para `text_sensor`, integrados en el grupo de lecturas y con presentación segura de estados de texto potencialmente largos. Mantener la compatibilidad con el editor de grupos y validar ambos ejemplos ESP32 en CI antes de solicitar pruebas físicas en ESP32-C6 Mini.
+Las fases funcionales 1–14 están implementadas, incluido `text_sensor`. La auditoría y consolidación actual no añade dominios. La siguiente fase deberá definir API pública, ciclo de vida, empaquetado y compatibilidad para separar la PoC de una biblioteca reutilizable. El CSS acumulado también requiere una revisión visual independiente, con pruebas responsive para evitar regresiones.

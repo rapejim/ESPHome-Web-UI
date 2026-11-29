@@ -9,6 +9,14 @@ namespace esphome::dashboard_storage {
 
 static const char *const TAG = "dashboard_storage";
 
+static uint32_t calculate_checksum(const char *data, size_t length) {
+  uint32_t checksum = 2166136261UL;
+  for (size_t i = 0; i < length; i++) {
+    checksum = (checksum ^ static_cast<uint8_t>(data[i])) * 16777619UL;
+  }
+  return checksum;
+}
+
 void DashboardStorage::setup() {
   if (global_preferences == nullptr || web_server_base::global_web_server_base == nullptr) {
     ESP_LOGE(TAG, "Preferences or web server is not available");
@@ -19,7 +27,8 @@ void DashboardStorage::setup() {
   this->preference_ = global_preferences->make_preference<StoredConfig>(PREFERENCE_KEY);
   if (this->preference_.load(&this->stored_) && this->stored_.magic == CONFIG_MAGIC &&
       this->stored_.length > 0 && this->stored_.length <= MAX_CONFIG_SIZE &&
-      this->stored_.json[this->stored_.length] == '\0') {
+      this->stored_.json[this->stored_.length] == '\0' &&
+      calculate_checksum(this->stored_.json, this->stored_.length) == this->stored_.checksum) {
     this->has_config_ = true;
   } else {
     this->stored_ = StoredConfig{};

@@ -1,12 +1,10 @@
-# Reusable frontend architecture proposal
+# Current ESPHome Web UI frontend architecture
 
 [Versión en español](arquitectura.md)
 
 ## Purpose
 
-Evolve the validated PoC into a reusable frontend library for ESPHome devices, keeping the firmware and UI independent from the specific board and entity names used by each installation.
-
-This document records the architecture decisions for the next phase. It does not mean that every component will be implemented immediately.
+Describe the architecture already implemented by the PoC and the constraints that must remain in place as it evolves into a reusable library.
 
 ## Constraints and decisions
 
@@ -18,7 +16,7 @@ This document records the architecture decisions for the next phase. It does not
 6. **Delegated authentication:** HTTP Digest authentication is configured in ESPHome. The frontend will not store credentials or implement its own authentication.
 7. **Identifier compatibility:** use `name_id` and fall back to `id`, as in the validated PoC.
 
-## Proposed layers
+## Implemented layers
 
 ### 1. ESPHome transport
 
@@ -38,18 +36,13 @@ Keep the latest known entity state and normalize ESPHome identifiers.
 
 Each entity should be identified by domain and ESPHome identifier, retaining its display name, state and available attributes. The registry notifies components about new entities and updates.
 
-The first iteration will preserve the name-based identification used by the PoC; discovery and advanced configuration will be implemented incrementally.
+The registry is implemented in `web/src/entity-registry.js`; it normalizes `name_id` with an `id` fallback, retains state and attributes, and notifies subscribers about additions and updates.
 
 ### 3. Visual components
 
 Independent components per entity type, sharing an update and lifecycle contract.
 
-Initial order:
-
-1. Sensor and binary sensor: read-only.
-2. Switch and button: basic actions.
-3. Light: on/off, brightness and color when ESPHome-reported state confirms those capabilities are available.
-4. Fan and climate: later phases, after validating their models and endpoints.
+Domains with dedicated presentation: `sensor`, `text_sensor` and `binary_sensor` (read-only); `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` and `cover` (controls). Domains not yet supported use a fallback card with basic state and attributes.
 
 Components must not open SSE connections or build HTTP requests directly; they use the client and registry.
 
@@ -72,7 +65,7 @@ Not every device entity should be assumed visible. Automatic discovery may help,
 
 ## Target code structure
 
-The exact structure will be chosen during implementation, but it must clearly separate:
+The current structure separates:
 
 - ESPHome client source.
 - Entity registry/model.
@@ -113,6 +106,6 @@ Custom dashboard configuration is stored as bounded JSON in ESP32 preferences. T
 
 The declarative configuration lives in `web/src/dashboard-config.js` and is bundled locally. Each entity can be configured by its normalized identifier (`name_id`, falling back to `id`) with `visible`, `label`, `description`, `group` and `order`. Groups declare their title, domains, grid type and order. Set `showUnconfiguredEntities: false` to enable explicit selection. The header reads the device name from `title` in ESPHome's initial SSE `ping` event, populated from `friendly_name` or the node name; `deviceName` can override it.
 
-## Next deliverable
+## Current status and next phase
 
-Expand ESPHome domain coverage with a read-only `text_sensor` component, integrated into the readings group and safely presenting potentially long text states. Preserve dashboard group editor compatibility and validate both ESP32 examples in CI before requesting ESP32-C6 Mini hardware testing.
+Functional phases 1–14 are implemented, including `text_sensor`. The current audit and consolidation does not add more domains. The next phase should define public API, lifecycle, packaging and compatibility before separating the PoC from a reusable library. The accumulated CSS also deserves an independent visual review, with responsive checks to prevent regressions.
