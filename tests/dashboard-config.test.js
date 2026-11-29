@@ -57,3 +57,16 @@ test("an empty saved configuration restores firmware defaults", () => {
 test("rejects entity groups that do not support their domain",()=>{const config=mergeDashboardConfig(DASHBOARD_CONFIG,{groups:[{id:"readings",title:"Estado ambiental",domains:["sensor"]},{id:"controls",title:"Controles",domains:["switch","button","light"]},{id:"new",title:"Nuevo grupo",domains:["switch","light"]}],entities:{"switch/Demo":{group:"readings"}}});assert.equal(getDashboardEntityConfig({id:"switch/Demo",domain:"switch",name:"Demo"},config).group.id,"controls");});
 test("serializes an unchanged dashboard as an empty object",()=>{assert.deepEqual(serializeDashboardConfig(DASHBOARD_CONFIG,[]),{});});
 test("serializes only changed default-group fields",()=>{const groups=DASHBOARD_CONFIG.groups.map(g=>({...g,domains:[...g.domains]}));groups[2].title="Iluminación";const saved=serializeDashboardConfig({...DASHBOARD_CONFIG,groups},[]);assert.deepEqual(saved.groups,[{id:"readings"},{id:"binary"},{id:"controls",title:"Iluminación"}]);assert.equal(mergeDashboardConfig(DASHBOARD_CONFIG,saved).groups[0].title,"Estado ambiental");});
+
+test("routes unsupported domains to Otras entidades when no group implements them",()=>{
+  for(const domain of ["number","select","custom_domain","future_domain"]){
+    const entity={id:domain+"/Demo",domain,name:"Demo"};
+    const result=getDashboardEntityConfig(entity,DASHBOARD_CONFIG);
+    assert.equal(result.visible,true);assert.equal(result.group.id,"other");assert.equal(result.group.title,"Otras entidades");
+  }
+});
+test("routes newly configured domains to their compatible group",()=>{
+  const config=mergeDashboardConfig(DASHBOARD_CONFIG,{groups:[...DASHBOARD_CONFIG.groups,{id:"numeric",title:"Valores",domains:["number","select"],layout:"controls",order:40}]});
+  assert.equal(getDashboardEntityConfig({id:"number/Setpoint",domain:"number",name:"Setpoint"},config).group.id,"numeric");
+  assert.equal(getDashboardEntityConfig({id:"select/Mode",domain:"select",name:"Mode"},config).group.id,"numeric");
+});
