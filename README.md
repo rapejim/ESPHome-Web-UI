@@ -45,7 +45,7 @@ Actualmente hay dos configuraciones, ambas con el mismo frontend:
 - Módulo JavaScript: [web/poc.js](web/poc.js)
 - Hoja de estilos: [web/poc.css](web/poc.css)
 
-La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select`, `cover` y `text_sensor` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
+La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
 
 ## Configuración del dashboard
 
