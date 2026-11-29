@@ -46,6 +46,8 @@ class ESPHomeWebUI extends HTMLElement {
     this._sensorCards = new Map();
     this._binarySensorCards = new Map();
     this._actuatorCards = new Map();
+    this._climateCards = new Map();
+    this._climateDetailsRequested = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
@@ -158,12 +160,13 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id);
+    const existing = this._sensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._climateCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
       this._sensorCards.delete(entity.id);
       this._binarySensorCards.delete(entity.id);
       this._actuatorCards.delete(entity.id);
+      this._climateCards.delete(entity.id);
       return;
     }
     const displayEntity = {...entity,name:presentation.label||entity.name,description:presentation.description};
@@ -172,14 +175,15 @@ class ESPHomeWebUI extends HTMLElement {
       this._upsertDashboardCard(displayEntity,this._sensorCards,group.grid,createSensorCard,updateSensorCard,presentation.order);
     } else if (entity.domain === "binary_sensor") {
       this._upsertDashboardCard(displayEntity,this._binarySensorCards,group.grid,createBinarySensorCard,updateBinarySensorCard,presentation.order);
-    } else if (["switch","button","light"].includes(entity.domain)) {
+    } else if (["switch","button","light","climate"].includes(entity.domain)) {
       const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
-      const cards=this._actuatorCards;
+      const cards=entity.domain==="climate"?this._climateCards:this._actuatorCards;
       let card=cards.get(entity.id);
       if(!card){
         if(entity.domain==="switch")card=createSwitchCard(displayEntity,onCommand);
         else if(entity.domain==="button")card=createButtonCard(displayEntity,onCommand);
         else if(entity.domain==="light")card=createLightCard(displayEntity,onCommand);
+        else if(entity.domain==="climate")card=createClimateCard(displayEntity,onCommand);
         if(!card)return;
         cards.set(entity.id,card);
         group.grid.append(card);
@@ -187,10 +191,27 @@ class ESPHomeWebUI extends HTMLElement {
         if(entity.domain==="switch")updateSwitchCard(card,displayEntity);
         else if(entity.domain==="button")updateButtonCard(card,displayEntity);
         else if(entity.domain==="light")updateLightCard(card,displayEntity);
+        else if(entity.domain==="climate")updateClimateCard(card,displayEntity);
         if(card.parentElement!==group.grid)group.grid.append(card);
       }
       card.dataset.order=String(presentation.order);
       this._sortGroupCards(group.grid);
+      if(entity.domain==="climate")this._loadClimateDetails(entity);
+    }
+  }
+
+  async _loadClimateDetails(entity) {
+    if(this._climateDetailsRequested.has(entity.id))return;
+    this._climateDetailsRequested.add(entity.id);
+    const path=entity.id.split("/").map(segment=>encodeURIComponent(segment)).join("/");
+    try{
+      const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const detail=await response.json();
+      this._registry.update(detail);
+    }catch(error){
+      this._climateDetailsRequested.delete(entity.id);
+      this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
     }
   }
 
