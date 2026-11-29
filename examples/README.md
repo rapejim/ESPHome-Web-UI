@@ -51,7 +51,8 @@ Conecta la placa por USB para el primer flasheo. Cuando se conecte a la Wi-Fi, a
 - El interruptor se puede encender y apagar.
 - El selector de color envía los valores rojo, verde y azul a la luz.
 - El ventilador permite probar encendido, velocidad y oscilación sin restaurar su estado desde NVS.
-- La entidad de climatización permite probar modos, temperatura objetivo, ventilación, oscilación y presets; sus acciones se registran en los logs.\n- La persiana demo permite probar apertura, cierre, parada, posición e inclinación; sus órdenes se registran en los logs.
+- La entidad de climatización permite probar modos, temperatura objetivo, ventilación, oscilación y presets; sus acciones se registran en los logs.
+- La persiana demo permite probar apertura, cierre, parada, posición e inclinación; sus órdenes se registran en los logs.\n- La persiana demo permite probar apertura, cierre, parada, posición e inclinación; sus órdenes se registran en los logs.
 - Los cambios de estado y los mensajes de log llegan mediante Server-Sent Events a través de `/events`. La configuración guardada del dashboard se sirve desde `/dashboard-config` y persiste en las preferencias del ESP32.
 - Todos los recursos de la interfaz se sirven desde el ESP32. El navegador no necesita CDN ni acceso a Internet.
 
@@ -66,6 +67,7 @@ La PoC reutiliza las API existentes de ESPHome:
 - `GET /events`: estados iniciales, actualizaciones en tiempo real y mensajes de log.
 - `POST /switch/{entity}/turn_on` y `turn_off`: control del interruptor.
 - `POST /light/{entity}/turn_on?r=...&g=...&b=...`: control de la luz RGB.
-- `POST /climate/{entity}/set?...`: cambios de modo, temperatura, ventilación, oscilación y preset. El frontend consulta `GET /climate/{entity}?detail=all` para descubrir las capacidades anunciadas.\n- `POST /cover/{entity}/open`, `close` y `stop`: control básico de persianas. `POST /cover/{entity}/set?position=...&tilt=...` ajusta posición e inclinación; el frontend consulta `GET /cover/{entity}?detail=all` para descubrir las capacidades disponibles.
+- `POST /climate/{entity}/set?...`: cambios de modo, temperatura, ventilación, oscilación y preset. El frontend consulta `GET /climate/{entity}?detail=all` para descubrir las capacidades anunciadas.
+- `POST /cover/{entity}/open`, `close` y `stop`: control básico de persianas. `POST /cover/{entity}/set?position=...&tilt=...` ajusta posición e inclinación; el frontend consulta `GET /cover/{entity}?detail=all` para descubrir las capacidades disponibles.\n- `POST /cover/{entity}/open`, `close` y `stop`: control básico de persianas. `POST /cover/{entity}/set?position=...&tilt=...` ajusta posición e inclinación; el frontend consulta `GET /cover/{entity}?detail=all` para descubrir las capacidades disponibles.
 
 El frontend utiliza `name_id` cuando está disponible y recurre a `id` como alternativa, para mantener compatibilidad con el cambio de identificadores de entidades de ESPHome.
