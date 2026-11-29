@@ -1,6 +1,6 @@
 # Prueba de concepto para ESP32
 
-La PoC incluye dos configuraciones de placa que comparten el mismo frontend local (`web/poc.js` y `web/poc.css`). Ambos ejemplos utilizan sensores virtuales, un interruptor, una luz RGB, un ventilador, una entidad de climatización y una persiana virtuales, por lo que no necesitan periféricos externos.
+La PoC incluye dos configuraciones de placa que comparten el mismo frontend local (`web/poc.js` y `web/poc.css`). Ambos ejemplos utilizan sensores numéricos y de texto virtuales, un interruptor, una luz RGB, un ventilador, una entidad de climatización y una persiana virtuales, por lo que no necesitan periféricos externos.
 
 [English version](README.en.md)
 
@@ -48,6 +48,7 @@ Conecta la placa por USB para el primer flasheo. Cuando se conecte a la Wi-Fi, a
 ## Qué comprobar
 
 - La temperatura y la humedad se actualizan cada cinco segundos.
+- El sensor de texto muestra el estado «Conectado» sin unidad numérica.
 - El interruptor se puede encender y apagar.
 - El selector de color envía los valores rojo, verde y azul a la luz.
 - El ventilador permite probar encendido, velocidad y oscilación sin restaurar su estado desde NVS.
