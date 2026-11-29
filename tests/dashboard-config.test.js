@@ -58,15 +58,19 @@ test("rejects entity groups that do not support their domain",()=>{const config=
 test("serializes an unchanged dashboard as an empty object",()=>{assert.deepEqual(serializeDashboardConfig(DASHBOARD_CONFIG,[]),{});});
 test("serializes only changed default-group fields",()=>{const groups=DASHBOARD_CONFIG.groups.map(g=>({...g,domains:[...g.domains]}));groups[2].title="Iluminación";const saved=serializeDashboardConfig({...DASHBOARD_CONFIG,groups},[]);assert.deepEqual(saved.groups,[{id:"readings"},{id:"binary"},{id:"controls",title:"Iluminación"}]);assert.equal(mergeDashboardConfig(DASHBOARD_CONFIG,saved).groups[0].title,"Estado ambiental");});
 
-test("routes unsupported domains to Otras entidades when no group implements them",()=>{
-  for(const domain of ["number","select","custom_domain","future_domain"]){
+test("routes only domains without a component to Otras entidades",()=>{
+  for(const domain of ["custom_domain","future_domain"]){
     const entity={id:domain+"/Demo",domain,name:"Demo"};
     const result=getDashboardEntityConfig(entity,DASHBOARD_CONFIG);
     assert.equal(result.visible,true);assert.equal(result.group.id,"other");assert.equal(result.group.title,"Otras entidades");
   }
+  assert.equal(getDashboardEntityConfig({id:"number/Setpoint",domain:"number",name:"Setpoint"},DASHBOARD_CONFIG).group.id,"controls");
+  assert.equal(getDashboardEntityConfig({id:"select/Mode",domain:"select",name:"Mode"},DASHBOARD_CONFIG).group.id,"controls");
 });
-test("routes newly configured domains to their compatible group",()=>{
-  const config=mergeDashboardConfig(DASHBOARD_CONFIG,{groups:[...DASHBOARD_CONFIG.groups,{id:"numeric",title:"Valores",domains:["number","select"],layout:"controls",order:40}]});
+test("routes number and select to a custom compatible group when removed from controls",()=>{
+  const groups=DASHBOARD_CONFIG.groups.map(group=>group.id==="controls"?{...group,domains:group.domains.filter(domain=>!["number","select"].includes(domain))}:group);
+  groups.push({id:"numeric",title:"Valores",domains:["number","select"],layout:"controls",order:40});
+  const config=mergeDashboardConfig(DASHBOARD_CONFIG,{groups});
   assert.equal(getDashboardEntityConfig({id:"number/Setpoint",domain:"number",name:"Setpoint"},config).group.id,"numeric");
   assert.equal(getDashboardEntityConfig({id:"select/Mode",domain:"select",name:"Mode"},config).group.id,"numeric");
 });
