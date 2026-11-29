@@ -3,7 +3,7 @@
 const num=v=>v!==undefined&&v!==null&&v!==""&&v!=="NA"&&Number.isFinite(Number(v))?Number(v):null;
 function getNumberPresentation(entity){
  const a=entity.attributes||{},value=num(a.value)??num(entity.state),min=num(a.min_value)??num(a.min),max=num(a.max_value)??num(a.max),step=num(a.step);
- return {name:entity.name||entity.objectId||"Número",value,min,max,step:step>0?step:1,unit:typeof a.unit_of_measurement==="string"?a.unit_of_measurement:"",mode:a.mode==="box"?"box":"slider",hasRange:min!==null&&max!==null&&max>min};
+ return {name:entity.name||entity.objectId||"Número",value,min,max,step:step>0?step:1,unit:typeof a.uom==="string"?a.uom:(typeof a.unit_of_measurement==="string"?a.unit_of_measurement:""),mode:a.mode===1||a.mode==="box"?"box":"slider",hasRange:min!==null&&max!==null&&max>min};
 }
 function clampNumber(value,min,max){const n=num(value);if(n===null)return null;return Math.min(max,Math.max(min,n));}
 function buildNumberCommandParams(value,min,max){const raw=num(value),n=raw===null?null:(Number.isFinite(min)&&Number.isFinite(max)?clampNumber(raw,min,max):raw),p=new URLSearchParams();if(n!==null)p.set("value",String(n));return p;}
