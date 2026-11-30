@@ -6,7 +6,7 @@
   "use strict";
   function clearTimerHandles(value) {
     if (value === null || value === undefined) return;
-    if (typeof value === "object" && !Array.isArray(value)) {
+    if (typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
       for (const handle of Object.values(value)) clearTimerHandles(handle);
       return;
     }
