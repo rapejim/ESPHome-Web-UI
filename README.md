@@ -16,25 +16,13 @@ El objetivo del proyecto es sustituir la interfaz web nativa de ESPHome por una 
 
 ## Estado del proyecto
 
-La prueba de concepto está validada en hardware ESP32-C6 Mini. Se han comprobado las lecturas, los controles, el visor de logs y la detección/recuperación de desconexiones.
+La arquitectura del frontend está consolidada y documentada. La PoC se ha validado en hardware ESP32-C6 Mini; las pruebas automatizadas cubren transporte, adaptador, registro de entidades, componentes, composición del dashboard y ciclo de vida.
 
-- Fase 1: estructura inicial del repositorio y CI.
-- Fase 2: PoC para ESP32 mediante el servidor web integrado de ESPHome, JavaScript local y CSS local.
-- Fase 3: ejemplo ESP32-C6 Mini y validación funcional en hardware.
-- Fase 4: arquitectura del frontend reutilizable y cliente SSE/REST independiente.
-- Fase 5: registro normalizado de entidades.
-- Fase 6: componentes genéricos para sensores y sensores binarios, con versión visible en la interfaz.
-- Fase 7: componentes genéricos para `switch`, `button` y `light`.
-- Fase 8: configuración declarativa y persistencia de dashboards en NVS.
-- Fase 9: editor visual del dashboard desde el navegador, sin recompilar ni reflashear.
-- Fase 10: componentes genéricos para ventiladores (`fan`).
-- Fase 11: componente genérico de climatización (`climate`) con controles adaptados a las capacidades anunciadas por cada entidad.
-- Fase 12: componentes genéricos para `number` y `select`, con controles adaptados a sus límites y opciones anunciados.
-- Fase 13: componente genérico para `cover`, con controles de apertura, cierre, parada, posición e inclinación según capacidades anunciadas.
-- Fase 14: componente de solo lectura para `text_sensor`, integrado en el grupo de lecturas.
+La interfaz incluye componentes específicos para `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` y `select`. Los dominios no implementados utilizan una tarjeta genérica.
 
-Consulta la [arquitectura actual](docs/arquitectura.md) para conocer las capas, responsabilidades y decisiones vigentes.
-
+- [Arquitectura actual](docs/arquitectura.md)
+- [Guía para incorporar un nuevo dominio](docs/adding-domains.md)
+- [Ejemplos y configuración ESPHome](examples/README.md)
 ## Prueba de concepto
 
 Actualmente hay dos configuraciones, ambas con el mismo frontend:

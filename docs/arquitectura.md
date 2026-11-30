@@ -1,124 +1,120 @@
-# Arquitectura actual del frontend ESPHome Web UI
+# Arquitectura actual de ESPHome Web UI
 
 [English version](architecture.en.md)
 
-## Propósito
+## Propósito y alcance
 
-Describir la arquitectura que ya está implementada en la PoC y las restricciones que deben conservarse al evolucionarla hacia una biblioteca reutilizable.
+Este documento describe la arquitectura implementada en la PoC tras las fases de consolidación 1–6. Es una descripción del código actual, no una arquitectura futura. La guía práctica para añadir un dominio está en [Incorporar un nuevo dominio](adding-domains.md).
 
 ## Restricciones y decisiones
 
-1. **Runtime autónomo:** los recursos necesarios se sirven desde el propio ESP32. No se permiten CDN, fuentes externas, frameworks ni peticiones a servicios de terceros en tiempo de ejecución.
-2. **Sin lógica específica de placa:** el mismo frontend debe funcionar en ESP32 clásico, ESP32-C6 y otras placas compatibles con el servidor web de ESPHome.
-3. **ESPHome como backend:** reutilizar `web_server` y sus interfaces HTTP, REST y SSE; no implementar un servidor paralelo.
-4. **Bundle local:** ESPHome permite configurar un único `js_include`, servido como `/0.js`. El código fuente podrá organizarse en módulos, pero se empaquetará durante el desarrollo en un único archivo local. No se dependerá de imports remotos.
-5. **Estilos locales:** mantener CSS propio mediante `css_include`, sin hojas externas.
-6. **Autenticación delegada:** la autenticación HTTP Digest se configura en ESPHome. El frontend no almacenará credenciales ni intentará implementar autenticación propia.
-7. **Compatibilidad de identificadores:** utilizar `name_id` y recurrir a `id` como fallback, como hace la PoC validada.
+- **Runtime autónomo:** los recursos se sirven desde el propio ESP32. Sin CDN, fuentes externas, frameworks ni peticiones de terceros en tiempo de ejecución.
+- **Independencia de placa:** el mismo frontend se utiliza en ESP32 clásico, ESP32-C6 y otras placas compatibles con el servidor web de ESPHome.
+- **ESPHome como backend:** se reutilizan `web_server`, HTTP/REST y Server-Sent Events; no se implementa un servidor paralelo.
+- **Bundle local:** ESPHome recibe un único archivo JavaScript mediante `js_include` (servido como `/0.js`). El código fuente se organiza en módulos y se empaqueta durante el build.
+- **CSS local:** estilos propios mediante `css_include`.
+- **Autenticación delegada:** HTTP Digest se configura en ESPHome. El frontend no almacena credenciales ni implementa autenticación.
+- **Identificadores:** se utiliza `name_id` y `id` como fallback.
+- **Sin HTTPS:** la interfaz debe utilizarse en una red local de confianza y con autenticación activada.
 
 ## Capas implementadas
 
-### 1. Transporte ESPHome
+### 1. Transporte — `web/src/esphome-client.js`
 
-Responsabilidad única de mantener el canal de eventos y ofrecer peticiones HTTP genéricas:
+`ESPHomeClient` mantiene el flujo `/events` mediante `EventSource`, interpreta eventos `state`, `log` y `ping`, gestiona heartbeat y comunica conexión, errores de protocolo y mensajes a través de listeners. También ofrece una operación HTTP genérica.
 
-- Suscribirse a `/events` mediante `EventSource`.
-- Interpretar eventos `state`, `log` y `ping`.
-- Gestionar reconexión y heartbeat.
-- Exponer eventos y una operación HTTP genérica, sin conocer los recursos REST de la aplicación.
+No conoce rutas REST específicas, entidades, tarjetas ni estilos.
 
-No debe conocer tarjetas, controles, textos, estilos ni rutas específicas del dashboard.
+### 2. Adaptador — `web/src/esphome-adapter.js`
 
-### 2. Adaptador ESPHome
+`ESPHomeAdapter` encapsula las operaciones REST utilizadas por la aplicación:
 
-Capa que traduce la API HTTP/REST nativa de ESPHome a operaciones estables para la aplicación:
+- Leer y guardar `/dashboard-config`, incluidos los estados HTTP esperados.
+- Consultar capacidades de entidad con `detail=all`.
+- Deduplicar consultas concurrentes y mantener caché por entidad.
+- Construir rutas y codificar identificadores/parámetros de comandos.
+- Cancelar peticiones pendientes y limpiar capacidades al cerrar o retirar entidades.
 
-- Leer y guardar `/dashboard-config`, incluyendo el tratamiento de `404`, `202` y `204`.
-- Consultar capacidades de entidades mediante `detail=all`, deduplicar solicitudes concurrentes y mantener una caché por entidad.
-- Construir rutas de órdenes y codificar de forma segura los identificadores y parámetros.
-- Normalizar resultados y errores HTTP para que la aplicación no gestione respuestas `fetch`.
-- Cancelar peticiones pendientes y limpiar capacidades al cerrar la conexión o retirar entidades.
+Su `componentApi` expone `executeCommand`, `getCapabilities` y `loadCapabilities`. Los componentes no deben implementar peticiones HTTP directamente.
 
-`web/src/esphome-adapter.js` implementa `ESPHomeAdapter`. Su `componentApi` proporciona `executeCommand`, `getCapabilities` y `loadCapabilities`. La autenticación Digest sigue delegada en el servidor web de ESPHome; no se almacenan credenciales ni se añade un servidor o dependencia runtime.
+### 3. Registro de entidades — `web/src/entity-registry.js`
 
-### 3. Registro y modelo de entidades
+`ESPHomeEntityRegistry` normaliza eventos SSE y conserva el último estado conocido por entidad. Cada registro contiene identificador, dominio, nombre, estado, atributos y marca temporal. Las actualizaciones parciales fusionan atributos anteriores con los nuevos.
 
-Mantener el último estado conocido de las entidades y normalizar sus identificadores.
+El registro notifica `added`, `updated`, `removed` y `cleared`; la aplicación traduce esos cambios en el ciclo de vida de las tarjetas.
 
-Cada entidad debe poder identificarse por dominio e identificador ESPHome, conservando nombre visible, estado y atributos disponibles. El registro notificará altas/actualizaciones a la capa de componentes.
+### 4. Componentes por dominio y registro — `web/src/component-registry.js`
 
-El registro está implementado en `web/src/entity-registry.js`; normaliza `name_id` con fallback a `id`, mantiene estado y atributos y notifica altas y actualizaciones.
+Cada dominio soportado proporciona `create`, `update` y `dispose`. `ESPHomeComponentRegistry` valida esos métodos y mantiene el mapeo dominio/componente. La implementación predeterminada incluye `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` y `select`. El registro `*` presenta dominios sin componente específico mediante una tarjeta fallback segura.
 
-### 4. Componentes visuales
+El contexto que la aplicación entrega a cada componente incluye:
 
-Componentes independientes por tipo de entidad, con una interfaz común de actualización y ciclo de vida.
+- `command(entityId, action, params)` para enviar acciones.
+- `api.executeCommand`, `api.getCapabilities` y `api.loadCapabilities`.
+- Utilidades para crear y actualizar la tarjeta fallback.
 
-Dominios con presentación específica: `sensor`, `text_sensor` y `binary_sensor` (solo lectura); `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` (controles). Los dominios todavía no soportados utilizan una tarjeta fallback con estado y atributos básicos.
+Los componentes no abren SSE, no construyen rutas REST y no dependen de la placa. Los dominios que necesitan capacidades adicionales declaran `loadDetails: true`; la aplicación carga `detail=all` una vez al crear la tarjeta y fusiona el resultado en el registro.
 
-Los componentes no deben abrir conexiones SSE ni construir rutas HTTP. Reciben un contexto común con `command` y `api`; este último expone `executeCommand`, `getCapabilities` y `loadCapabilities`. El adaptador resuelve las operaciones REST y mantiene las capacidades consultadas.
+#### Primitivas visuales compartidas
 
-Los controles visuales compartidos se extraen en módulos independientes de los dominios. `web/src/range-control.js` centraliza el cálculo del progreso, la presentación del valor y la sincronización visual de sliders; `fan`, `cover`, `climate` y `number` lo reutilizan sin compartir lógica de capacidades ni comandos. `web/src/option-control.js` renderiza opciones como botones accesibles con estado `aria-pressed`; `climate` y `select` lo comparten manteniendo sus iconos, etiquetas y acciones particulares. Los componentes conservan sus estructuras y estilos específicos, así como sus drafts, debounce y reglas de actualización.
+Los módulos compartidos desacoplan patrones de interacción de los dominios:
 
-### 5. Aplicación y presentación
+- `button-control.js`: configuración y comportamiento común de botones.
+- `range-control.js`: progreso y presentación común de controles deslizantes.
+- `numeric-control.js`: normalización, límites, formato y sincronización de entradas numéricas.
+- `option-control.js`: opciones tipo chips y selectores desplegables accesibles.
+- `card-presentation.js`: encabezados, estados y presentación de valores.
 
-La aplicación compone la cabecera, estado de conexión, grupos de entidades, feedback y visor de logs. El tema y el diseño responsive se mantienen en CSS y tokens visuales, separados de la lógica de transporte. La hoja `web/poc.css` mantiene una única piel para los sliders (`.range-slider`) y estilos compartidos de tarjetas, opciones y campos; los dominios solo añaden geometría o detalles que realmente necesitan. Los breakpoints de 799, 640, 520 y 380 px, junto con la excepción de movimiento reducido para el ventilador activo, forman parte del contrato visual validado.
+Compartir una primitiva no implica compartir semántica de dominio: cada componente conserva sus acciones, capacidades, estructura, drafts y reglas de actualización.
 
-La PoC actual seguirá siendo el ejemplo de referencia durante la transición.
+### 5. Aplicación y ciclo de vida — `web/src/poc-app.js`
 
-## Configuración
+`ESPHomeWebUI` (elemento `esp-app`) compone el dashboard y conecta las capas anteriores. Mantiene una única tarjeta por identificador de entidad y la mueve entre grupos sin recrearla cuando cambia su configuración.
 
-La configuración de una instalación debe poder declarar, progresivamente:
+- Al recibir una entidad visible, crea la tarjeta con el componente registrado.
+- En actualizaciones SSE o de capacidades, llama a `update` sobre la misma instancia.
+- Al ocultar o eliminar una entidad, llama a `dispose`, libera capacidades y retira la tarjeta.
+- Al desconectarse del DOM, elimina tarjetas, desuscribe listeners y cierra el adaptador; al reconectarse, restaura las tarjetas desde el registro conservado.
 
-- Título y descripción del dispositivo.
-- Entidades que se muestran y orden.
-- Etiquetas y descripciones complementarias.
-- Grupos/secciones y opciones visuales.
+La configuración declarativa y el editor visual se encuentran en `dashboard-config.js` y `dashboard-editor.js`. Los ajustes persistidos se guardan en NVS a través del endpoint `/dashboard-config`.
 
-No se debe asumir que todas las entidades del dispositivo tienen que mostrarse. El descubrimiento automático podrá ayudar, pero la selección final debe ser configurable.
+### 6. Presentación — `web/poc.css`
 
-## Estructura de código objetivo
+El CSS mantiene la piel compartida de tarjetas, campos, botones, selectores y sliders, junto con estilos específicos de cada dominio y breakpoints responsive. La presentación no debe introducir dependencias externas.
 
-La estructura actual separa:
+## Bundle y orden de carga
 
-- Código fuente del cliente ESPHome.
-- Registro/modelo de entidades.
-- Componentes por dominio.
-- Aplicación/demo.
-- CSS y recursos visuales.
-- Bundle generado que consume `js_include`.
+`scripts/build.js` concatena los módulos de `web/src/` en `web/poc.js` e inyecta la versión de `package.json`. El orden de `sourceFiles` es funcional: las primitivas compartidas deben cargarse antes de los componentes que las consumen; los componentes antes del registro; y el registro antes de la aplicación.
 
-Los archivos generados deben poder reproducirse desde el código fuente mediante un comando documentado. CI comprobará que el bundle está actualizado.
+No edites `web/poc.js` directamente. Ejecuta `npm run build` y comprueba el resultado con `npm run build:check`.
 
-## Pruebas y calidad
+## Pruebas y validación
 
-- Pruebas unitarias del cliente, normalización de eventos y registro de entidades.
-- Comprobación de sintaxis y bundle en CI.
-- Validación y compilación de ambos ejemplos ESPHome.
-- Pruebas físicas en ESP32-C6 Mini antes de considerar estable una funcionalidad que dependa del comportamiento real del servidor web.
+- `npm test`: pruebas unitarias y de integración JavaScript.
+- `npm run build`: genera el bundle.
+- `npm run build:check`: verifica que el bundle coincide exactamente con las fuentes.
+- `node --check web/poc.js`: comprueba sintaxis del bundle.
+- CI valida la configuración ESPHome y compila los ejemplos ESP32 y ESP32-C6.
+- Las pruebas DOM simuladas verifican composición y ciclo de vida, pero no sustituyen pruebas en navegador real ni validación física cuando una función depende del comportamiento real de ESPHome.
 
-## Seguridad y límites conocidos
+La guía [Incorporar un nuevo dominio](adding-domains.md) contiene el procedimiento detallado y la lista de comprobaciones.
 
-- Usar siempre autenticación en el servidor web y una red de confianza; la PoC no proporciona HTTPS.
-- No importar código de terceros ni ejecutar contenido recibido como HTML.
-- Tratar logs y estados como texto no confiable.
-- Limitar memoria usada por logs e historiales en el navegador.
-- El número de entidades y clientes simultáneos debe tenerse en cuenta por la memoria limitada del ESP32.
+## Seguridad y límites
 
-## Persistencia de configuración
+- Activar la autenticación del servidor web y utilizar una red de confianza; no hay HTTPS.
+- No ejecutar contenido recibido como HTML. Tratar estados, nombres, atributos y logs como datos no confiables y representarlos como texto.
+- Evitar dependencias y buffers innecesarios: el dispositivo tiene memoria limitada.
+- El soporte de dominios y capacidades depende de lo que ESPHome anuncie para cada entidad; no se debe asumir que todas las plataformas de un dominio ofrecen las mismas funciones.
 
-La configuración personalizada se guarda como JSON acotado en las preferencias persistentes del ESP32. El endpoint `/dashboard-config` se registra en el servidor HTTP compartido de ESPHome y utiliza su middleware de autenticación y control de origen. El cuerpo está limitado a 768 bytes; no se incorpora un sistema de archivos ni un servidor HTTP adicional. Las escrituras se ejecutan en el bucle principal de ESPHome y solo cuando cambia el contenido.
+## Configuración y persistencia del dashboard
 
-## Fuera del alcance inmediato
+La configuración declarativa se define en `web/src/dashboard-config.js`. Cada entidad puede configurarse por su identificador normalizado con visibilidad, etiqueta, descripción, grupo y orden. Los grupos definen título, dominios, layout y orden.
 
-- Soporte completo de todos los dominios ESPHome.
-- Editor visual avanzado (por ejemplo, reorganización mediante arrastrar y soltar).
-- Integración con Home Assistant como backend.
-- Publicación de una primera versión estable y elección de licencia.
+El editor permite ajustar esos valores desde el navegador. La configuración personalizada se guarda como JSON en las preferencias persistentes del ESP32 mediante `/dashboard-config`; el cuerpo está limitado a 768 bytes. El endpoint utiliza el servidor HTTP y middleware de autenticación/origen de ESPHome. No se incorpora un servidor HTTP ni un sistema de archivos adicional.
 
-## Configuración de dashboards
+## Fuera del alcance actual
 
-La configuración declarativa vive en `web/src/dashboard-config.js` y se empaqueta en el bundle local. Cada entidad puede configurarse por su identificador normalizado (`name_id`, con fallback a `id`) con `visible`, `label`, `description`, `group` y `order`. Los grupos declaran título, dominios, tipo de cuadrícula y orden. `showUnconfiguredEntities: false` activa el modo de selección explícita. La cabecera obtiene el nombre real desde `title` en el primer evento SSE `ping`, que ESPHome rellena con `friendly_name` o `name`; `deviceName` permite una etiqueta fija.
-
-## Estado actual y siguiente fase
-
-Las fases funcionales 1–14 están implementadas, incluido `text_sensor`. La auditoría y consolidación actual no añade dominios. La siguiente fase deberá definir API pública, ciclo de vida, empaquetado y compatibilidad para separar la PoC de una biblioteca reutilizable. El CSS acumulado también requiere una revisión visual independiente, con pruebas responsive para evitar regresiones.
+- Implementación específica de todos los dominios ESPHome y de todas las capacidades de cada plataforma.
+- HTTPS y autenticación propia.
+- Home Assistant como backend.
+- Publicación estable y decisión final de licencia.
