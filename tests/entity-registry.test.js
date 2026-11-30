@@ -58,3 +58,28 @@ test("supports unsubscribe and clear", () => {
   assert.equal(count, 1);
   assert.equal(registry.getAll().length, 0);
 });
+
+
+test("removes an entity and notifies subscribers with the removed instance", () => {
+  const registry = new ESPHomeEntityRegistry();
+  const changes = [];
+  registry.subscribe((change) => changes.push(change));
+  const entity = registry.update({ id: "switch/relay", state: "ON" });
+  assert.equal(registry.remove(entity.id), true);
+  assert.equal(registry.get(entity.id), null);
+  assert.equal(changes.at(-1).type, "removed");
+  assert.equal(changes.at(-1).entity, entity);
+  assert.equal(registry.remove(entity.id), false);
+});
+
+test("clear reports the entities that need lifecycle disposal", () => {
+  const registry = new ESPHomeEntityRegistry();
+  registry.update({ id: "sensor/a", state: "1" });
+  registry.update({ id: "switch/b", state: "ON" });
+  let change;
+  registry.subscribe((value) => { change = value; });
+  registry.clear();
+  assert.equal(change.type, "cleared");
+  assert.deepEqual(change.entities.map((entity) => entity.id), ["sensor/a", "switch/b"]);
+  assert.equal(registry.getAll().length, 0);
+});

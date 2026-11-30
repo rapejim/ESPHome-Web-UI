@@ -65,9 +65,18 @@
       for (const callback of this.listeners) callback(change);
     }
 
+    remove(id) {
+      const previous = this.entities.get(id);
+      if (!previous) return false;
+      this.entities.delete(id);
+      this._emit({ type: "removed", entity: previous, previous });
+      return true;
+    }
+
     clear() {
+      const entities = [...this.entities.values()];
       this.entities.clear();
-      this._emit({ type: "cleared", entity: null, previous: null });
+      this._emit({ type: "cleared", entity: null, previous: null, entities });
     }
   }
 
