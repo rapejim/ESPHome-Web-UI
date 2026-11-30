@@ -162,17 +162,17 @@ jobs:
       - name: Make ESPHome metadata readable for cache
         shell: bash
         run: |
-          mapfile -d '' -t storage_dirs < <(
-            find examples -type d -path '*/.esphome/storage' -print0
+          mapfile -d '' -t esphome_dirs < <(
+            find examples -type d -name .esphome -prune -print0
           )
-          if (( ${#storage_dirs[@]} == 0 )); then
-            echo "::error::No ESPHome storage metadata directory found."
-            exit 1
-          fi
+          storage_count=0
 
           # The ESPHome container runs as root and creates validated JSON
           # sidecars that the non-root GitHub runner cannot read by default.
-          for storage_dir in "${storage_dirs[@]}"; do
+          for esphome_dir in "${esphome_dirs[@]}"; do
+            storage_dir="$esphome_dir/storage"
+            [[ -d "$storage_dir" ]] || continue
+            storage_count=$((storage_count + 1))
             sudo chmod -R a+rX "$storage_dir"
             unreadable="$(find "$storage_dir" -type f ! -readable -print -quit)"
             if [[ -n "$unreadable" ]]; then
@@ -180,6 +180,11 @@ jobs:
               exit 1
             fi
           done
+
+          if (( storage_count == 0 )); then
+            echo "::error::No ESPHome storage metadata directory found."
+            exit 1
+          fi
 
   frontend-syntax:
     name: Frontend JavaScript syntax
