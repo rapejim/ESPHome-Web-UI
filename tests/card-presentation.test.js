@@ -16,4 +16,6 @@ test("browser build exposes the shared presentation namespace",()=>{
  assert.equal(typeof context.ESPHomeCardPresentation,"object");
  assert.equal(typeof context.ESPHomeCardPresentation.createCardHeader,"function");
  assert.equal(typeof context.ESPHomeCardPresentation.updateCardHeader,"function");
+ assert.equal(typeof context.ESPHomeCardPresentation.createValuePresentation,"function");
+ assert.equal(typeof context.ESPHomeCardPresentation.updateValuePresentation,"function");
 });

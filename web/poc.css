@@ -891,3 +891,8 @@ footer {
   height: 1em;
   overflow: visible;
 }
+
+/* Read-only value cards keep long and untrusted values inside the card on narrow screens. */
+.sensor-card { min-width: 0; }
+.sensor-value { min-width: 0; overflow-wrap: anywhere; }
+.sensor-unit, .sensor-description { min-width: 0; overflow-wrap: anywhere; }

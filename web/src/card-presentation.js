@@ -15,5 +15,20 @@ function setEntityStatus(target,state,{label,statusElement=null,activeClass="ent
  if(activeClass)target.classList.toggle(activeClass,normalized==="active");if(inactiveClass)target.classList.toggle(inactiveClass,normalized==="inactive");if(movingClass)target.classList.toggle(movingClass,normalized==="moving");
  target.dataset.entityState=normalized;if(statusElement){if(label!==undefined)statusElement.textContent=String(label);statusElement.setAttribute("role","status");statusElement.setAttribute("aria-label",label===undefined?"Estado: "+normalized:"Estado: "+String(label));}return normalized;
 }
-return{createCardHeader,updateCardHeader,normalizeEntityStatus,setEntityStatus};
+
+function createValuePresentation({titleClass="card-label",valueClass="sensor-value",unitClass="sensor-unit",descriptionClass="sensor-description",includeUnit=true,includeDescription=true}={}){
+ const title=document.createElement("span");title.className=titleClass;
+ const value=document.createElement("strong");value.className=valueClass;
+ const unit=includeUnit?document.createElement("span"):null;if(unit)unit.className=unitClass;
+ const description=includeDescription?document.createElement("span"):null;if(description)description.className=descriptionClass;
+ return{title,value,unit,description};
+}
+function updateValuePresentation(parts,{title,value,unit="",description=""}={}){
+ if(!parts)return;
+ if(title!==undefined)parts.title.textContent=title===null?"":String(title);
+ if(value!==undefined)parts.value.textContent=value===null||value===undefined||value===""?"—":String(value);
+ if(parts.unit){parts.unit.textContent=unit===null||unit===undefined?"":String(unit);parts.unit.hidden=parts.unit.textContent==="";}
+ if(parts.description){parts.description.textContent=description===null||description===undefined?"":String(description);parts.description.hidden=parts.description.textContent==="";}
+}
+return{createCardHeader,updateCardHeader,createValuePresentation,updateValuePresentation,normalizeEntityStatus,setEntityStatus};
 });

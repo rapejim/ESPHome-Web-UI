@@ -765,27 +765,42 @@ function setEntityStatus(target,state,{label,statusElement=null,activeClass="ent
  if(activeClass)target.classList.toggle(activeClass,normalized==="active");if(inactiveClass)target.classList.toggle(inactiveClass,normalized==="inactive");if(movingClass)target.classList.toggle(movingClass,normalized==="moving");
  target.dataset.entityState=normalized;if(statusElement){if(label!==undefined)statusElement.textContent=String(label);statusElement.setAttribute("role","status");statusElement.setAttribute("aria-label",label===undefined?"Estado: "+normalized:"Estado: "+String(label));}return normalized;
 }
-return{createCardHeader,updateCardHeader,normalizeEntityStatus,setEntityStatus};
+
+function createValuePresentation({titleClass="card-label",valueClass="sensor-value",unitClass="sensor-unit",descriptionClass="sensor-description",includeUnit=true,includeDescription=true}={}){
+ const title=document.createElement("span");title.className=titleClass;
+ const value=document.createElement("strong");value.className=valueClass;
+ const unit=includeUnit?document.createElement("span"):null;if(unit)unit.className=unitClass;
+ const description=includeDescription?document.createElement("span"):null;if(description)description.className=descriptionClass;
+ return{title,value,unit,description};
+}
+function updateValuePresentation(parts,{title,value,unit="",description=""}={}){
+ if(!parts)return;
+ if(title!==undefined)parts.title.textContent=title===null?"":String(title);
+ if(value!==undefined)parts.value.textContent=value===null||value===undefined||value===""?"—":String(value);
+ if(parts.unit){parts.unit.textContent=unit===null||unit===undefined?"":String(unit);parts.unit.hidden=parts.unit.textContent==="";}
+ if(parts.description){parts.description.textContent=description===null||description===undefined?"":String(description);parts.description.hidden=parts.description.textContent==="";}
+}
+return{createCardHeader,updateCardHeader,createValuePresentation,updateValuePresentation,normalizeEntityStatus,setEntityStatus};
 });
 
 (function(root,factory){const shared=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);const api=factory(shared);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(presentation){"use strict";
-function getSensorPresentation(entity){const a=entity.attributes||{};return{name:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
-function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;card.append(presentation.createCardHeader({title:"",className:"sensor-card-header",titleClass:"card-label"}));for(const [tag,cls] of [["strong","sensor-value"],["span","sensor-unit"],["span","sensor-description"]]){const node=document.createElement(tag);node.className=cls;card.append(node);}updateSensorCard(card,entity);return card;}
-function updateSensorCard(card,entity){const v=getSensorPresentation(entity);presentation.updateCardHeader(card,{title:v.name,titleSelector:".card-label",value:v.value,valueSelector:".sensor-value",unit:v.unit,unitSelector:".sensor-unit",subtitle:v.description,subtitleSelector:".sensor-description"});}
+function getSensorPresentation(entity){const a=entity.attributes||{};return{title:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
+function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;const parts=presentation.createValuePresentation();card.append(parts.title,parts.value,parts.unit,parts.description);card._valuePresentation=parts;updateSensorCard(card,entity);return card;}
+function updateSensorCard(card,entity){presentation.updateValuePresentation(card._valuePresentation,getSensorPresentation(entity));}
 return{getSensorPresentation,createSensorCard,updateSensorCard};});
 
 (function(root,factory){const shared=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);const api=factory(shared);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(presentation){
 "use strict";
-function getTextSensorPresentation(entity){const attributes=entity.attributes||{},raw=entity.state??attributes.value??attributes.state;return{name:entity.name||entity.objectId||"Sensor de texto",value:raw===null||raw===undefined||raw===""?"—":String(raw),description:entity.description||""};}
-function createTextSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card text-sensor-card";card.dataset.entityId=entity.id;card.append(presentation.createCardHeader({title:"",className:"sensor-card-header",titleClass:"card-label"}));for(const [tag,cls] of [["strong","sensor-value"],["span","sensor-description"]]){const node=document.createElement(tag);node.className=cls;card.append(node);}updateTextSensorCard(card,entity);return card;}
-function updateTextSensorCard(card,entity){const view=getTextSensorPresentation(entity);presentation.updateCardHeader(card,{title:view.name,titleSelector:".card-label",value:view.value,valueSelector:".sensor-value",subtitle:view.description,subtitleSelector:".sensor-description"});}
+function getTextSensorPresentation(entity){const attributes=entity.attributes||{},raw=entity.state??attributes.value??attributes.state;return{title:entity.name||entity.objectId||"Sensor de texto",value:raw===null||raw===undefined||raw===""?"—":String(raw),description:entity.description||""};}
+function createTextSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card text-sensor-card";card.dataset.entityId=entity.id;const parts=presentation.createValuePresentation({includeUnit:false});card.append(parts.title,parts.value,parts.description);card._valuePresentation=parts;updateTextSensorCard(card,entity);return card;}
+function updateTextSensorCard(card,entity){presentation.updateValuePresentation(card._valuePresentation,getTextSensorPresentation(entity));}
 return{getTextSensorPresentation,createTextSensorCard,updateTextSensorCard};
 });
 
 (function(root,factory){const shared=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);const api=factory(shared);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(presentation){"use strict";
-function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{name:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
-function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;card.append(presentation.createCardHeader({title:"",className:"sensor-card-header",titleClass:"card-label"}));for(const [tag,cls] of [["strong","sensor-value"],["span","sensor-unit"]]){const node=document.createElement(tag);node.className=cls;card.append(node);}updateBinarySensorCard(card,entity);return card;}
-function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);presentation.updateCardHeader(card,{title:v.name,titleSelector:".card-label",value:v.value,valueSelector:".sensor-value",unit:v.description,unitSelector:".sensor-unit"});presentation.setEntityStatus(card,v.active===null?"unknown":v.active?"active":"inactive",{label:v.value,statusElement:card.querySelector(".sensor-value"),activeClass:"entity-active",inactiveClass:"binary-inactive"});card.classList.toggle("binary-active",v.active===true);}
+function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{title:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
+function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;const parts=presentation.createValuePresentation({unitClass:"sensor-unit",includeDescription:false});card.append(parts.title,parts.value,parts.unit);card._valuePresentation=parts;updateBinarySensorCard(card,entity);return card;}
+function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);presentation.updateValuePresentation(card._valuePresentation,{...v,unit:v.description});presentation.setEntityStatus(card,v.active===null?"unknown":v.active?"active":"inactive",{label:v.value,statusElement:card._valuePresentation.value,activeClass:"entity-active",inactiveClass:"binary-inactive"});card.classList.toggle("binary-active",v.active===true);}
 return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard};});
 
 (function(root,factory){
@@ -1381,7 +1396,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.20.1</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.21.1</span> · Sin servicios externos</footer>
       </main>
     `;
 

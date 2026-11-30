@@ -5,7 +5,7 @@ const {getTextSensorPresentation}=require("../web/src/text-sensor-component.js")
 
 test("text sensor presents its string state without a numeric unit",()=>{
  const view=getTextSensorPresentation({id:"text_sensor/Status",name:"Estado",state:"Conectado",attributes:{value:"Conectado"}});
- assert.deepEqual(view,{name:"Estado",value:"Conectado",description:""});
+ assert.deepEqual(view,{title:"Estado",value:"Conectado",description:""});
 });
 test("text sensor falls back to the value attribute and handles empty states safely",()=>{
  assert.equal(getTextSensorPresentation({attributes:{value:"Listo"}}).value,"Listo");
@@ -14,5 +14,5 @@ test("text sensor falls back to the value attribute and handles empty states saf
 });
 test("text sensor values are converted to text and custom descriptions are retained",()=>{
  const view=getTextSensorPresentation({objectId:"rssi",state:-62,description:"Intensidad de señal"});
- assert.equal(view.name,"rssi");assert.equal(view.value,"-62");assert.equal(view.description,"Intensidad de señal");
+ assert.equal(view.title,"rssi");assert.equal(view.value,"-62");assert.equal(view.description,"Intensidad de señal");
 });
