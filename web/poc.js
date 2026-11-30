@@ -613,6 +613,66 @@
   return {getRangeProgress,paintRangeControl,setRangeControlValue};
 });
 
+
+(function(root,factory){
+  const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);
+  const api=factory(range);
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeNumericControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(range){
+  "use strict";
+  function toFiniteNumber(value){
+    return value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
+  }
+  function clampNumericValue(value,min=null,max=null){
+    const number=toFiniteNumber(value);if(number===null)return null;
+    const low=toFiniteNumber(min),high=toFiniteNumber(max);
+    return Math.min(high===null?number:high,Math.max(low===null?number:low,number));
+  }
+  function getNumericControlConfig({type="number",min=null,max=null,step=1,label="",className="",value=null}={}){
+    if(type!=="number"&&type!=="range")throw new TypeError("El tipo de control numérico no es válido.");
+    const low=toFiniteNumber(min),high=toFiniteNumber(max),increment=toFiniteNumber(step);
+    return {type,min:low,max:high,step:increment!==null&&increment>0?increment:1,label:String(label||""),className:String(className||""),value:toFiniteNumber(value)};
+  }
+  function formatNumericValue(value,step=1,unit=""){
+    const number=toFiniteNumber(value);if(number===null)return "—";
+    const increment=toFiniteNumber(step)??1;
+    const decimals=Math.max(0,Math.min(6,(String(increment).split(".")[1]||"").length));
+    return number.toFixed(decimals)+(unit?" "+String(unit):"");
+  }
+  function configureNumericInput(input,options={}){
+    if(!input)throw new TypeError("Se necesita un elemento input.");
+    const config=getNumericControlConfig(options);
+    input.type=config.type;
+    if(config.className)input.className=config.className;
+    for(const [key,value] of [["min",config.min],["max",config.max]]){
+      if(value===null)input.removeAttribute(key);else input.setAttribute(key,String(value));
+    }
+    input.step=String(config.step);
+    if(config.label)input.setAttribute("aria-label",config.label);
+    if(config.value!==null)input.value=String(config.value);else input.value="";
+    return input;
+  }
+  function createNumericInput(options={}){
+    const input=document.createElement("input");
+    return configureNumericInput(input,options);
+  }
+  function readNumericInputValue(input){return toFiniteNumber(input?.value);}
+  function setNumericInputValue(input,value,{preserveFocus=true,output=null,step=1,unit="",formatValue=null}={}){
+    if(!input)return null;
+    const next=toFiniteNumber(value);
+    const focused=preserveFocus&&typeof document!=="undefined"&&document.activeElement===input;
+    if(!focused)input.value=next===null?"":String(next);
+    const displayed=focused?readNumericInputValue(input):next;
+    const formatter=typeof formatValue==="function"?formatValue:number=>formatNumericValue(number,step,unit);
+    if(output)output.textContent=formatter(displayed);
+    if(input.type==="range"&&displayed!==null&&range?.paintRangeControl){
+      range.paintRangeControl(input,null,{formatValue:()=>""});
+    }
+    return displayed;
+  }
+  return {toFiniteNumber,clampNumericValue,getNumericControlConfig,formatNumericValue,configureNumericInput,createNumericInput,readNumericInputValue,setNumericInputValue};
+});
 (function(root,factory){
   const api=factory();
   if(typeof module==="object"&&module.exports)module.exports=api;
@@ -990,7 +1050,7 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
   const api=factory(range,options);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(range,options){
+})(typeof globalThis!=="undefined"?globalThis:this,function(range,options,numeric){
   "use strict";
   const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
   const number=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
@@ -1066,9 +1126,12 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
   }
   function addTemperatureSlider(card,target,labelText,key,value,view){
     const wrapper=document.createElement("label");wrapper.className="climate-temperature-control";const head=document.createElement("span");head.className="climate-temperature-heading";const title=document.createElement("span");title.textContent=labelText;const output=document.createElement("output");output.className="climate-temperature-value";head.append(title,output);
-    const input=document.createElement("input");input.type="range";input.className="range-slider climate-temperature";input.dataset.key=key;input.step=String(view.step);const min=view.minTemperature??Math.max(0,value-10),max=view.maxTemperature??value+10;input.min=String(min);input.max=String(max);input.value=String(Math.min(max,Math.max(min,value)));output.textContent=Number(input.value).toFixed(1)+" "+view.unit;
-    const paint=()=>range.paintRangeControl(input,output,{min,max,formatValue:value=>value.toFixed(1)+" "+view.unit});input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
-    input.addEventListener("change",()=>{const v=Number(input.value);card._sendClimate({[key]:v});});wrapper.append(head,input);target.append(wrapper);paint();
+    const min=view.minTemperature??Math.max(0,value-10),max=view.maxTemperature??value+10;
+    const input=numeric.createNumericInput({type:"range",className:"range-slider climate-temperature",min,max,step:view.step,label:labelText,value:Math.min(max,Math.max(min,value))});input.dataset.key=key;
+    const format=value=>value===null?"—":Number(value).toFixed(1)+" "+view.unit;
+    const paint=()=>numeric.setNumericInputValue(input,input.value,{preserveFocus:false,output,formatValue:format});
+    input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=numeric.readNumericInputValue(input);});
+    input.addEventListener("change",()=>{const next=numeric.readNumericInputValue(input);if(next!==null)card._sendClimate({[key]:next});});wrapper.append(head,input);target.append(wrapper);paint();
   }
   function updateClimateCard(card,entity){
     card._lastEntity=entity;const v=getClimatePresentation(entity);card.querySelector(".actuator-name").textContent=v.name;
@@ -1078,44 +1141,65 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
     makeChips(card.querySelector(".climate-mode-field"),v.modes,v.mode,"mode",send);
     const target=card.querySelector(".climate-target"),signature=v.twoPoint?"two":v.targetTemperature!==null?"single":"none";
     if(target.dataset.type!==signature){target.replaceChildren();target.dataset.type=signature;if(signature!=="none"){if(v.twoPoint){addTemperatureSlider(card,target,"Temperatura mínima","target_temperature_low",v.targetLow,v);addTemperatureSlider(card,target,"Temperatura máxima","target_temperature_high",v.targetHigh,v);}else addTemperatureSlider(card,target,"Temperatura objetivo","target_temperature",v.targetTemperature,v);}}
-    const draft=card._climateDraft;for(const input of target.querySelectorAll("input")){const key=input.dataset.key,server=key==="target_temperature"?v.targetTemperature:key==="target_temperature_low"?v.targetLow:v.targetHigh;const pending=draft&&number(draft[key]);if(pending!==null&&pending!==undefined){input.value=String(pending);input.dispatchEvent(new Event("input",{bubbles:false}));if(Math.abs(server-pending)<0.001)delete draft[key];}else if(document.activeElement!==input&&server!==null){input.value=String(server);input.dispatchEvent(new Event("input",{bubbles:false}));}}
+    const draft=card._climateDraft;for(const input of target.querySelectorAll("input")){const key=input.dataset.key,server=key==="target_temperature"?v.targetTemperature:key==="target_temperature_low"?v.targetLow:v.targetHigh,pending=draft?number(draft[key]):null,desired=pending!==null?pending:server,output=input.parentElement.querySelector(".climate-temperature-value");numeric.setNumericInputValue(input,desired,{step:v.step,output,formatValue:value=>value===null?"—":Number(value).toFixed(1)+" "+v.unit});if(pending!==null&&server!==null&&Math.abs(server-pending)<0.001)delete draft[key];}
     if(draft&&!Object.keys(draft).length){card._climateDraft=null;if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);}
     makeChips(card.querySelector(".climate-fan-field"),v.fanModes,v.fanMode,"fan_mode",send);makeChips(card.querySelector(".climate-swing-field"),v.swingModes,v.swingMode,"swing_mode",send);makeChips(card.querySelector(".climate-preset-field"),v.presets,v.preset,"preset",send);
 card.classList.toggle("climate-active",v.mode!=="OFF");card.classList.toggle("entity-active",v.mode!=="OFF");
   }
   return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
 });
-
-(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
+(function(root,factory){
+  const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);
+  const numeric=root?.ESPHomeNumericControl||(typeof require==="function"?require("./numeric-control.js"):null);
+  const api=factory(range,numeric);
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(range,numeric){
 "use strict";
-const num=v=>v!==undefined&&v!==null&&v!==""&&v!=="NA"&&Number.isFinite(Number(v))?Number(v):null;
+const num=v=>numeric.toFiniteNumber(v);
 function getNumberPresentation(entity){
  const a=entity.attributes||{},value=num(a.value)??num(entity.state),min=num(a.min_value)??num(a.min),max=num(a.max_value)??num(a.max),step=num(a.step);
  return {name:entity.name||entity.objectId||"Número",value,min,max,step:step>0?step:1,unit:typeof a.uom==="string"?a.uom:(typeof a.unit_of_measurement==="string"?a.unit_of_measurement:""),mode:a.mode===1||a.mode==="box"?"box":"slider",hasRange:min!==null&&max!==null&&max>min};
 }
-function clampNumber(value,min,max){const n=num(value);if(n===null)return null;return Math.min(max,Math.max(min,n));}
+function clampNumber(value,min,max){return numeric.clampNumericValue(value,min,max);}
 function buildNumberCommandParams(value,min,max){const raw=num(value),n=raw===null?null:(Number.isFinite(min)&&Number.isFinite(max)?clampNumber(raw,min,max):raw),p=new URLSearchParams();if(n!==null)p.set("value",String(n));return p;}
-function formatNumber(value,step){const decimals=Math.max(0,Math.min(6,(String(step).split(".")[1]||"").length));return Number(value).toFixed(decimals);}
+function formatNumber(value,step){return numeric.formatNumericValue(value,step);}
 function createNumberCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card number-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
- const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input");
- const paint=()=>{range.paintRangeControl(slider,null);card.querySelector(".number-value").textContent=formatNumber(slider.value,Number(slider.step))+(card._unit?" "+card._unit:"");};
- const send=()=>{if(card._timer)clearTimeout(card._timer);const value=Number(card._hasRange?slider.value:input.value);const params=buildNumberCommandParams(value,card._hasRange?Number(slider.min):null,card._hasRange?Number(slider.max):null);if(params.has("value")){card._draft=value;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}};
- slider.addEventListener("input",()=>{paint();});slider.addEventListener("change",send);input.addEventListener("change",send);
+ const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input"),output=card.querySelector(".number-value");
+ const paint=()=>numeric.setNumericInputValue(slider,slider.value,{step:Number(slider.step),unit:card._unit,output,formatValue:value=>formatNumber(value,Number(slider.step))+(card._unit?" "+card._unit:"")});
+ const send=()=>{
+  if(card._timer)clearTimeout(card._timer);
+  const value=numeric.readNumericInputValue(card._hasRange?slider:input);
+  const params=buildNumberCommandParams(value,card._hasRange?Number(slider.min):null,card._hasRange?Number(slider.max):null);
+  if(params.has("value")){card._draft=value;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}
+ };
+ slider.addEventListener("input",paint);slider.addEventListener("change",send);input.addEventListener("change",send);
  updateNumberCard(card,entity);return card;
 }
 function updateNumberCard(card,entity){
  card._lastEntity=entity;const v=getNumberPresentation(entity);card._unit=v.unit;card.querySelector(".actuator-name").textContent=v.name;
- const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input"),control=card.querySelector(".number-control");
- card._hasRange=v.hasRange;control.hidden=!v.hasRange;input.hidden=v.hasRange;
- if(v.hasRange){slider.min=String(v.min);slider.max=String(v.max);slider.step=String(v.step);input.min=String(v.min);input.max=String(v.max);input.step=String(v.step);}
- let value=v.value;if(card._draft!==null&&card._draft!==undefined){if(Math.abs((v.value??NaN)-card._draft)<1e-6){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}else if(Date.now()<card._draftUntil)value=card._draft;else card._draft=null;}
- if(value===null){card.querySelector(".number-value").textContent="—";return;}
- if(v.hasRange){if(document.activeElement!==slider||card._draft!==null)slider.value=String(clampNumber(value,v.min,v.max));const decimals=formatNumber(value,v.step);card.querySelector(".number-value").textContent=decimals+(v.unit?" "+v.unit:"");range.paintRangeControl(slider,null);}
- else{input.value=String(value);card.querySelector(".number-value").textContent=String(value)+(v.unit?" "+v.unit:"");}
+ const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input"),control=card.querySelector(".number-control"),output=card.querySelector(".number-value");
+ card._hasRange=v.hasRange;
+ numeric.configureNumericInput(slider,{type:"range",min:v.min,max:v.max,step:v.step,label:"Valor"});
+ numeric.configureNumericInput(input,{type:"number",min:v.hasRange?v.min:null,max:v.hasRange?v.max:null,step:v.step,label:"Valor"});
+ control.hidden=!v.hasRange||v.value===null;input.hidden=v.hasRange;
+ slider.disabled=v.value===null;
+ let value=v.value;
+ if(card._draft!==null&&card._draft!==undefined){
+  if(v.value!==null&&Math.abs(v.value-card._draft)<1e-6){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}
+  else if(Date.now()<card._draftUntil)value=card._draft;else card._draft=null;
+ }
+ if(value===null){numeric.setNumericInputValue(slider,null);numeric.setNumericInputValue(input,null);output.textContent="—";return;}
+ if(v.hasRange){
+  numeric.setNumericInputValue(slider,clampNumber(value,v.min,v.max),{step:v.step,unit:v.unit,output,formatValue:number=>formatNumber(number,v.step)+(v.unit?" "+v.unit:"")});
+ }else{
+  numeric.setNumericInputValue(input,value,{step:v.step,unit:v.unit});
+  output.textContent=formatNumber(value,v.step)+(v.unit?" "+v.unit:"");
+ }
 }
-return{getNumberPresentation,clampNumber,buildNumberCommandParams,createNumberCard,updateNumberCard};
+return{getNumberPresentation,clampNumber,buildNumberCommandParams,formatNumber,createNumberCard,updateNumberCard};
 });
 
 (function(root,factory){const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);const api=factory(options);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(options){
@@ -1265,7 +1349,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.18.3</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.19.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
