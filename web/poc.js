@@ -1080,7 +1080,7 @@ return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSel
   function createDefaultESPHomeComponentRegistry() {
     const adapt = (create, update, loadDetails = false) => ({
       create: (entity, context) => create(entity, context.command, context.api),
-      update: (instance, entity, context) => update(instance, entity, context),
+      update: (instance, entity, context) => update(instance, entity, context.command, context.api),
       dispose: disposeComponentCard,
       loadDetails,
     });
