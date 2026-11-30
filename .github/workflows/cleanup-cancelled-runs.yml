@@ -1,0 +1,53 @@
+name: Limpiar ejecuciones canceladas antiguas
+
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: 'Antigüedad mínima en horas (0 = todas las ejecuciones canceladas)'
+        required: true
+        default: 24
+        type: number
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Eliminar ejecuciones canceladas antiguas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOURS: ${{ inputs.hours }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Buscando ejecuciones canceladas con al menos ${HOURS} hora(s) de antigüedad..."
+
+          mapfile -t run_ids < <(
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/actions/runs?status=completed&per_page=100" \
+              --jq ".[].workflow_runs[]
+                | select(.conclusion == \"cancelled\")
+                | select((now - (.created_at | fromdate)) >= (${HOURS} * 3600))
+                | .id"
+          )
+
+          if (( ${#run_ids[@]} == 0 )); then
+            echo "No se encontraron ejecuciones canceladas que cumplan el criterio."
+            exit 0
+          fi
+
+          echo "Se eliminarán ${#run_ids[@]} ejecuciones."
+
+          for run_id in "${run_ids[@]}"; do
+            echo "Eliminando ejecución ${run_id}..."
+            gh api --method DELETE \
+              "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}"
+          done
+
+          echo "Limpieza completada."
