@@ -41,7 +41,7 @@
     return params;
   }
 
-  function createLightCard(entity,onCommand){
+  function createLightCard(entity,onCommand,api){
     const card=document.createElement("article");
     card.className="card light-card actuator-card";
     card.dataset.entityId=entity.id;
