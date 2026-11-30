@@ -26,14 +26,20 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "Buscando ejecuciones canceladas con al menos ${HOURS} hora(s) de antigüedad..."
+          if [[ ! "$HOURS" =~ ^[0-9]+$ ]]; then
+            echo "::error::El número de horas debe ser un entero no negativo."
+            exit 1
+          fi
+
+          cutoff_epoch="$(date -u -d "${HOURS} hours ago" +%s)"
+          echo "Buscando ejecuciones canceladas anteriores a $(date -u -d "@${cutoff_epoch}" '+%Y-%m-%dT%H:%M:%SZ')..."
 
           mapfile -t run_ids < <(
-            gh api --paginate --slurp \
+            gh api --paginate \
               "repos/${GITHUB_REPOSITORY}/actions/runs?status=completed&per_page=100" \
-              --jq ".[].workflow_runs[]
+              --jq ".workflow_runs[]
                 | select(.conclusion == \"cancelled\")
-                | select((now - (.created_at | fromdate)) >= (${HOURS} * 3600))
+                | select((.created_at | fromdateiso8601) <= ${cutoff_epoch})
                 | .id"
           )
 
