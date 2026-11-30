@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -86,13 +89,37 @@ jobs:
       - name: Pull ESPHome image
         run: docker pull ghcr.io/esphome/esphome:stable
 
+      - name: Identify ESPHome image
+        id: image
+        shell: bash
+        run: |
+          image_id="$(docker image inspect ghcr.io/esphome/esphome:stable --format='{{.Id}}')"
+          echo "cache_id=${image_id#sha256:}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore ESPHome and PlatformIO build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .esphome/build
+            .platformio
+          key: esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ hashFiles('examples/**/*.yaml', 'examples/**/*.yml', 'components/**') }}
+          restore-keys: |
+            esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
+
+      - name: Prepare persistent build directories
+        run: mkdir -p .esphome/build .platformio
+
       - name: Compile ESPHome examples
         shell: bash
         run: |
           image=ghcr.io/esphome/esphome:stable
           while IFS= read -r -d '' config; do
             echo "::group::Compiling ${config}"
-            docker run --rm -v "${GITHUB_WORKSPACE}:/config" -w /config "$image" compile "${config}"
+            docker run --rm \
+              -v "${GITHUB_WORKSPACE}:/config" \
+              -v "${GITHUB_WORKSPACE}/.esphome:/config/.esphome" \
+              -v "${GITHUB_WORKSPACE}/.platformio:/root/.platformio" \
+              -w /config "$image" compile "${config}"
             echo "::endgroup::"
           done < <(find examples -type f -print0 | grep -zE '\.ya?ml$' | sort -z)
 
