@@ -1,8 +1,9 @@
 (function(root,factory){
-  const api=factory();
+  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const api=factory(controls);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
   "use strict";
 
   function getSwitchPresentation(entity){
@@ -23,10 +24,7 @@
     card.className="card control-card actuator-card";
     card.dataset.entityId=entity.id;
     card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">◉</div><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div></div><button class="button secondary actuator-action" type="button"></button>';
-    card.querySelector(".actuator-action").addEventListener("click",()=>{
-      const action=card.dataset.action||"turn_on";
-      onCommand(entity.id,action);
-    });
+    buttonControl.configureButtonControl(card.querySelector(".actuator-action"),{variant:"secondary",onClick:()=>onCommand(entity.id,card.dataset.action||"turn_on")});
     updateSwitchCard(card,entity);
     return card;
   }
@@ -36,8 +34,7 @@
     card.querySelector(".actuator-name").textContent=view.name;
     card.querySelector(".actuator-state").textContent=view.state;
     const button=card.querySelector(".actuator-action");
-    button.textContent=view.actionLabel;
-    button.disabled=false;
+    buttonControl.configureButtonControl(button,{label:view.actionLabel,variant:"secondary",disabled:false});
     card.dataset.action=view.action;
     card.classList.toggle("entity-active",view.isOn===true);
   }
