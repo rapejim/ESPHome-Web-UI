@@ -247,12 +247,13 @@ test("application disconnect disposes cards and unsubscribes adapter listeners; 
   app._deviceInfo = {};
   app._registry = new ESPHomeEntityRegistry();
   app._editor = null;
+  // A DOM reconnect retains the registry created during the first mount.
+  app._registry.update({ name_id: "sensor/retained", state: "20" });
   app._registry.subscribe(({ type, entity }) => {
     if (type === "added" || type === "updated") app._renderEntity(entity);
     else if (type === "removed") app._disposeEntityCard(entity.id);
     else if (type === "cleared") app._disposeAllEntityCards();
   });
-  app._registry.update({ name_id: "sensor/retained", state: "20" });
 
   app._connectClient();
   const firstAdapter = adapters[0];
