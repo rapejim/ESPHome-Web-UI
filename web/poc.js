@@ -900,6 +900,66 @@ function updateSelectCard(card,entity){
 return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSelectCard};
 });
 
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) Object.assign(root, api);
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  class ESPHomeComponentRegistry {
+    constructor(components = {}) {
+      this.components = new Map();
+      for (const [domain, component] of Object.entries(components)) this.register(domain, component);
+    }
+    register(domain, component) {
+      if (typeof domain !== "string" || !domain) throw new TypeError("El dominio debe ser una cadena no vacía.");
+      if (!component || typeof component.create !== "function" || typeof component.update !== "function") {
+        throw new TypeError(`El componente "${domain}" debe implementar create() y update().`);
+      }
+      this.components.set(domain, {
+        create: component.create,
+        update: component.update,
+        loadDetails: component.loadDetails === true,
+      });
+      return this;
+    }
+    get(domain) { return this.components.get(domain) || null; }
+    has(domain) { return this.components.has(domain); }
+    getDomains() { return [...this.components.keys()].filter((domain) => domain !== "*"); }
+  }
+
+  function createDefaultESPHomeComponentRegistry() {
+    const simple = (create, update) => ({
+      create: (entity) => create(entity),
+      update: (card, entity) => update(card, entity),
+    });
+    const command = (create, update, loadDetails = false) => ({
+      create: (entity, context) => create(entity, context.onCommand),
+      update: (card, entity) => update(card, entity),
+      loadDetails,
+    });
+    return new ESPHomeComponentRegistry({
+      sensor: simple(createSensorCard, updateSensorCard),
+      text_sensor: simple(createTextSensorCard, updateTextSensorCard),
+      binary_sensor: simple(createBinarySensorCard, updateBinarySensorCard),
+      switch: command(createSwitchCard, updateSwitchCard),
+      button: command(createButtonCard, updateButtonCard),
+      light: command(createLightCard, updateLightCard),
+      fan: command(createFanCard, updateFanCard),
+      climate: command(createClimateCard, updateClimateCard, true),
+      cover: command(createCoverCard, updateCoverCard, true),
+      number: command(createNumberCard, updateNumberCard, true),
+      select: command(createSelectCard, updateSelectCard, true),
+      "*": {
+        create: (entity, context) => context.createFallbackCard(entity),
+        update: (card, entity, context) => context.updateFallbackCard(card, entity),
+      },
+    });
+  }
+  return { ESPHomeComponentRegistry, createDefaultESPHomeComponentRegistry };
+});
+
 class ESPHomeWebUI extends HTMLElement {
   connectedCallback() {
     // Ensure mobile browsers use the device-width layout viewport.
@@ -947,7 +1007,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.11.5</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.12.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -957,16 +1017,8 @@ class ESPHomeWebUI extends HTMLElement {
     this._logs = this.querySelector("#device-logs");
     this._logCount = this.querySelector("#log-count");
     this._logStatus = this.querySelector("#log-status");
-    this._sensorCards = new Map();
-    this._textSensorCards = new Map();
-    this._binarySensorCards = new Map();
-    this._actuatorCards = new Map();
-    this._fanCards = new Map();
-    this._climateCards = new Map();
-    this._numberCards = new Map();
-    this._selectCards = new Map();
-    this._coverCards = new Map();
-    this._fallbackCards = new Map();
+    this._entityCards = new Map();
+    this._componentRegistry = createDefaultESPHomeComponentRegistry();
     this._detailRequests = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
@@ -1094,107 +1146,70 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._sensorCards.get(entity.id) || this._textSensorCards.get(entity.id) || this._binarySensorCards.get(entity.id) || this._actuatorCards.get(entity.id) || this._fanCards.get(entity.id) || this._climateCards.get(entity.id) || this._numberCards.get(entity.id) || this._selectCards.get(entity.id) || this._coverCards.get(entity.id) || this._fallbackCards.get(entity.id);
+    const existing = this._entityCards.get(entity.id);
     if (!presentation.visible) {
       existing?.remove();
-      this._sensorCards.delete(entity.id);
-      this._textSensorCards.delete(entity.id);
-      this._binarySensorCards.delete(entity.id);
-      this._actuatorCards.delete(entity.id);
-      this._fanCards.delete(entity.id);
-      this._climateCards.delete(entity.id);
-      this._numberCards.delete(entity.id);
-      this._selectCards.delete(entity.id);
-      this._coverCards.delete(entity.id);
-      this._fallbackCards.delete(entity.id);
+      this._entityCards.delete(entity.id);
       return;
     }
-    const displayEntity = {...entity,name:presentation.label||entity.name,description:presentation.description};
+    const displayEntity = {
+      ...entity,
+      name: presentation.label || entity.name,
+      description: presentation.description,
+    };
     const group = this._getGroupContainer(presentation.group);
-    if (entity.domain === "sensor") {
-      this._upsertDashboardCard(displayEntity,this._sensorCards,group.grid,createSensorCard,updateSensorCard,presentation.order);
-    } else if (entity.domain === "text_sensor") {
-      this._upsertDashboardCard(displayEntity,this._textSensorCards,group.grid,createTextSensorCard,updateTextSensorCard,presentation.order);
-    } else if (entity.domain === "binary_sensor") {
-      this._upsertDashboardCard(displayEntity,this._binarySensorCards,group.grid,createBinarySensorCard,updateBinarySensorCard,presentation.order);
-    } else if (entity.domain === "fan") {
-      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
-      let card=this._fanCards.get(entity.id);
-      if(!card){card=createFanCard(displayEntity,onCommand);this._fanCards.set(entity.id,card);group.grid.append(card);}
-      else{updateFanCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
-      card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
-    } else if (entity.domain === "cover") {
-      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
-      let card=this._coverCards.get(entity.id);
-      if(!card){card=createCoverCard(displayEntity,onCommand);this._coverCards.set(entity.id,card);group.grid.append(card);}
-      else{updateCoverCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
-      card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
-      this._loadEntityDetails(entity,"cover");
-    } else if (entity.domain === "number") {
-      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
-      let card=this._numberCards.get(entity.id);
-      if(!card){card=createNumberCard(displayEntity,onCommand);this._numberCards.set(entity.id,card);group.grid.append(card);}
-      else{updateNumberCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
-      card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
-      this._loadEntityDetails(entity,"number");
-    } else if (entity.domain === "select") {
-      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
-      let card=this._selectCards.get(entity.id);
-      if(!card){card=createSelectCard(displayEntity,onCommand);this._selectCards.set(entity.id,card);group.grid.append(card);}
-      else{updateSelectCard(card,displayEntity);if(card.parentElement!==group.grid)group.grid.append(card);}
-      card.dataset.order=String(presentation.order);this._sortGroupCards(group.grid);
-      this._loadEntityDetails(entity,"select");
-    } else if (["switch","button","light","climate"].includes(entity.domain)) {
-      const onCommand=(entityId,action,params)=>this._sendEntity(entityId,action,params);
-      const cards=entity.domain==="climate"?this._climateCards:this._actuatorCards;
-      let card=cards.get(entity.id);
-      if(!card){
-        if(entity.domain==="switch")card=createSwitchCard(displayEntity,onCommand);
-        else if(entity.domain==="button")card=createButtonCard(displayEntity,onCommand);
-        else if(entity.domain==="light")card=createLightCard(displayEntity,onCommand);
-        else if(entity.domain==="climate")card=createClimateCard(displayEntity,onCommand);
-        if(!card)return;
-        cards.set(entity.id,card);
-        group.grid.append(card);
-      }else{
-        if(entity.domain==="switch")updateSwitchCard(card,displayEntity);
-        else if(entity.domain==="button")updateButtonCard(card,displayEntity);
-        else if(entity.domain==="light")updateLightCard(card,displayEntity);
-        else if(entity.domain==="climate")updateClimateCard(card,displayEntity);
-        if(card.parentElement!==group.grid)group.grid.append(card);
-      }
-      card.dataset.order=String(presentation.order);
-      this._sortGroupCards(group.grid);
-      if(entity.domain==="climate")this._loadEntityDetails(entity,"climate");
+    const component = this._componentRegistry.get(entity.domain) || this._componentRegistry.get("*");
+    if (!component) return;
+    const context = {
+      onCommand: (entityId, action, params) => this._sendEntity(entityId, action, params),
+      createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
+      updateFallbackCard: (card, fallbackEntity) => this._updateFallbackCard(card, fallbackEntity),
+    };
+    let card = existing;
+    if (!card) {
+      card = component.create(displayEntity, context);
+      if (!card) return;
+      this._entityCards.set(entity.id, card);
+      group.grid.append(card);
     } else {
-      this._upsertFallbackCard(displayEntity,group.grid,presentation.order);
+      component.update(card, displayEntity, context);
+      if (card.parentElement !== group.grid) group.grid.append(card);
     }
+    card.dataset.order = String(presentation.order);
+    this._sortGroupCards(group.grid);
+    if (component.loadDetails) this._loadEntityDetails(entity, entity.domain);
   }
 
-  _upsertFallbackCard(entity,grid,order) {
-    let card=this._fallbackCards.get(entity.id);
-    if(!card){
-      card=document.createElement("article");
-      card.className="card generic-entity-card";
-      const heading=document.createElement("div");heading.className="generic-entity-heading";
-      const name=document.createElement("strong");name.className="generic-entity-name";
-      const domain=document.createElement("span");domain.className="generic-entity-domain";
-      heading.append(name,domain);
-      const value=document.createElement("div");value.className="generic-entity-value";
-      const description=document.createElement("p");description.className="generic-entity-description";
-      card.append(heading,value,description);card._parts={name,domain,value,description};
-      this._fallbackCards.set(entity.id,card);grid.append(card);
-    } else if(card.parentElement!==grid) grid.append(card);
-    const parts=card._parts;
-    const rawState=entity.state??entity.attributes?.state??entity.attributes?.value;
-    const state=rawState===null||rawState===undefined||rawState===""?"—":String(rawState);
-    const unit=entity.attributes?.unit_of_measurement||entity.attributes?.unit||entity.attributes?.uom||"";
-    parts.name.textContent=entity.name||entity.id;
-    parts.domain.textContent=entity.domain;
-    parts.value.textContent=unit?state+" "+unit:state;
-    parts.description.textContent=entity.description||"";
-    parts.description.hidden=!entity.description;
-    card.dataset.order=String(order);this._sortGroupCards(grid);
+  _createFallbackCard(entity) {
+    const card = document.createElement("article");
+    card.className = "card generic-entity-card";
+    const heading = document.createElement("div");
+    heading.className = "generic-entity-heading";
+    const name = document.createElement("strong");
+    name.className = "generic-entity-name";
+    const domain = document.createElement("span");
+    domain.className = "generic-entity-domain";
+    heading.append(name, domain);
+    const value = document.createElement("div");
+    value.className = "generic-entity-value";
+    const description = document.createElement("p");
+    description.className = "generic-entity-description";
+    card.append(heading, value, description);
+    card._parts = { name, domain, value, description };
+    this._updateFallbackCard(card, entity);
+    return card;
+  }
+
+  _updateFallbackCard(card, entity) {
+    const parts = card._parts;
+    const rawState = entity.state ?? entity.attributes?.state ?? entity.attributes?.value;
+    const state = rawState === null || rawState === undefined || rawState === "" ? "—" : String(rawState);
+    const unit = entity.attributes?.unit_of_measurement || entity.attributes?.unit || entity.attributes?.uom || "";
+    parts.name.textContent = entity.name || entity.id;
+    parts.domain.textContent = entity.domain;
+    parts.value.textContent = unit ? state + " " + unit : state;
+    parts.description.textContent = entity.description || "";
+    parts.description.hidden = !entity.description;
   }
 
   async _loadEntityDetails(entity,domain) {
@@ -1248,14 +1263,6 @@ class ESPHomeWebUI extends HTMLElement {
     this._groupContainers.set(groupConfig.id,container);
     this._sortDashboardGroups();
     return container;
-  }
-
-  _upsertDashboardCard(entity,cards,grid,createCard,updateCard,order) {
-    let card=cards.get(entity.id);
-    if(!card){card=createCard(entity);cards.set(entity.id,card);grid.append(card);}
-    else{updateCard(card,entity);if(card.parentElement!==grid)grid.append(card);}
-    card.dataset.order=String(order);
-    this._sortGroupCards(grid);
   }
 
   _sortGroupCards(grid) {

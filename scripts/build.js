@@ -21,6 +21,7 @@ const sourceFiles = [
   "web/src/climate-component.js",
   "web/src/number-component.js",
   "web/src/select-component.js",
+  "web/src/component-registry.js",
   "web/src/poc-app.js",
 ];
 const outputFile = path.join(root, "web/poc.js");
