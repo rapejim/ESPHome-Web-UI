@@ -672,6 +672,7 @@
   }
   return {toFiniteNumber,clampNumericValue,getNumericControlConfig,formatNumericValue,configureNumericInput,createNumericInput,readNumericInputValue,setNumericInputValue};
 });
+
 (function(root,factory){
   const api=factory();
   if(typeof module==="object"&&module.exports)module.exports=api;
