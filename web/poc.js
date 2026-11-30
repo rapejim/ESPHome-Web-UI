@@ -679,25 +679,73 @@
   if(root)root.ESPHomeOptionControl=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
+  let selectorSequence=0;
   function renderOptionChips(container,options,selected,{buttonClass="option-chip",decorate,onSelect}={}){
-    const values=Array.isArray(options)?options:[];
-    const signature=values.join("\u0000");
+    const values=Array.isArray(options)?[...new Set(options.filter(value=>typeof value==="string"))]:[];
+    const signature=JSON.stringify(values);
+    container._optionOnSelect=onSelect;
     if(container.dataset.options!==signature){
       container.replaceChildren();
       container.dataset.options=signature;
       for(const value of values){
         const button=document.createElement("button");
-        button.type="button";
-        button.className=buttonClass;
-        button.dataset.value=value;
+        button.type="button";button.className=buttonClass;button.dataset.value=value;
+        button.setAttribute("aria-pressed","false");
         if(typeof decorate==="function")decorate(button,value);
-        button.addEventListener("click",()=>{if(typeof onSelect==="function")onSelect(value,button);});
+        button.addEventListener("click",()=>container._optionOnSelect?.(value,button));
         container.append(button);
       }
     }
     for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
   }
-  return {renderOptionChips};
+  function createDropdownSelector({field,toggle,container,scope=field,buttonClass="option-chip",decorate,onSelect}={}){
+    if(!field||!toggle||!container)throw new TypeError("El selector necesita field, toggle y container.");
+    if(!container.id)container.id="esphome-option-list-"+(++selectorSequence);
+    toggle.setAttribute("aria-haspopup","true");toggle.setAttribute("aria-controls",container.id);toggle.setAttribute("aria-expanded","false");
+    container.setAttribute("role","group");
+    let selected=null;
+    const close=({restoreFocus=false}={})=>{toggle.setAttribute("aria-expanded","false");container.hidden=true;field.classList.remove("is-open");if(restoreFocus)toggle.focus();};
+    const open=({focusSelected=false}={})=>{
+      for(const sibling of scope.querySelectorAll(".climate-option-field")){
+        if(sibling===field)continue;
+        sibling.querySelector(".climate-selector-toggle")?.setAttribute("aria-expanded","false");
+        const siblingList=sibling.querySelector(".climate-chips");if(siblingList)siblingList.hidden=true;
+        sibling.classList.remove("is-open");
+      }
+      toggle.setAttribute("aria-expanded","true");container.hidden=false;field.classList.add("is-open");
+      const buttons=[...container.children];
+      if(buttons.length)(focusSelected?buttons.find(button=>button.dataset.value===selected)||buttons[0]:buttons[0]).focus();
+    };
+    toggle.addEventListener("click",()=>toggle.getAttribute("aria-expanded")==="true"?close():open());
+    toggle.addEventListener("keydown",event=>{
+      if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();open({focusSelected:true});}
+      else if(event.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true"){event.preventDefault();close();}
+    });
+    container.addEventListener("keydown",event=>{
+      const buttons=[...container.children],index=buttons.indexOf(document.activeElement);
+      if(event.key==="Escape"){event.preventDefault();close({restoreFocus:true});return;}
+      if(event.key==="Tab"){close();return;}
+      if(!buttons.length)return;
+      let next=null;
+      if(event.key==="ArrowDown")next=(index+1)%buttons.length;
+      else if(event.key==="ArrowUp")next=(index-1+buttons.length)%buttons.length;
+      else if(event.key==="Home")next=0;
+      else if(event.key==="End")next=buttons.length-1;
+      if(next!==null){event.preventDefault();buttons[next].focus();}
+    });
+    const update=(values,nextSelected,config={})=>{
+      const normalized=Array.isArray(values)?[...new Set(values.filter(value=>typeof value==="string"))]:[];
+      selected=nextSelected;
+      renderOptionChips(container,normalized,selected,{buttonClass:config.buttonClass||buttonClass,decorate:config.decorate||decorate,onSelect:(value,button)=>{
+        selected=value;for(const item of container.children)item.setAttribute("aria-pressed",String(item===button));
+        close({restoreFocus:true});(config.onSelect||onSelect)?.(value,button);
+      }});
+      field.hidden=normalized.length===0;if(!normalized.length)close();
+      return {values:normalized,selected};
+    };
+    return {update,open,close,isOpen:()=>toggle.getAttribute("aria-expanded")==="true"};
+  }
+  return {renderOptionChips,createDropdownSelector};
 });
 
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root){root.ESPHomeCardPresentation=api;Object.assign(root,api);}})(typeof globalThis!=="undefined"?globalThis:this,function(){
@@ -1078,51 +1126,33 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
     element.textContent=ICONS[value]||"•";
   }
   function makeChips(field,optionValues,selected,key,send){
-    const container=field.querySelector(".climate-chips");
-    const toggle=field.querySelector(".climate-selector-toggle");
     const current=field.querySelector(".climate-selector-current");
     let currentIcon=current.querySelector(".climate-selector-current-icon");
     let currentLabel=current.querySelector(".climate-selector-current-label");
     if(!currentIcon){currentIcon=document.createElement("span");currentIcon.className="climate-selector-current-icon";currentIcon.setAttribute("aria-hidden","true");current.prepend(currentIcon);}
     if(!currentLabel){currentLabel=document.createElement("span");currentLabel.className="climate-selector-current-label";currentLabel.textContent=current.textContent||"Seleccionar";current.append(currentLabel);}
     const setCurrent=value=>{setClimateIcon(currentIcon,value);currentLabel.textContent=label(value);};
-    field.hidden=optionValues.length===0;
     if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
-    options.renderOptionChips(container,optionValues,selected,{
+    if(!field._optionSelector){
+      if(typeof options.createDropdownSelector==="function")field._optionSelector=options.createDropdownSelector({field,toggle:field.querySelector(".climate-selector-toggle"),container:field.querySelector(".climate-chips"),scope:field.parentElement});
+      else field._optionSelector={update:(values,value,config)=>options.renderOptionChips(field.querySelector(".climate-chips"),values,value,config)};
+    }
+    field._optionSelector.update(optionValues,selected,{
       buttonClass:"climate-chip",
       decorate(button,value){
         const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");setClimateIcon(icon,value);
         const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);
       },
-      onSelect(value){
-        setCurrent(value);
-        for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
-          const siblingToggle=sibling.querySelector(".climate-selector-toggle");
-          const siblingChips=sibling.querySelector(".climate-chips");
-          if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
-          if(siblingChips)siblingChips.hidden=true;
-        }
-        toggle.setAttribute("aria-expanded","false");field.classList.remove("is-open");container.hidden=true;
-        send({[key]:value});
-      }
+      onSelect(value){setCurrent(value);send({[key]:value});}
     });
   }
   function createClimateCard(entity,onCommand,api){
     const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
     card.innerHTML='<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><div class="climate-target"></div><section class="climate-option-field climate-mode-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Modo</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-modes" hidden></div></section><section class="climate-option-field climate-fan-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Ventilador</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-fan" hidden></div></section><section class="climate-option-field climate-swing-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Oscilación</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-swing" hidden></div></section><section class="climate-option-field climate-preset-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Programa</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-preset" hidden></div></section></div>';
-    const send=values=>{const targetKeys=Object.keys(values).filter(k=>k.startsWith("target_temperature"));if(targetKeys.length){card._climateDraft=card._climateDraft||{};Object.assign(card._climateDraft,values);if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);card._climateDraftTimer=setTimeout(()=>{card._climateDraft=null;if(card._lastEntity)updateClimateCard(card,card._lastEntity);},5000);}onCommand(entity.id,"set",buildClimateCommandParams(values));};
     for(const field of card.querySelectorAll(".climate-option-field")){
-      const toggle=field.querySelector(".climate-selector-toggle"),chips=field.querySelector(".climate-chips");
-      toggle.addEventListener("click",()=>{
-        const open=toggle.getAttribute("aria-expanded")!=="true";
-        for(const sibling of card.querySelectorAll(".climate-option-field")){
-          const siblingToggle=sibling.querySelector(".climate-selector-toggle"),siblingChips=sibling.querySelector(".climate-chips");
-          if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
-          if(siblingChips)siblingChips.hidden=true;
-        }
-        if(open){toggle.setAttribute("aria-expanded","true");field.classList.add("is-open");chips.hidden=false;}
-      });
+      field._optionSelector=options.createDropdownSelector({field,toggle:field.querySelector(".climate-selector-toggle"),container:field.querySelector(".climate-chips"),scope:card});
     }
+    const send=values=>{const targetKeys=Object.keys(values).filter(k=>k.startsWith("target_temperature"));if(targetKeys.length){card._climateDraft=card._climateDraft||{};Object.assign(card._climateDraft,values);if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);card._climateDraftTimer=setTimeout(()=>{card._climateDraft=null;if(card._lastEntity)updateClimateCard(card,card._lastEntity);},5000);}onCommand(entity.id,"set",buildClimateCommandParams(values));};
     card._sendClimate=send;updateClimateCard(card,entity);return card;
   }
   function addTemperatureSlider(card,target,labelText,key,value,view){
@@ -1212,15 +1242,15 @@ function createSelectCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card select-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3></div><section class="climate-option-field select-field"><button class="climate-selector-toggle select-toggle" type="button" aria-expanded="false"><span class="climate-field-title">Opción</span><span class="climate-selector-current"><span class="climate-selector-current-icon select-current-icon" aria-hidden="true">☷</span><span class="climate-selector-current-label select-current-value">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips select-options" hidden></div></section>';
  const field=card.querySelector(".select-field"),toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
- toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));optionsBox.hidden=!open;field.classList.toggle("is-open",open);});
- card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;toggle.setAttribute("aria-expanded","false");optionsBox.hidden=true;field.classList.remove("is-open");for(const button of optionsBox.children)button.setAttribute("aria-pressed",String(button.dataset.value===option));card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
+ card._optionSelector=options.createDropdownSelector({field,toggle,container:optionsBox,scope:card,buttonClass:"climate-chip select-option"});
+ card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
  updateSelectCard(card,entity);return card;
 }
 function updateSelectCard(card,entity){
  card._lastEntity=entity;const v=getSelectPresentation(entity);card.querySelector(".actuator-name").textContent=v.name;card._options=v.options;
  const current=card._draft&&Date.now()<card._draftUntil?card._draft:v.value;card.querySelector(".select-current-value").textContent=current||"Seleccionar";
  const box=card.querySelector(".select-options");
- options.renderOptionChips(box,v.options,current,{
+ card._optionSelector.update(v.options,current,{
   buttonClass:"climate-chip select-option",
   decorate(button,option){const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent="•";const text=document.createElement("span");text.textContent=option;button.append(icon,text);},
   onSelect:option=>card._choose(option)
@@ -1351,7 +1381,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.19.1</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.20.1</span> · Sin servicios externos</footer>
       </main>
     `;
 
