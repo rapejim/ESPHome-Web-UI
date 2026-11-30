@@ -69,6 +69,7 @@ test("climate injects the shared numeric control in browser and CommonJS runtime
  const source=fs.readFileSync(path.join(__dirname,"../web/src/climate-component.js"),"utf8");
  assert.match(source,/const numeric=root\?\.ESPHomeNumericControl\|\|\(typeof require==="function"\?require\("\.\/numeric-control\.js"\):null\);/);
  assert.match(source,/factory\(range,options,numeric\)/);
+ assert.match(source,/options\.createDropdownSelector/);
 });
 
 test("climate creates a temperature slider with browser-injected shared numeric control",()=>{
