@@ -230,7 +230,7 @@ test("loaded entity capabilities flow back through the registry and update the e
   });
   const entity = app._registry.update({ name_id: "climate/room", name: "Clima", state: "OFF" });
   const card = app._entityCards.get(entity.id).instance;
-  await app._loadEntityDetails(entity);
+  await Promise.resolve();
   assert.equal(app._registry.get(entity.id).attributes.supported_modes.length, 3);
   assert.equal(app._registry.get(entity.id).attributes.min_temp, 16);
   assert.equal(app._entityCards.get(entity.id).instance, card);
