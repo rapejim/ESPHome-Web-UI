@@ -724,6 +724,7 @@
     container.addEventListener("keydown",event=>{
       const buttons=[...container.children],index=buttons.indexOf(document.activeElement);
       if(event.key==="Escape"){event.preventDefault();close({restoreFocus:true});return;}
+      if(event.key==="Tab"){close();return;}
       if(!buttons.length)return;
       let next=null;
       if(event.key==="ArrowDown")next=(index+1)%buttons.length;
@@ -737,7 +738,7 @@
       selected=nextSelected;
       renderOptionChips(container,normalized,selected,{buttonClass:config.buttonClass||buttonClass,decorate:config.decorate||decorate,onSelect:(value,button)=>{
         selected=value;for(const item of container.children)item.setAttribute("aria-pressed",String(item===button));
-        close();(config.onSelect||onSelect)?.(value,button);
+        close({restoreFocus:true});(config.onSelect||onSelect)?.(value,button);
       }});
       field.hidden=normalized.length===0;if(!normalized.length)close();
       return {values:normalized,selected};
@@ -1380,7 +1381,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.20.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.20.1</span> · Sin servicios externos</footer>
       </main>
     `;
 
