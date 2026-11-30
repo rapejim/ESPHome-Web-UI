@@ -960,7 +960,6 @@ return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSel
   return { ESPHomeComponentRegistry, createDefaultESPHomeComponentRegistry };
 });
 
-
 class ESPHomeWebUI extends HTMLElement {
   connectedCallback() {
     // Ensure mobile browsers use the device-width layout viewport.
@@ -1008,7 +1007,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.11.6</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.11.7</span> · Sin servicios externos</footer>
       </main>
     `;
 
