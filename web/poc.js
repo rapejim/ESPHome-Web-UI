@@ -650,7 +650,7 @@
     }
     input.step=String(config.step);
     if(config.label)input.setAttribute("aria-label",config.label);
-    if(config.value!==null)input.value=String(config.value);else input.value="";
+    if(Object.prototype.hasOwnProperty.call(options,"value"))input.value=config.value===null?"":String(config.value);
     return input;
   }
   function createNumericInput(options={}){
