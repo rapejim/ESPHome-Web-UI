@@ -1715,4 +1715,3 @@ class ESPHomeWebUI extends HTMLElement {
 }
 
 if(typeof customElements!=="undefined"&&!customElements.get("esp-app"))customElements.define("esp-app",ESPHomeWebUI);
-
