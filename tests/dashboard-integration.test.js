@@ -197,6 +197,7 @@ test("remove and clear dispose cards, release adapter entity state and remove em
   app._registry.update({ name_id: "sensor/temp", state: "20" });
   const switchCard = app._entityCards.get("switch/relay").instance;
   const sensorCard = app._entityCards.get("sensor/temp").instance;
+  sensorCard._draftTimer = setTimeout(() => {}, 60000);
 
   assert.equal(app._registry.remove("switch/relay"), true);
   assert.equal(switchCard.parentElement, null);
@@ -206,9 +207,29 @@ test("remove and clear dispose cards, release adapter entity state and remove em
 
   app._registry.clear();
   assert.equal(sensorCard.parentElement, null);
+  assert.equal(sensorCard._draftTimer, null);
   assert.equal(app._entityCards.size, 0);
   assert.equal(dashboardSections.children.length, 0);
   assert.deepEqual(forgotten, ["switch/relay", "sensor/temp"]);
+});
+
+test("late capability responses cannot recreate an entity removed from the registry", async () => {
+  let resolveDetails;
+  const { app } = createAppHarness({
+    adapter: {
+      componentApi: Object.freeze({}),
+      forgetEntity() {},
+      loadEntityCapabilities: () => new Promise((resolve) => { resolveDetails = resolve; }),
+    },
+  });
+  const entity = app._registry.update({ name_id: "climate/room", name: "Clima", state: "OFF" });
+  const loading = app._loadEntityDetails(entity);
+  assert.equal(typeof resolveDetails, "function");
+  app._registry.remove(entity.id);
+  resolveDetails({ name_id: "climate/room", state: "OFF", supported_modes: ["heat"] });
+  await loading;
+  assert.equal(app._registry.get(entity.id), null);
+  assert.equal(app._entityCards.has(entity.id), false);
 });
 
 class FakeAdapter {
