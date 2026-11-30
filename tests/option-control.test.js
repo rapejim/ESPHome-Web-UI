@@ -41,3 +41,14 @@ test("option chip selection delegates the chosen value",()=>{
     assert.equal(chosen,"B");
   }finally{global.document=previous;}
 });
+
+test("option chip listeners use the latest callback without recreating nodes",()=>{
+  const previous=global.document;global.document={createElement:()=>new FakeButton()};
+  try{
+    const container=new FakeContainer();let chosen=null;
+    renderOptionChips(container,["A","B"],"A",{onSelect:value=>{chosen="old:"+value;}});
+    const original=container.children[1];
+    renderOptionChips(container,["A","B"],"A",{onSelect:value=>{chosen="new:"+value;}});
+    container.children[1].click();assert.equal(container.children[1],original);assert.equal(chosen,"new:B");
+  }finally{global.document=previous;}
+});
