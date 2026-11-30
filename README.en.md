@@ -16,25 +16,13 @@ The project aims to replace the native ESPHome web interface with a custom respo
 
 ## Project status
 
-The proof of concept has been validated on ESP32-C6 Mini hardware. Readings, controls, the log viewer and disconnect/recovery behavior have been tested.
+The frontend architecture has been consolidated and documented. The PoC has been validated on ESP32-C6 Mini hardware; automated tests cover transport, adapter, entity registry, components, dashboard composition and lifecycle.
 
-- Phase 1: repository scaffolding and CI.
-- Phase 2: ESP32 PoC using ESPHome's built-in web server, local JavaScript and local CSS.
-- Phase 3: ESP32-C6 Mini example and functional hardware validation.
-- Phase 4: reusable frontend architecture and independent SSE/REST client.
-- Phase 5: normalized entity registry.
-- Phase 6: generic sensor and binary sensor components, with a visible UI version.
-- Phase 7: generic `switch`, `button` and `light` components.
-- Phase 8: declarative dashboard configuration and NVS persistence.
-- Phase 9: browser-based visual dashboard editor, without rebuilding or reflashing.
-- Phase 10: generic fan (`fan`) components.
-- Phase 11: generic climate (`climate`) component with controls adapted to each entity's advertised capabilities.
-- Phase 12: generic `number` and `select` components, adapting controls to their advertised limits and options.
-- Phase 13: generic `cover` component with open, close, stop, position and tilt controls based on advertised capabilities.
-- Phase 14: read-only `text_sensor` component, integrated into the readings group.
+The UI provides dedicated components for `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` and `select`. Domains without a dedicated implementation use a generic fallback card.
 
-See the [current architecture](docs/architecture.en.md) for the implemented layers, responsibilities and current decisions.
-
+- [Current architecture](docs/architecture.en.md)
+- [Guide to adding a new domain](docs/adding-domains.en.md)
+- [ESPHome examples and setup](examples/README.en.md)
 ## Proof of concept
 
 Two board configurations are currently available, both sharing the same frontend:
