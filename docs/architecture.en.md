@@ -61,7 +61,7 @@ Shared visual controls live in modules independent from entity domains. `web/src
 
 ### 5. Application and presentation
 
-The application composes the header, connection status, entity groups, feedback and log viewer. Theme and responsive design remain in CSS and visual tokens, separate from transport logic.
+The application composes the header, connection status, entity groups, feedback and log viewer. Theme and responsive design remain in CSS and visual tokens, separate from transport logic. `web/poc.css` keeps one shared slider skin (`.range-slider`) and shared card, option and field styles; domain rules add only the geometry or details they actually need. The 799, 640, 520 and 380 px breakpoints, together with the reduced-motion exception for an active fan, are part of the validated visual contract.
 
 The current PoC remains the reference demo during the transition.
 
