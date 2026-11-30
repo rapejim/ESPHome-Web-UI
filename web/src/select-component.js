@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);const api=factory(options);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(options){
 "use strict";
 function getSelectPresentation(entity){const a=entity.attributes||{},options=Array.isArray(a.option)?[...new Set(a.option.filter(x=>typeof x==="string"))]:[];return{name:entity.name||entity.objectId||"Selector",value:typeof a.value==="string"?a.value:(typeof entity.state==="string"?entity.state:""),options};}
 function buildSelectCommandParams(option,options){const p=new URLSearchParams();if(typeof option==="string"&&options.includes(option))p.set("option",option);return p;}
@@ -13,9 +13,12 @@ function createSelectCard(entity,onCommand,api){
 function updateSelectCard(card,entity){
  card._lastEntity=entity;const v=getSelectPresentation(entity);card.querySelector(".actuator-name").textContent=v.name;card._options=v.options;
  const current=card._draft&&Date.now()<card._draftUntil?card._draft:v.value;card.querySelector(".select-current-value").textContent=current||"Seleccionar";
- const box=card.querySelector(".select-options"),signature=v.options.join("\u0000");
- if(box.dataset.options!==signature){box.replaceChildren();box.dataset.options=signature;for(const option of v.options){const button=document.createElement("button");button.type="button";button.className="climate-chip select-option";button.dataset.option=option;const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent="•";const text=document.createElement("span");text.textContent=option;button.append(icon,text);button.addEventListener("click",()=>card._choose(option));box.append(button);}}
- for(const button of box.children)button.setAttribute("aria-pressed",String(button.dataset.option===current));
+ const box=card.querySelector(".select-options");
+ options.renderOptionChips(box,v.options,current,{
+  buttonClass:"climate-chip select-option",
+  decorate(button,option){const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent="•";const text=document.createElement("span");text.textContent=option;button.append(icon,text);},
+  onSelect:option=>card._choose(option)
+ });
  card.hidden=v.options.length===0;
  if(card._draft&&v.value===card._draft){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}
 }
