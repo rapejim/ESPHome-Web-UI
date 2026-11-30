@@ -287,10 +287,12 @@ class ESPHomeWebUI extends HTMLElement {
       const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
       if(!response.ok)throw new Error(`HTTP ${response.status}`);
       const detail=await response.json();
-      this._registry.update(detail);
+      // A late detail response must not resurrect an entity removed meanwhile.
+      if(this._registry.get(key))this._registry.update(detail);
     }catch(error){
+      if(this._registry.get(key))this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
+    }finally{
       this._detailRequests.delete(key);
-      this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
     }
   }
 
