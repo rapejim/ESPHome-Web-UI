@@ -1,0 +1,296 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { ESPHomeEntityRegistry } = require("../web/src/entity-registry.js");
+const { DASHBOARD_CONFIG, getDashboardEntityConfig, mergeDashboardConfig } = require("../web/src/dashboard-config.js");
+
+class FakeElement {
+  constructor(tagName = "div") {
+    this.tagName = tagName.toUpperCase();
+    this.children = [];
+    this.parentElement = null;
+    this.dataset = {};
+    this.className = "";
+    this.textContent = "";
+    this.hidden = false;
+    this.attributes = {};
+    this.classList = { toggle() {} };
+  }
+  append(...nodes) { for (const node of nodes) this.appendChild(node); }
+  appendChild(node) {
+    if (node.parentElement) node.remove();
+    node.parentElement = this;
+    this.children.push(node);
+    return node;
+  }
+  insertBefore(node, reference) {
+    if (node === reference) return node;
+    if (node.parentElement) node.remove();
+    const index = reference ? this.children.indexOf(reference) : -1;
+    node.parentElement = this;
+    if (index < 0) this.children.push(node);
+    else this.children.splice(index, 0, node);
+    return node;
+  }
+  remove() {
+    if (!this.parentElement) return;
+    const siblings = this.parentElement.children;
+    const index = siblings.indexOf(this);
+    if (index >= 0) siblings.splice(index, 1);
+    this.parentElement = null;
+  }
+  querySelector(selector) {
+    for (const child of this.children) {
+      if (selector === "h2" && child.tagName === "H2") return child;
+      const nested = child.querySelector?.(selector);
+      if (nested) return nested;
+    }
+    return null;
+  }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  get firstElementChild() { return this.children[0] || null; }
+}
+
+function loadApplication() {
+  const componentCalls = new Map();
+  const componentNames = {
+    sensor: "Sensor", text_sensor: "TextSensor", binary_sensor: "BinarySensor",
+    switch: "Switch", button: "Button", light: "Light", fan: "Fan",
+    climate: "Climate", cover: "Cover", number: "Number", select: "Select",
+  };
+  const globals = {
+    HTMLElement: FakeElement,
+    document: { createElement: (tag) => new FakeElement(tag) },
+    customElements: {
+      definitions: new Map(),
+      get(name) { return this.definitions.get(name); },
+      define(name, value) { this.definitions.set(name, value); },
+    },
+    DASHBOARD_CONFIG,
+    getDashboardEntityConfig,
+    mergeDashboardConfig,
+    ESPHomeEntityRegistry,
+  };
+  for (const [domain, suffix] of Object.entries(componentNames)) {
+    componentCalls.set(domain, { creates: 0, updates: 0, disposals: 0 });
+    globals["create" + suffix + "Card"] = (entity) => {
+      componentCalls.get(domain).creates++;
+      const card = new FakeElement("article");
+      card.entityId = entity.id;
+      return card;
+    };
+    globals["update" + suffix + "Card"] = (card, entity) => {
+      componentCalls.get(domain).updates++;
+      card.lastEntity = entity;
+    };
+  }
+  const context = vm.createContext(globals);
+  const componentSource = fs.readFileSync(path.join(__dirname, "../web/src/component-registry.js"), "utf8");
+  const appSource = fs.readFileSync(path.join(__dirname, "../web/src/poc-app.js"), "utf8");
+  vm.runInContext(componentSource, context, { filename: "component-registry.js" });
+  vm.runInContext(appSource, context, { filename: "poc-app.js" });
+  return {
+    App: globals.customElements.get("esp-app"),
+    createComponents: globals.createDefaultESPHomeComponentRegistry,
+    componentCalls,
+  };
+}
+
+function createAppHarness({ adapter = null } = {}) {
+  const loaded = loadApplication();
+  const app = Object.create(loaded.App.prototype);
+  const dashboardSections = new FakeElement("div");
+  app.querySelector = (selector) => selector === "#dashboard-sections" ? dashboardSections : null;
+  app._dashboardSections = dashboardSections;
+  app._entityCards = new Map();
+  app._groupContainers = new Map();
+  app._componentRegistry = loaded.createComponents();
+  app._dashboardConfig = DASHBOARD_CONFIG;
+  app._deviceInfo = {};
+  app._registry = new ESPHomeEntityRegistry();
+  app._adapter = adapter || {
+    componentApi: Object.freeze({}),
+    forgetEntity() {},
+    loadEntityCapabilities: () => new Promise(() => {}),
+  };
+  app._registry.subscribe(({ type, entity }) => {
+    if (type === "added" || type === "updated") app._renderEntity(entity);
+    else if (type === "removed") app._disposeEntityCard(entity.id);
+    else if (type === "cleared") app._disposeAllEntityCards();
+  });
+  return { app, loaded, dashboardSections };
+}
+
+test("dashboard composition covers supported domains, fallback, partial updates and card uniqueness", () => {
+  const { app, loaded, dashboardSections } = createAppHarness();
+  const domains = [
+    "sensor", "text_sensor", "binary_sensor", "switch", "button", "light",
+    "fan", "climate", "cover", "number", "select",
+  ];
+
+  for (const domain of domains) {
+    app._registry.update({ name_id: domain + "/demo", name: domain, state: "initial", unit_of_measurement: "u" });
+  }
+  app._registry.update({ name_id: "custom_domain/demo", name: "Custom", state: "ready" });
+
+  assert.equal(app._entityCards.size, domains.length + 1);
+  assert.equal([...app._entityCards.values()].filter((record) => record.instance.parentElement).length, domains.length + 1);
+  for (const domain of domains) assert.equal(loaded.componentCalls.get(domain).creates, 1);
+
+  const sensorCard = app._entityCards.get("sensor/demo").instance;
+  app._registry.update({ name_id: "sensor/demo", state: "updated" });
+  app._registry.update({ name_id: "sensor/demo", state: "latest", accuracy_decimals: 1 });
+  assert.equal(loaded.componentCalls.get("sensor").creates, 1);
+  assert.equal(loaded.componentCalls.get("sensor").updates, 2);
+  assert.equal(app._entityCards.get("sensor/demo").instance, sensorCard);
+  assert.equal(app._registry.get("sensor/demo").attributes.unit_of_measurement, "u");
+  assert.equal(app._registry.get("sensor/demo").attributes.accuracy_decimals, 1);
+
+  const fallback = app._entityCards.get("custom_domain/demo").instance;
+  assert.equal(fallback.className, "card generic-entity-card");
+  assert.equal(fallback._parts.name.textContent, "Custom");
+  app._registry.update({ name_id: "custom_domain/demo", state: "updated" });
+  assert.equal(app._entityCards.get("custom_domain/demo").instance, fallback);
+  assert.equal(fallback._parts.value.textContent, "updated");
+
+  assert.equal(dashboardSections.children.length, 4);
+});
+
+test("entity group changes move the existing card without creating a duplicate", () => {
+  const { app } = createAppHarness();
+  app._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, {
+    groups: [
+      ...DASHBOARD_CONFIG.groups,
+      { id: "climate-readings", title: "Clima", domains: ["sensor"], layout: "sensors", order: 5 },
+    ],
+    entities: { "sensor/room": { group: "readings" } },
+  });
+  app._registry.update({ name_id: "sensor/room", name: "Temperatura", state: "20" });
+  const card = app._entityCards.get("sensor/room").instance;
+  const originalGroup = card.parentElement;
+  assert.equal(originalGroup.parentElement.dataset.groupId, "readings");
+
+  app._dashboardConfig.entities["sensor/room"].group = "climate-readings";
+  app._registry.update({ name_id: "sensor/room", state: "21" });
+
+  assert.equal(app._entityCards.size, 1);
+  assert.equal(app._entityCards.get("sensor/room").instance, card);
+  assert.notEqual(card.parentElement, originalGroup);
+  assert.equal(card.parentElement.parentElement.dataset.groupId, "climate-readings");
+  assert.equal(originalGroup.children.length, 0);
+});
+
+test("remove and clear dispose cards, release adapter entity state and remove empty groups", () => {
+  const forgotten = [];
+  const { app, loaded, dashboardSections } = createAppHarness({
+    componentApi: Object.freeze({}),
+    forgetEntity: (id) => forgotten.push(id),
+    loadEntityCapabilities: () => new Promise(() => {}),
+  });
+  app._adapter.forgetEntity = (id) => forgotten.push(id);
+  app._registry.update({ name_id: "switch/relay", state: "ON" });
+  app._registry.update({ name_id: "sensor/temp", state: "20" });
+  const switchCard = app._entityCards.get("switch/relay").instance;
+  const sensorCard = app._entityCards.get("sensor/temp").instance;
+
+  assert.equal(app._registry.remove("switch/relay"), true);
+  assert.equal(switchCard.parentElement, null);
+  assert.equal(app._entityCards.has("switch/relay"), false);
+  assert.deepEqual(forgotten, ["switch/relay"]);
+  assert.equal(loaded.componentCalls.get("switch").creates, 1);
+
+  app._registry.clear();
+  assert.equal(sensorCard.parentElement, null);
+  assert.equal(app._entityCards.size, 0);
+  assert.equal(dashboardSections.children.length, 0);
+  assert.deepEqual(forgotten, ["switch/relay", "sensor/temp"]);
+});
+
+class FakeAdapter {
+  constructor() {
+    this.listeners = new Map();
+    this.closed = false;
+    this.connectCount = 0;
+    this.componentApi = Object.freeze({});
+  }
+  on(type, callback) {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+    this.listeners.get(type).add(callback);
+    return () => this.listeners.get(type)?.delete(callback);
+  }
+  emit(type, value) { for (const callback of this.listeners.get(type) || []) callback(value); }
+  connect() { this.connectCount++; }
+  close() { this.closed = true; }
+  forgetEntity() {}
+  getDashboardConfig() { return Promise.resolve(null); }
+  loadEntityCapabilities() { return new Promise(() => {}); }
+}
+
+test("application disconnect disposes cards and unsubscribes adapter listeners; reconnect restores existing entities", async () => {
+  const adapters = [];
+  const loaded = loadApplication();
+  const app = Object.create(loaded.App.prototype);
+  const dashboardSections = new FakeElement("div");
+  app.querySelector = (selector) => selector === "#dashboard-sections" ? dashboardSections : null;
+  app._status = new FakeElement("div");
+  app._status.lastElementChild = new FakeElement("span");
+  app._entityCards = new Map();
+  app._groupContainers = new Map();
+  app._componentRegistry = loaded.createComponents();
+  app._dashboardConfig = DASHBOARD_CONFIG;
+  app._deviceInfo = {};
+  app._registry = new ESPHomeEntityRegistry();
+  app._editor = null;
+  app._connectClient = app._connectClient.bind(app);
+  app._adapterFactory = () => { const adapter = new FakeAdapter(); adapters.push(adapter); return adapter; };
+  const originalAdapter = app._connectClient;
+  app._connectClient = function () {
+    if (this._adapter) return;
+    this._adapter = this._adapterFactory();
+    this._adapterUnsubscribers = [
+      this._adapter.on("connection", ({ connected, label }) => this._setConnection(connected, label)),
+      this._adapter.on("state", (data) => this._registry.update(data)),
+      this._adapter.on("deviceConfig", () => {}),
+      this._adapter.on("log", () => {}),
+      this._adapter.on("protocolError", () => {}),
+    ];
+    for (const entity of this._registry.getAll()) this._renderEntity(entity);
+    this._loadDashboardConfig();
+    this._adapter.connect();
+  };
+  app._registry.subscribe(({ type, entity }) => {
+    if (type === "added" || type === "updated") app._renderEntity(entity);
+    else if (type === "removed") app._disposeEntityCard(entity.id);
+    else if (type === "cleared") app._disposeAllEntityCards();
+  });
+  app._registry.update({ name_id: "sensor/retained", state: "20" });
+
+  app._connectClient();
+  const firstAdapter = adapters[0];
+  const firstCard = app._entityCards.get("sensor/retained").instance;
+  assert.equal(firstAdapter.connectCount, 1);
+  assert.equal(firstAdapter.listeners.get("state").size, 1);
+
+  app._disconnectClient();
+  assert.equal(firstAdapter.closed, true);
+  assert.equal(firstAdapter.listeners.get("state").size, 0);
+  assert.equal(firstCard.parentElement, null);
+  assert.equal(app._entityCards.size, 0);
+
+  app._connectClient();
+  const secondAdapter = adapters[1];
+  assert.equal(secondAdapter.connectCount, 1);
+  assert.equal(app._entityCards.size, 1);
+  assert.notEqual(app._entityCards.get("sensor/retained").instance, firstCard);
+  firstAdapter.emit("state", { name_id: "sensor/stale", state: "must-not-appear" });
+  assert.equal(app._registry.get("sensor/stale"), null);
+  secondAdapter.emit("state", { name_id: "sensor/new", state: "25" });
+  assert.ok(app._registry.get("sensor/new"));
+  assert.equal(app._entityCards.size, 2);
+  await Promise.resolve();
+  await Promise.resolve();
+});
