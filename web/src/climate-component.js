@@ -2,7 +2,7 @@
   const api=factory();
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(range){
   "use strict";
   const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
   const number=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
@@ -85,7 +85,7 @@
   function addTemperatureSlider(card,target,labelText,key,value,view){
     const wrapper=document.createElement("label");wrapper.className="climate-temperature-control";const head=document.createElement("span");head.className="climate-temperature-heading";const title=document.createElement("span");title.textContent=labelText;const output=document.createElement("output");output.className="climate-temperature-value";head.append(title,output);
     const input=document.createElement("input");input.type="range";input.className="range-slider climate-temperature";input.dataset.key=key;input.step=String(view.step);const min=view.minTemperature??Math.max(0,value-10),max=view.maxTemperature??value+10;input.min=String(min);input.max=String(max);input.value=String(Math.min(max,Math.max(min,value)));output.textContent=Number(input.value).toFixed(1)+" "+view.unit;
-    const paint=()=>{const pct=(Number(input.value)-min)/(max-min)*100;input.style.setProperty("--range-progress",pct+"%");output.textContent=Number(input.value).toFixed(1)+" "+view.unit;};input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
+    const paint=()=>range.paintRangeControl(input,output,{min,max,formatValue:value=>value.toFixed(1)+" "+view.unit});input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
     input.addEventListener("change",()=>{const v=Number(input.value);card._sendClimate({[key]:v});});wrapper.append(head,input);target.append(wrapper);paint();
   }
   function updateClimateCard(card,entity){
