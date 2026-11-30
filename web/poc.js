@@ -4,7 +4,219 @@
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.ESPHomeClient = api.ESPHomeClient;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+})(typeof globalThis !== "(function(root,factory){const shared=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);const api=factory(shared);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(presentation){"use strict";
+function getSensorPresentation(entity){const a=entity.attributes||{};return{name:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
+function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;card.append(presentation.createCardHeader({title:"",className:"sensor-card-header",titleClass:"card-label"}));for(const [tag,cls] of [["strong","sensor-value"],["span","sensor-unit"],["span","sensor-description"]]){const node=document.createElement(tag);node.className=cls;card.append(node);}updateSensorCard(card,entity);return card;}
+function updateSensorCard(card,entity){const v=getSensorPresentation(entity);presentation.updateCardHeader(card,{title:v.name,titleSelector:".card-label",value:v.value,valueSelector:".sensor-value",unit:v.unit,unitSelector:".sensor-unit",subtitle:v.description,subtitleSelector:".sensor-description"});}
+return{getSensorPresentation,createSensorCard,updateSensorCard};});
+
+(function(root,factory){const shared=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);const api=factory(shared);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(presentation){
+"use strict";
+function getTextSensorPresentation(entity){const attributes=entity.attributes||{},raw=entity.state??attributes.value??attributes.state;return{name:entity.name||entity.objectId||"Sensor de texto",value:raw===null||raw===undefined||raw===""?"—":String(raw),description:entity.description||""};}
+function createTextSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card text-sensor-card";card.dataset.entityId=entity.id;card.append(presentation.createCardHeader({title:"",className:"sensor-card-header",titleClass:"card-label"}));for(const [tag,cls] of [["strong","sensor-value"],["span","sensor-description"]]){const node=document.createElement(tag);node.className=cls;card.append(node);}updateTextSensorCard(card,entity);return card;}
+function updateTextSensorCard(card,entity){const view=getTextSensorPresentation(entity);presentation.updateCardHeader(card,{title:view.name,titleSelector:".card-label",value:view.value,valueSelector:".sensor-value",subtitle:view.description,subtitleSelector:".sensor-description"});}
+return{getTextSensorPresentation,createTextSensorCard,updateTextSensorCard};
+});
+
+(function(root,factory){const shared=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);const api=factory(shared);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(presentation){"use strict";
+function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{name:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
+function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;card.append(presentation.createCardHeader({title:"",className:"sensor-card-header",titleClass:"card-label"}));for(const [tag,cls] of [["strong","sensor-value"],["span","sensor-unit"]]){const node=document.createElement(tag);node.className=cls;card.append(node);}updateBinarySensorCard(card,entity);return card;}
+function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);presentation.updateCardHeader(card,{title:v.name,titleSelector:".card-label",value:v.value,valueSelector:".sensor-value",unit:v.description,unitSelector:".sensor-unit"});presentation.setEntityStatus(card,v.active===null?"unknown":v.active?"active":"inactive",{label:v.value,statusElement:card.querySelector(".sensor-value"),activeClass:"entity-active",inactiveClass:"binary-inactive"});card.classList.toggle("binary-active",v.active===true);}
+return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard};});
+
+(function(root,factory){
+  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const presentation=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);
+  const api=factory(controls,presentation);
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl,presentation){
+  "use strict";
+
+  function getSwitchPresentation(entity){
+    const raw=entity.state;
+    const isOn=raw===true||raw===1||raw==="ON"||raw==="on"||raw==="true";
+    const isOff=raw===false||raw===0||raw==="OFF"||raw==="off"||raw==="false";
+    return {
+      name:entity.name||entity.objectId||"Interruptor",
+      isOn:isOn?true:isOff?false:null,
+      state:isOn?"Encendido":isOff?"Apagado":"Desconocido",
+      action:isOn?"turn_off":"turn_on",
+      actionLabel:isOn?"Apagar":"Encender"
+    };
+  }
+
+  function createSwitchCard(entity,onCommand,api){
+    const card=document.createElement("article");
+    card.className="card control-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">◉</div><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div></div><button class="button secondary actuator-action" type="button"></button>';
+    buttonControl.configureButtonControl(card.querySelector(".actuator-action"),{variant:"secondary",onClick:()=>onCommand(entity.id,card.dataset.action||"turn_on")});
+    updateSwitchCard(card,entity);
+    return card;
+  }
+
+  function updateSwitchCard(card,entity){
+    const view=getSwitchPresentation(entity);
+    presentation.updateCardHeader(card,{title:view.name,subtitle:view.state,titleSelector:".actuator-name",subtitleSelector:".actuator-state"});
+    presentation.setEntityStatus(card,view.isOn===null?"unknown":view.isOn?"active":"inactive",{label:view.state,statusElement:card.querySelector(".actuator-state")});
+    const button=card.querySelector(".actuator-action");
+    buttonControl.configureButtonControl(button,{label:view.actionLabel,variant:"secondary",disabled:false});
+    card.dataset.action=view.action;
+    card.classList.toggle("entity-active",view.isOn===true);
+  }
+
+  return {getSwitchPresentation,createSwitchCard,updateSwitchCard};
+});
+
+(function(root,factory){
+  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const presentation=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);
+  const api=factory(controls,presentation);
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl,presentation){
+  "use strict";
+
+  function getButtonPresentation(entity){
+    return {name:entity.name||entity.objectId||"Botón",description:entity.attributes?.device_class||"Acción"};
+  }
+
+  function createButtonCard(entity,onPress,api){
+    const card=document.createElement("article");
+    card.className="card control-card actuator-card";
+    card.dataset.entityId=entity.id;
+    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">↯</div><div><h3 class="actuator-name"></h3><p class="muted actuator-description"></p></div></div><button class="button primary actuator-action" type="button">Pulsar</button>';
+    buttonControl.configureButtonControl(card.querySelector(".actuator-action"),{label:"Pulsar",variant:"primary",onClick:()=>onPress(entity.id,"press")});
+    updateButtonCard(card,entity);
+    return card;
+  }
+
+  function updateButtonCard(card,entity){
+    const view=getButtonPresentation(entity);
+    presentation.updateCardHeader(card,{title:view.name,subtitle:view.description,titleSelector:".actuator-name",subtitleSelector:".actuator-description"});
+  }
+
+  return {getButtonPresentation,createButtonCard,updateButtonCard};
+});
+
+
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeButtonControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  const VARIANTS=["primary","secondary","danger"];
+
+  function configureButtonControl(button,options={}){
+    if(!button)throw new TypeError("Se necesita un elemento button.");
+    if(!button._buttonControlBound){
+      button.addEventListener("click",event=>button._buttonControlHandler?.(event));
+      button._buttonControlBound=true;
+    }
+    if(Object.prototype.hasOwnProperty.call(options,"onClick"))button._buttonControlHandler=typeof options.onClick==="function"?options.onClick:null;
+    if(options.label!==undefined)button.textContent=String(options.label);
+    if(options.disabled!==undefined)button.disabled=!!options.disabled;
+    if(options.variant!==undefined){
+      const classes=String(button.className||"").split(/\s+/).filter(Boolean).filter(name=>!VARIANTS.includes(name));
+      if(!classes.includes("button"))classes.unshift("button");
+      if(VARIANTS.includes(options.variant))classes.push(options.variant);
+      button.className=[...new Set(classes)].join(" ");
+    }
+    if(options.ariaLabel!==undefined){
+      if(options.ariaLabel===null||options.ariaLabel==="")button.removeAttribute("aria-label");
+      else button.setAttribute("aria-label",String(options.ariaLabel));
+    }
+    if(options.ariaPressed!==undefined)button.setAttribute("aria-pressed",String(!!options.ariaPressed));
+    if(options.hidden!==undefined)button.hidden=!!options.hidden;
+    if(!button.type)button.type="button";
+    return button;
+  }
+
+  function createButtonControl(options={}){
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="button";
+    return configureButtonControl(button,options);
+  }
+
+  return {createButtonControl,configureButtonControl};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeRangeControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  function getRangeProgress(value,min,max){
+    const low=Number(min),high=Number(max),current=Number(value);
+    if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;
+    return Math.max(0,Math.min(100,(current-low)/(high-low)*100));
+  }
+  function paintRangeControl(input,output,{value=input.value,min=input.min,max=input.max,formatValue=v=>String(v)}={}){
+    const current=Number(value),progress=getRangeProgress(current,min,max);
+    input.style.setProperty("--range-progress",progress+"%");
+    if(output)output.textContent=formatValue(current);
+    return progress;
+  }
+  function setRangeControlValue(input,output,value,{preserveFocus=true,formatValue=v=>String(v)}={}){
+    if(!preserveFocus||typeof document==="undefined"||document.activeElement!==input)input.value=String(value);
+    paintRangeControl(input,output,{formatValue});
+    return input.value;
+  }
+  return {getRangeProgress,paintRangeControl,setRangeControlValue};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeOptionControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  function renderOptionChips(container,options,selected,{buttonClass="option-chip",decorate,onSelect}={}){
+    const values=Array.isArray(options)?options:[];
+    const signature=values.join("\u0000");
+    if(container.dataset.options!==signature){
+      container.replaceChildren();
+      container.dataset.options=signature;
+      for(const value of values){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className=buttonClass;
+        button.dataset.value=value;
+        if(typeof decorate==="function")decorate(button,value);
+        button.addEventListener("click",()=>{if(typeof onSelect==="function")onSelect(value,button);});
+        container.append(button);
+      }
+    }
+    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+  }
+  return {renderOptionChips};
+});
+
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+function createCardHeader({title="",className="card-header",titleClass="card-header-title",icon=null,iconClass="card-header-icon"}={}){
+ const header=document.createElement("header");header.className=className;
+ if(icon!==null&&icon!==""){const slot=document.createElement("span");slot.className=iconClass;slot.dataset.cardHeaderIcon="";slot.setAttribute("aria-hidden","true");slot.textContent=String(icon);header.append(slot);}
+ const heading=document.createElement("span");heading.className=titleClass;heading.dataset.cardHeaderTitle="";heading.textContent=title;header.append(heading);return header;
+}
+function updateCardHeader(root,{title,subtitle,value,unit,titleSelector="[data-card-header-title]",subtitleSelector="[data-card-header-subtitle]",valueSelector="[data-card-header-value]",unitSelector="[data-card-header-unit]"}={}){
+ if(!root)return;const set=(selector,next,hideEmpty=false)=>{if(next===undefined)return;const node=root.querySelector(selector);if(!node)return;node.textContent=next===null?"":String(next);if(hideEmpty)node.hidden=next===null||next===undefined||next==="";};
+ set(titleSelector,title);set(subtitleSelector,subtitle,true);set(valueSelector,value);set(unitSelector,unit,true);
+}
+function normalizeEntityStatus(state){if(state===true||state==="active"||state==="on")return"active";if(state===false||state==="inactive"||state==="off")return"inactive";if(state==="moving")return"moving";return"unknown";}
+function setEntityStatus(target,state,{label,statusElement=null,activeClass="entity-active",inactiveClass="",movingClass="entity-moving"}={}){
+ if(!target)return"unknown";const normalized=normalizeEntityStatus(state);
+ if(activeClass)target.classList.toggle(activeClass,normalized==="active");if(inactiveClass)target.classList.toggle(inactiveClass,normalized==="inactive");if(movingClass)target.classList.toggle(movingClass,normalized==="moving");
+ target.dataset.entityState=normalized;if(statusElement){if(label!==undefined)statusElement.textContent=String(label);statusElement.setAttribute("role","status");statusElement.setAttribute("aria-label",label===undefined?"Estado: "+normalized:"Estado: "+String(label));}return normalized;
+}
+return{createCardHeader,updateCardHeader,normalizeEntityStatus,setEntityStatus};
+});" ? globalThis : this, function () {
   "use strict";
 
   class ESPHomeClient {
@@ -540,158 +752,17 @@
   return {DashboardEditor};
 });
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
-function getSensorPresentation(entity){const a=entity.attributes||{};return{name:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
-function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span><span class="sensor-description"></span>';updateSensorCard(card,entity);return card;}
-function updateSensorCard(card,entity){const v=getSensorPresentation(entity);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.unit;card.querySelector(".sensor-description").textContent=v.description;}
-return{getSensorPresentation,createSensorCard,updateSensorCard};});
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
-"use strict";
-function getTextSensorPresentation(entity){
- const attributes=entity.attributes||{},raw=entity.state??attributes.value??attributes.state;
- return {name:entity.name||entity.objectId||"Sensor de texto",value:raw===null||raw===undefined||raw===""?"—":String(raw),description:entity.description||""};
-}
-function createTextSensorCard(entity){
- const card=document.createElement("article");
- card.className="card sensor-card text-sensor-card";card.dataset.entityId=entity.id;
- card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-description"></span>';
- updateTextSensorCard(card,entity);return card;
-}
-function updateTextSensorCard(card,entity){
- const view=getTextSensorPresentation(entity);
- card.querySelector(".card-label").textContent=view.name;
- card.querySelector(".sensor-value").textContent=view.value;
- const description=card.querySelector(".sensor-description");
- description.textContent=view.description;description.hidden=!view.description;
-}
-return {getTextSensorPresentation,createTextSensorCard,updateTextSensorCard};
-});
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){"use strict";
-function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{name:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
-function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;card.innerHTML='<span class="card-label"></span><strong class="sensor-value"></strong><span class="sensor-unit"></span>';updateBinarySensorCard(card,entity);return card;}
-function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);card.classList.toggle("binary-active",v.active===true);card.classList.toggle("binary-inactive",v.active===false);card.classList.toggle("entity-active",v.active===true);card.querySelector(".card-label").textContent=v.name;card.querySelector(".sensor-value").textContent=v.value;card.querySelector(".sensor-unit").textContent=v.description;}
-return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard};});
 
-(function(root,factory){
-  const api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.ESPHomeButtonControl=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
-  "use strict";
 
-  const VARIANTS=["primary","secondary","danger"];
 
-  function configureButtonControl(button,options={}){
-    if(!button)throw new TypeError("Se necesita un elemento button.");
-    if(!button._buttonControlBound){
-      button.addEventListener("click",event=>button._buttonControlHandler?.(event));
-      button._buttonControlBound=true;
-    }
-    if(Object.prototype.hasOwnProperty.call(options,"onClick"))button._buttonControlHandler=typeof options.onClick==="function"?options.onClick:null;
-    if(options.label!==undefined)button.textContent=String(options.label);
-    if(options.disabled!==undefined)button.disabled=!!options.disabled;
-    if(options.variant!==undefined){
-      const classes=String(button.className||"").split(/\s+/).filter(Boolean).filter(name=>!VARIANTS.includes(name));
-      if(!classes.includes("button"))classes.unshift("button");
-      if(VARIANTS.includes(options.variant))classes.push(options.variant);
-      button.className=[...new Set(classes)].join(" ");
-    }
-    if(options.ariaLabel!==undefined){
-      if(options.ariaLabel===null||options.ariaLabel==="")button.removeAttribute("aria-label");
-      else button.setAttribute("aria-label",String(options.ariaLabel));
-    }
-    if(options.ariaPressed!==undefined)button.setAttribute("aria-pressed",String(!!options.ariaPressed));
-    if(options.hidden!==undefined)button.hidden=!!options.hidden;
-    if(!button.type)button.type="button";
-    return button;
-  }
 
-  function createButtonControl(options={}){
-    const button=document.createElement("button");
-    button.type="button";
-    button.className="button";
-    return configureButtonControl(button,options);
-  }
 
-  return {createButtonControl,configureButtonControl};
-});
 
-(function(root,factory){
-  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
-  const api=factory(controls);
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
-  "use strict";
 
-  function getSwitchPresentation(entity){
-    const raw=entity.state;
-    const isOn=raw===true||raw===1||raw==="ON"||raw==="on"||raw==="true";
-    const isOff=raw===false||raw===0||raw==="OFF"||raw==="off"||raw==="false";
-    return {
-      name:entity.name||entity.objectId||"Interruptor",
-      isOn:isOn?true:isOff?false:null,
-      state:isOn?"Encendido":isOff?"Apagado":"Desconocido",
-      action:isOn?"turn_off":"turn_on",
-      actionLabel:isOn?"Apagar":"Encender"
-    };
-  }
 
-  function createSwitchCard(entity,onCommand,api){
-    const card=document.createElement("article");
-    card.className="card control-card actuator-card";
-    card.dataset.entityId=entity.id;
-    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">◉</div><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div></div><button class="button secondary actuator-action" type="button"></button>';
-    buttonControl.configureButtonControl(card.querySelector(".actuator-action"),{variant:"secondary",onClick:()=>onCommand(entity.id,card.dataset.action||"turn_on")});
-    updateSwitchCard(card,entity);
-    return card;
-  }
 
-  function updateSwitchCard(card,entity){
-    const view=getSwitchPresentation(entity);
-    card.querySelector(".actuator-name").textContent=view.name;
-    card.querySelector(".actuator-state").textContent=view.state;
-    const button=card.querySelector(".actuator-action");
-    buttonControl.configureButtonControl(button,{label:view.actionLabel,variant:"secondary",disabled:false});
-    card.dataset.action=view.action;
-    card.classList.toggle("entity-active",view.isOn===true);
-  }
-
-  return {getSwitchPresentation,createSwitchCard,updateSwitchCard};
-});
-
-(function(root,factory){
-  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
-  const api=factory(controls);
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
-  "use strict";
-
-  function getButtonPresentation(entity){
-    return {name:entity.name||entity.objectId||"Botón",description:entity.attributes?.device_class||"Acción"};
-  }
-
-  function createButtonCard(entity,onPress,api){
-    const card=document.createElement("article");
-    card.className="card control-card actuator-card";
-    card.dataset.entityId=entity.id;
-    card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">↯</div><div><h3 class="actuator-name"></h3><p class="muted actuator-description"></p></div></div><button class="button primary actuator-action" type="button">Pulsar</button>';
-    buttonControl.configureButtonControl(card.querySelector(".actuator-action"),{label:"Pulsar",variant:"primary",onClick:()=>onPress(entity.id,"press")});
-    updateButtonCard(card,entity);
-    return card;
-  }
-
-  function updateButtonCard(card,entity){
-    const view=getButtonPresentation(entity);
-    card.querySelector(".actuator-name").textContent=view.name;
-    card.querySelector(".actuator-description").textContent=view.description;
-  }
-
-  return {getButtonPresentation,createButtonCard,updateButtonCard};
-});
 
 (function(root,factory){
   const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
@@ -851,57 +922,9 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
 });
 
-(function(root,factory){
-  const api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.ESPHomeRangeControl=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
-  "use strict";
-  function getRangeProgress(value,min,max){
-    const low=Number(min),high=Number(max),current=Number(value);
-    if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;
-    return Math.max(0,Math.min(100,(current-low)/(high-low)*100));
-  }
-  function paintRangeControl(input,output,{value=input.value,min=input.min,max=input.max,formatValue=v=>String(v)}={}){
-    const current=Number(value),progress=getRangeProgress(current,min,max);
-    input.style.setProperty("--range-progress",progress+"%");
-    if(output)output.textContent=formatValue(current);
-    return progress;
-  }
-  function setRangeControlValue(input,output,value,{preserveFocus=true,formatValue=v=>String(v)}={}){
-    if(!preserveFocus||typeof document==="undefined"||document.activeElement!==input)input.value=String(value);
-    paintRangeControl(input,output,{formatValue});
-    return input.value;
-  }
-  return {getRangeProgress,paintRangeControl,setRangeControlValue};
-});
 
-(function(root,factory){
-  const api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.ESPHomeOptionControl=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
-  "use strict";
-  function renderOptionChips(container,options,selected,{buttonClass="option-chip",decorate,onSelect}={}){
-    const values=Array.isArray(options)?options:[];
-    const signature=values.join("\u0000");
-    if(container.dataset.options!==signature){
-      container.replaceChildren();
-      container.dataset.options=signature;
-      for(const value of values){
-        const button=document.createElement("button");
-        button.type="button";
-        button.className=buttonClass;
-        button.dataset.value=value;
-        if(typeof decorate==="function")decorate(button,value);
-        button.addEventListener("click",()=>{if(typeof onSelect==="function")onSelect(value,button);});
-        container.append(button);
-      }
-    }
-    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
-  }
-  return {renderOptionChips};
-});
+
+
 
 (function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
 "use strict";
@@ -1254,7 +1277,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.17.1</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.18.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
