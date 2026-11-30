@@ -851,6 +851,58 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
 });
 
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeRangeControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  function getRangeProgress(value,min,max){
+    const low=Number(min),high=Number(max),current=Number(value);
+    if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;
+    return Math.max(0,Math.min(100,(current-low)/(high-low)*100));
+  }
+  function paintRangeControl(input,output,{value=input.value,min=input.min,max=input.max,formatValue=v=>String(v)}={}){
+    const current=Number(value),progress=getRangeProgress(current,min,max);
+    input.style.setProperty("--range-progress",progress+"%");
+    if(output)output.textContent=formatValue(current);
+    return progress;
+  }
+  function setRangeControlValue(input,output,value,{preserveFocus=true,formatValue=v=>String(v)}={}){
+    if(!preserveFocus||typeof document==="undefined"||document.activeElement!==input)input.value=String(value);
+    paintRangeControl(input,output,{formatValue});
+    return input.value;
+  }
+  return {getRangeProgress,paintRangeControl,setRangeControlValue};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeOptionControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  function renderOptionChips(container,options,selected,{buttonClass="option-chip",decorate,onSelect}={}){
+    const values=Array.isArray(options)?options:[];
+    const signature=values.join("\u0000");
+    if(container.dataset.options!==signature){
+      container.replaceChildren();
+      container.dataset.options=signature;
+      for(const value of values){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className=buttonClass;
+        button.dataset.value=value;
+        if(typeof decorate==="function")decorate(button,value);
+        button.addEventListener("click",()=>{if(typeof onSelect==="function")onSelect(value,button);});
+        container.append(button);
+      }
+    }
+    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+  }
+  return {renderOptionChips};
+});
+
 (function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
 "use strict";
 function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
