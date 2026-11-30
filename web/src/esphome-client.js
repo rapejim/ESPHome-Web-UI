@@ -52,11 +52,15 @@
       });
 
       this.events.addEventListener("state", (event) => {
+        let data;
         try {
-          this._emit("state", JSON.parse(event.data));
+          data = JSON.parse(event.data);
         } catch (error) {
           this._emit("protocolError", error);
+          return;
         }
+        // Keep consumer/rendering exceptions out of the protocol parse handler.
+        this._emit("state", data);
       });
 
       this.events.addEventListener("log", (event) => this._emit("log", event.data));

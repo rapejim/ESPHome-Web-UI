@@ -1,9 +1,10 @@
 (function(root,factory){
   const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
-  const api=factory(controls);
+  const presentation=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);
+  const api=factory(controls,presentation);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl,presentation){
   "use strict";
 
   function getButtonPresentation(entity){
@@ -22,8 +23,7 @@
 
   function updateButtonCard(card,entity){
     const view=getButtonPresentation(entity);
-    card.querySelector(".actuator-name").textContent=view.name;
-    card.querySelector(".actuator-description").textContent=view.description;
+    presentation.updateCardHeader(card,{title:view.name,subtitle:view.description,titleSelector:".actuator-name",subtitleSelector:".actuator-description"});
   }
 
   return {getButtonPresentation,createButtonCard,updateButtonCard};
