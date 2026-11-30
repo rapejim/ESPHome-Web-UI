@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
 "use strict";
 const num=v=>v!==undefined&&v!==null&&v!==""&&v!=="NA"&&Number.isFinite(Number(v))?Number(v):null;
 function getNumberPresentation(entity){
@@ -12,7 +12,7 @@ function createNumberCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card number-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
  const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input");
- const paint=()=>{const min=Number(slider.min),max=Number(slider.max),v=Number(slider.value);slider.style.setProperty("--range-progress",((v-min)/(max-min)*100)+"%");card.querySelector(".number-value").textContent=formatNumber(v,Number(slider.step))+(card._unit?" "+card._unit:"");};
+ const paint=()=>{range.paintRangeControl(slider,null);card.querySelector(".number-value").textContent=formatNumber(slider.value,Number(slider.step))+(card._unit?" "+card._unit:"");};
  const send=()=>{if(card._timer)clearTimeout(card._timer);const value=Number(card._hasRange?slider.value:input.value);const params=buildNumberCommandParams(value,card._hasRange?Number(slider.min):null,card._hasRange?Number(slider.max):null);if(params.has("value")){card._draft=value;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}};
  slider.addEventListener("input",()=>{paint();});slider.addEventListener("change",send);input.addEventListener("change",send);
  updateNumberCard(card,entity);return card;
@@ -24,7 +24,7 @@ function updateNumberCard(card,entity){
  if(v.hasRange){slider.min=String(v.min);slider.max=String(v.max);slider.step=String(v.step);input.min=String(v.min);input.max=String(v.max);input.step=String(v.step);}
  let value=v.value;if(card._draft!==null&&card._draft!==undefined){if(Math.abs((v.value??NaN)-card._draft)<1e-6){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}else if(Date.now()<card._draftUntil)value=card._draft;else card._draft=null;}
  if(value===null){card.querySelector(".number-value").textContent="—";return;}
- if(v.hasRange){if(document.activeElement!==slider||card._draft!==null)slider.value=String(clampNumber(value,v.min,v.max));const decimals=formatNumber(value,v.step);card.querySelector(".number-value").textContent=decimals+(v.unit?" "+v.unit:"");const pct=(Number(slider.value)-v.min)/(v.max-v.min)*100;slider.style.setProperty("--range-progress",pct+"%");}
+ if(v.hasRange){if(document.activeElement!==slider||card._draft!==null)slider.value=String(clampNumber(value,v.min,v.max));const decimals=formatNumber(value,v.step);card.querySelector(".number-value").textContent=decimals+(v.unit?" "+v.unit:"");range.paintRangeControl(slider,null);}
  else{input.value=String(value);card.querySelector(".number-value").textContent=String(value)+(v.unit?" "+v.unit:"");}
 }
 return{getNumberPresentation,clampNumber,buildNumberCommandParams,createNumberCard,updateNumberCard};
