@@ -62,3 +62,51 @@ test("climate reads the advertised temperature limits and step",()=>{
 });
 
 test("climate treats empty and whitespace numeric attributes as unavailable",()=>{ const view=getClimatePresentation({attributes:{current_temperature:"",target_temperature:"   ",target_temperature_low:"",target_temperature_high:"24"}}); assert.equal(view.currentTemperature,null); assert.equal(view.targetTemperature,null); assert.equal(view.twoPoint,false); assert.equal(view.targetLow,null); assert.equal(view.targetHigh,24); });
+
+test("climate injects the shared numeric control in browser and CommonJS runtimes",()=>{
+ const fs=require("node:fs");
+ const path=require("node:path");
+ const source=fs.readFileSync(path.join(__dirname,"../web/src/climate-component.js"),"utf8");
+ assert.match(source,/const numeric=root\?\.ESPHomeNumericControl\|\|\(typeof require==="function"\?require\("\.\/numeric-control\.js"\):null\);/);
+ assert.match(source,/factory\(range,options,numeric\)/);
+});
+
+test("climate creates a temperature slider with browser-injected shared numeric control",()=>{
+ const fs=require("node:fs");
+ const path=require("node:path");
+ const vm=require("node:vm");
+ class Element{
+  constructor(tag="div"){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attributes={};this.classList={toggle(){},remove(){},add(){}};this.style={};this.value="";this.hidden=false;this.parentElement=null;this.nodes=new Map();}
+  set innerHTML(value){this._html=value;}
+  get innerHTML(){return this._html||"";}
+  querySelector(selector){if(!this.nodes.has(selector)){const node=new Element("div");node.parentElement=this;this.nodes.set(selector,node);}return this.nodes.get(selector);}
+  querySelectorAll(selector){if(selector===".climate-option-field")return [];const all=[];const visit=node=>{for(const child of node.children){if(selector==="input"&&child.tagName==="INPUT")all.push(child);visit(child);}};visit(this);return all;}
+  append(...nodes){for(const node of nodes){node.parentElement=this;this.children.push(node);}}
+  prepend(node){node.parentElement=this;this.children.unshift(node);}
+  replaceChildren(...nodes){this.children=[];if(nodes.length)this.append(...nodes);}
+  setAttribute(key,value){this.attributes[key]=String(value);}
+  getAttribute(key){return this.attributes[key]??null;}
+  addEventListener(){}
+ }
+ let numericCalls=0;
+ const numeric={
+  createNumericInput(options){numericCalls++;const input=new Element("input");input.type=options.type;input.value=String(options.value);input.step=String(options.step);return input;},
+  setNumericInputValue(input,value,{output,formatValue}={}){if(value!==null&&value!==undefined)input.value=String(value);if(output)output.textContent=formatValue?formatValue(value):String(value??"—");return value;},
+  readNumericInputValue(input){return Number.isFinite(Number(input.value))?Number(input.value):null;}
+ };
+ const context={
+  document:{createElement:tag=>new Element(tag),createElementNS:()=>new Element("svg")},
+  ESPHomeNumericControl:numeric,
+  ESPHomeOptionControl:{renderOptionChips(){}},
+  URLSearchParams,
+  Date,Math,Number,String,Array,Object,Set,TypeError,
+  setTimeout:()=>1,clearTimeout(){}
+ };
+ context.globalThis=context;
+ const source=fs.readFileSync(path.join(__dirname,"../web/src/climate-component.js"),"utf8");
+ vm.runInNewContext(source,context);
+ const card=context.createClimateCard({id:"climate.test",name:"Climatización",attributes:{mode:"HEAT",target_temperature:21.5,step:0.5}},()=>{});
+ assert.ok(card);
+ assert.equal(numericCalls,1,"the climate card must create its temperature slider through ESPHomeNumericControl");
+ assert.equal(card.querySelector(".climate-target").querySelectorAll("input").length,1);
+});

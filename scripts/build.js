@@ -11,6 +11,7 @@ const sourceFiles = [
   "web/src/dashboard-editor.js",
   "web/src/button-control.js",
   "web/src/range-control.js",
+  "web/src/numeric-control.js",
   "web/src/option-control.js",
   "web/src/card-presentation.js",
   "web/src/sensor-component.js",
