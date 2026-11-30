@@ -9,11 +9,15 @@ class FakeButton{
   addEventListener(name,callback){this.listeners[name]=callback;}
   append(...items){this.children.push(...items);}
   click(){this.listeners.click?.();}
+  getAttribute(name){return this.attributes[name]??null;}
+  focus(){global.document.activeElement=this;}
 }
 class FakeContainer{
   constructor(){this.dataset={};this.children=[];}
   replaceChildren(){this.children=[];}
   append(button){this.children.push(button);}
+  setAttribute(name,value){this.attributes[name]=String(value);}
+  addEventListener(name,callback){this.listeners[name]=callback;}
 }
 test("option chips are created once and expose the selected value accessibly",()=>{
   const previous=global.document;
@@ -50,5 +54,30 @@ test("option chip listeners use the latest callback without recreating nodes",()
     const original=container.children[1];
     renderOptionChips(container,["A","B"],"A",{onSelect:value=>{chosen="new:"+value;}});
     container.children[1].click();assert.equal(container.children[1],original);assert.equal(chosen,"new:B");
+  }finally{global.document=previous;}
+});
+
+test("dropdown selector restores focus after selection and closes on Tab",()=>{
+  const previous=global.document;
+  global.document={activeElement:null,createElement:()=>new FakeButton()};
+  try{
+    const field={hidden:false,classList:{add(){},remove(){}},querySelector(){return null;}};
+    const toggle=new FakeButton();
+    const container=new FakeContainer();container.hidden=true;container.id="options";
+    const scope={querySelectorAll:()=>[]};
+    const selector=require("../web/src/option-control.js").createDropdownSelector({field,toggle,container,scope});
+    let selected=null;
+    selector.update(["one","two"],"one",{onSelect:value=>{selected=value;}});
+    selector.open({focusSelected:true});
+    assert.equal(global.document.activeElement,container.children[0]);
+    container.children[1].click();
+    assert.equal(selected,"two");
+    assert.equal(toggle.getAttribute("aria-expanded"),"false");
+    assert.equal(container.hidden,true);
+    assert.equal(global.document.activeElement,toggle);
+    selector.open();
+    container.listeners.keydown({key:"Tab",preventDefault(){}});
+    assert.equal(toggle.getAttribute("aria-expanded"),"false");
+    assert.equal(container.hidden,true);
   }finally{global.document=previous;}
 });
