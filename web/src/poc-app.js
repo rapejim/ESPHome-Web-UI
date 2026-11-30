@@ -62,8 +62,17 @@ class ESPHomeWebUI extends HTMLElement {
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
     this._registry = new ESPHomeEntityRegistry();
-    this._registry.subscribe(({ type, entity }) => {
-      if (type === "added" || type === "updated") { this._renderEntity(entity); if (type === "added") this._renderEditor(); }
+    this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
+      if (type === "added" || type === "updated") {
+        this._renderEntity(entity);
+        if (type === "added") this._renderEditor();
+      } else if (type === "removed") {
+        this._disposeEntityCard(entity.id);
+        this._renderEditor();
+      } else if (type === "cleared") {
+        this._disposeAllEntityCards();
+        this._renderEditor();
+      }
     });
     this._bindControls();
     this._connectClient();
@@ -184,38 +193,57 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._entityCards.get(entity.id);
+    let record = this._entityCards.get(entity.id);
     if (!presentation.visible) {
-      existing?.remove();
-      this._entityCards.delete(entity.id);
+      this._disposeEntityCard(entity.id);
       return;
     }
-    const displayEntity = {
-      ...entity,
-      name: presentation.label || entity.name,
-      description: presentation.description,
-    };
-    const group = this._getGroupContainer(presentation.group);
+    const displayEntity = { ...entity, name: presentation.label || entity.name, description: presentation.description };
     const component = this._componentRegistry.get(entity.domain) || this._componentRegistry.get("*");
     if (!component) return;
+    if (record && record.component !== component) {
+      this._disposeEntityCard(entity.id);
+      record = null;
+    }
+    const group = this._getGroupContainer(presentation.group);
     const context = {
       onCommand: (entityId, action, params) => this._sendEntity(entityId, action, params),
       createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
       updateFallbackCard: (card, fallbackEntity) => this._updateFallbackCard(card, fallbackEntity),
     };
-    let card = existing;
-    if (!card) {
+    let card;
+    const previousParent = record?.instance.parentElement || null;
+    if (!record) {
       card = component.create(displayEntity, context);
       if (!card) return;
-      this._entityCards.set(entity.id, card);
-      group.grid.append(card);
+      this._entityCards.set(entity.id, { instance: card, component, context });
     } else {
+      card = record.instance;
       component.update(card, displayEntity, context);
-      if (card.parentElement !== group.grid) group.grid.append(card);
     }
+    if (card.parentElement !== group.grid) group.grid.append(card);
     card.dataset.order = String(presentation.order);
     this._sortGroupCards(group.grid);
+    if (previousParent && previousParent !== group.grid) this._removeEmptyGroups();
     if (component.loadDetails) this._loadEntityDetails(entity, entity.domain);
+  }
+
+  _disposeEntityCard(entityId) {
+    const record = this._entityCards.get(entityId);
+    if (!record) return;
+    this._entityCards.delete(entityId);
+    this._detailRequests.delete(entityId);
+    try {
+      record.component.dispose(record.instance, record.context);
+    } finally {
+      record.instance.remove();
+    }
+    this._removeEmptyGroups();
+  }
+
+  _disposeAllEntityCards() {
+    for (const entityId of [...this._entityCards.keys()]) this._disposeEntityCard(entityId);
+    this._removeEmptyGroups();
   }
 
   _createFallbackCard(entity) {
@@ -259,10 +287,12 @@ class ESPHomeWebUI extends HTMLElement {
       const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
       if(!response.ok)throw new Error(`HTTP ${response.status}`);
       const detail=await response.json();
-      this._registry.update(detail);
+      // A late detail response must not resurrect an entity removed meanwhile.
+      if(this._registry.get(key))this._registry.update(detail);
     }catch(error){
+      if(this._registry.get(key))this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
+    }finally{
       this._detailRequests.delete(key);
-      this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
     }
   }
 

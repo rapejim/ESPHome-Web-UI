@@ -186,9 +186,18 @@
       for (const callback of this.listeners) callback(change);
     }
 
+    remove(id) {
+      const previous = this.entities.get(id);
+      if (!previous) return false;
+      this.entities.delete(id);
+      this._emit({ type: "removed", entity: previous, previous });
+      return true;
+    }
+
     clear() {
+      const entities = [...this.entities.values()];
       this.entities.clear();
-      this._emit({ type: "cleared", entity: null, previous: null });
+      this._emit({ type: "cleared", entity: null, previous: null, entities });
     }
   }
 
@@ -906,7 +915,24 @@ return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSel
   if (root) Object.assign(root, api);
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-
+  function clearTimerHandles(value) {
+    if (value === null || value === undefined) return;
+    if (typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+      for (const handle of Object.values(value)) clearTimerHandles(handle);
+      return;
+    }
+    clearTimeout(value);
+    clearInterval(value);
+  }
+  function disposeComponentCard(card) {
+    if (!card) return;
+    for (const key of Object.keys(card)) {
+      if (!/timer/i.test(key)) continue;
+      clearTimerHandles(card[key]);
+      card[key] = null;
+    }
+    if (typeof card.remove === "function") card.remove();
+  }
   class ESPHomeComponentRegistry {
     constructor(components = {}) {
       this.components = new Map();
@@ -914,50 +940,43 @@ return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSel
     }
     register(domain, component) {
       if (typeof domain !== "string" || !domain) throw new TypeError("El dominio debe ser una cadena no vacía.");
-      if (!component || typeof component.create !== "function" || typeof component.update !== "function") {
-        throw new TypeError(`El componente "${domain}" debe implementar create() y update().`);
+      if (!component || typeof component.create !== "function" || typeof component.update !== "function" || typeof component.dispose !== "function") {
+        throw new TypeError(`El componente "${domain}" debe implementar create(), update() y dispose().`);
       }
-      this.components.set(domain, {
-        create: component.create,
-        update: component.update,
-        loadDetails: component.loadDetails === true,
-      });
+      this.components.set(domain, { create: component.create, update: component.update, dispose: component.dispose, loadDetails: component.loadDetails === true });
       return this;
     }
     get(domain) { return this.components.get(domain) || null; }
     has(domain) { return this.components.has(domain); }
     getDomains() { return [...this.components.keys()].filter((domain) => domain !== "*"); }
   }
-
   function createDefaultESPHomeComponentRegistry() {
-    const simple = (create, update) => ({
-      create: (entity) => create(entity),
-      update: (card, entity) => update(card, entity),
-    });
-    const command = (create, update, loadDetails = false) => ({
-      create: (entity, context) => create(entity, context.onCommand),
-      update: (card, entity) => update(card, entity),
+    const adapt = (create, update, loadDetails = false) => ({
+      create: (entity, context) => create(entity, context?.onCommand),
+      update: (instance, entity, context) => update(instance, entity, context?.onCommand),
+      dispose: disposeComponentCard,
       loadDetails,
     });
     return new ESPHomeComponentRegistry({
-      sensor: simple(createSensorCard, updateSensorCard),
-      text_sensor: simple(createTextSensorCard, updateTextSensorCard),
-      binary_sensor: simple(createBinarySensorCard, updateBinarySensorCard),
-      switch: command(createSwitchCard, updateSwitchCard),
-      button: command(createButtonCard, updateButtonCard),
-      light: command(createLightCard, updateLightCard),
-      fan: command(createFanCard, updateFanCard),
-      climate: command(createClimateCard, updateClimateCard, true),
-      cover: command(createCoverCard, updateCoverCard, true),
-      number: command(createNumberCard, updateNumberCard, true),
-      select: command(createSelectCard, updateSelectCard, true),
+      sensor: adapt(createSensorCard, updateSensorCard),
+      text_sensor: adapt(createTextSensorCard, updateTextSensorCard),
+      binary_sensor: adapt(createBinarySensorCard, updateBinarySensorCard),
+      switch: adapt(createSwitchCard, updateSwitchCard),
+      button: adapt(createButtonCard, updateButtonCard),
+      light: adapt(createLightCard, updateLightCard),
+      fan: adapt(createFanCard, updateFanCard),
+      climate: adapt(createClimateCard, updateClimateCard, true),
+      cover: adapt(createCoverCard, updateCoverCard, true),
+      number: adapt(createNumberCard, updateNumberCard, true),
+      select: adapt(createSelectCard, updateSelectCard, true),
       "*": {
         create: (entity, context) => context.createFallbackCard(entity),
-        update: (card, entity, context) => context.updateFallbackCard(card, entity),
+        update: (instance, entity, context) => context.updateFallbackCard(instance, entity),
+        dispose: disposeComponentCard,
       },
     });
   }
-  return { ESPHomeComponentRegistry, createDefaultESPHomeComponentRegistry };
+  return { ESPHomeComponentRegistry, createDefaultESPHomeComponentRegistry, disposeComponentCard };
 });
 
 class ESPHomeWebUI extends HTMLElement {
@@ -1007,7 +1026,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.12.2</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.13.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -1024,8 +1043,17 @@ class ESPHomeWebUI extends HTMLElement {
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
     this._registry = new ESPHomeEntityRegistry();
-    this._registry.subscribe(({ type, entity }) => {
-      if (type === "added" || type === "updated") { this._renderEntity(entity); if (type === "added") this._renderEditor(); }
+    this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
+      if (type === "added" || type === "updated") {
+        this._renderEntity(entity);
+        if (type === "added") this._renderEditor();
+      } else if (type === "removed") {
+        this._disposeEntityCard(entity.id);
+        this._renderEditor();
+      } else if (type === "cleared") {
+        this._disposeAllEntityCards();
+        this._renderEditor();
+      }
     });
     this._bindControls();
     this._connectClient();
@@ -1146,38 +1174,57 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
-    const existing = this._entityCards.get(entity.id);
+    let record = this._entityCards.get(entity.id);
     if (!presentation.visible) {
-      existing?.remove();
-      this._entityCards.delete(entity.id);
+      this._disposeEntityCard(entity.id);
       return;
     }
-    const displayEntity = {
-      ...entity,
-      name: presentation.label || entity.name,
-      description: presentation.description,
-    };
-    const group = this._getGroupContainer(presentation.group);
+    const displayEntity = { ...entity, name: presentation.label || entity.name, description: presentation.description };
     const component = this._componentRegistry.get(entity.domain) || this._componentRegistry.get("*");
     if (!component) return;
+    if (record && record.component !== component) {
+      this._disposeEntityCard(entity.id);
+      record = null;
+    }
+    const group = this._getGroupContainer(presentation.group);
     const context = {
       onCommand: (entityId, action, params) => this._sendEntity(entityId, action, params),
       createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
       updateFallbackCard: (card, fallbackEntity) => this._updateFallbackCard(card, fallbackEntity),
     };
-    let card = existing;
-    if (!card) {
+    let card;
+    const previousParent = record?.instance.parentElement || null;
+    if (!record) {
       card = component.create(displayEntity, context);
       if (!card) return;
-      this._entityCards.set(entity.id, card);
-      group.grid.append(card);
+      this._entityCards.set(entity.id, { instance: card, component, context });
     } else {
+      card = record.instance;
       component.update(card, displayEntity, context);
-      if (card.parentElement !== group.grid) group.grid.append(card);
     }
+    if (card.parentElement !== group.grid) group.grid.append(card);
     card.dataset.order = String(presentation.order);
     this._sortGroupCards(group.grid);
+    if (previousParent && previousParent !== group.grid) this._removeEmptyGroups();
     if (component.loadDetails) this._loadEntityDetails(entity, entity.domain);
+  }
+
+  _disposeEntityCard(entityId) {
+    const record = this._entityCards.get(entityId);
+    if (!record) return;
+    this._entityCards.delete(entityId);
+    this._detailRequests.delete(entityId);
+    try {
+      record.component.dispose(record.instance, record.context);
+    } finally {
+      record.instance.remove();
+    }
+    this._removeEmptyGroups();
+  }
+
+  _disposeAllEntityCards() {
+    for (const entityId of [...this._entityCards.keys()]) this._disposeEntityCard(entityId);
+    this._removeEmptyGroups();
   }
 
   _createFallbackCard(entity) {
@@ -1221,10 +1268,12 @@ class ESPHomeWebUI extends HTMLElement {
       const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
       if(!response.ok)throw new Error(`HTTP ${response.status}`);
       const detail=await response.json();
-      this._registry.update(detail);
+      // A late detail response must not resurrect an entity removed meanwhile.
+      if(this._registry.get(key))this._registry.update(detail);
     }catch(error){
+      if(this._registry.get(key))this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
+    }finally{
       this._detailRequests.delete(key);
-      this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
     }
   }
 
