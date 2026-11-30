@@ -38,7 +38,7 @@ test("reads dashboard configuration and treats 404 as no saved configuration", a
 
 test("rejects malformed dashboard configuration responses", async () => {
   const { adapter } = makeAdapter(async () => response(200, []));
-  await assert.rejects(adapter.getDashboardConfig(), /JSON no válido/);
+  await assert.rejects(adapter.getDashboardConfig(), /JSON no válida/);
 });
 
 test("saves dashboard configuration and normalizes accepted statuses", async () => {
