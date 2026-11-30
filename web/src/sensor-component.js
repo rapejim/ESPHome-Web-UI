@@ -1,5 +1,5 @@
 (function(root,factory){const shared=root?.ESPHomeCardPresentation||(typeof require==="function"?require("./card-presentation.js"):null);const api=factory(shared);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(presentation){"use strict";
-function getSensorPresentation(entity){const a=entity.attributes||{};return{name:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
+function getSensorPresentation(entity){const a=entity.attributes||{};return{title:entity.name||entity.objectId||"Sensor",value:entity.state==null?"—":String(entity.state),unit:a.unit_of_measurement||"",description:entity.description||""};}
 function createSensorCard(entity){const card=document.createElement("article");card.className="card sensor-card";card.dataset.entityId=entity.id;const parts=presentation.createValuePresentation();card.append(parts.title,parts.value,parts.unit,parts.description);card._valuePresentation=parts;updateSensorCard(card,entity);return card;}
 function updateSensorCard(card,entity){presentation.updateValuePresentation(card._valuePresentation,getSensorPresentation(entity));}
 return{getSensorPresentation,createSensorCard,updateSensorCard};});
