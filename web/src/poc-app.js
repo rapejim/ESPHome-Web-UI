@@ -199,13 +199,13 @@ class ESPHomeWebUI extends HTMLElement {
       return;
     }
     const displayEntity = { ...entity, name: presentation.label || entity.name, description: presentation.description };
-    const group = this._getGroupContainer(presentation.group);
     const component = this._componentRegistry.get(entity.domain) || this._componentRegistry.get("*");
     if (!component) return;
     if (record && record.component !== component) {
       this._disposeEntityCard(entity.id);
       record = null;
     }
+    const group = this._getGroupContainer(presentation.group);
     const context = {
       onCommand: (entityId, action, params) => this._sendEntity(entityId, action, params),
       createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
