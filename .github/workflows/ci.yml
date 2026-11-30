@@ -125,15 +125,19 @@ jobs:
         shell: bash
         run: |
           echo "Exact cache hit: ${{ steps.esphome-cache.outputs.cache-hit }}"
-          for config in examples/*.yaml examples/*.yml; do
-            [[ -f "$config" ]] || continue
-            sidecar="examples/.esphome/storage/${config##*/}.validated.json"
+          while IFS= read -r -d '' config; do
+            data_dir="$(dirname "$config")/.esphome"
+            sidecar="$data_dir/storage/${config##*/}.validated.json"
             if [[ -r "$sidecar" ]]; then
               echo "Found readable build metadata: $sidecar"
             else
               echo "No reusable build metadata yet: $sidecar"
             fi
-          done
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
 
       - name: Prepare persistent build directories
         run: mkdir -p .esphome examples/.esphome/build
@@ -158,18 +162,24 @@ jobs:
       - name: Make ESPHome metadata readable for cache
         shell: bash
         run: |
-          storage_dir="examples/.esphome/storage"
-          if [[ -d "$storage_dir" ]]; then
-            # The ESPHome container runs as root and creates validated JSON
-            # sidecars that the non-root GitHub runner cannot read by default.
-            sudo chmod -R a+rX "$storage_dir"
-          fi
-
-          unreadable="$(find "$storage_dir" -type f ! -readable -print -quit)"
-          if [[ -n "$unreadable" ]]; then
-            echo "::error::ESPHome cache metadata is not readable: $unreadable"
+          mapfile -d '' -t storage_dirs < <(
+            find examples -type d -path '*/.esphome/storage' -print0
+          )
+          if (( ${#storage_dirs[@]} == 0 )); then
+            echo "::error::No ESPHome storage metadata directory found."
             exit 1
           fi
+
+          # The ESPHome container runs as root and creates validated JSON
+          # sidecars that the non-root GitHub runner cannot read by default.
+          for storage_dir in "${storage_dirs[@]}"; do
+            sudo chmod -R a+rX "$storage_dir"
+            unreadable="$(find "$storage_dir" -type f ! -readable -print -quit)"
+            if [[ -n "$unreadable" ]]; then
+              echo "::error::ESPHome cache metadata is not readable: $unreadable"
+              exit 1
+            fi
+          done
 
   frontend-syntax:
     name: Frontend JavaScript syntax
