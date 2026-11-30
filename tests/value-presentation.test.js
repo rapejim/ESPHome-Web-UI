@@ -20,4 +20,7 @@ test("numeric, text and binary sensor view models retain their domain semantics"
  assert.equal(getBinarySensorPresentation({state:"OFF",attributes:{device_class:"door"}}).value,"Inactivo");
  assert.equal(getBinarySensorPresentation({state:"unavailable"}).value,"Desconocido");
 });
-test("sensor cards pass their title and subtitle into the shared DOM presentation",()=>{\n const previous=global.document;global.document={createElement:tag=>new FakeNode(tag)};\n try{const parts=presentation.createValuePresentation();const view=getSensorPresentation({name:"Temperatura",description:"Sonda exterior",state:21.5,attributes:{unit_of_measurement:"°C"}});presentation.updateValuePresentation(parts,view);assert.equal(parts.title.textContent,"Temperatura");assert.equal(parts.value.textContent,"21.5");assert.equal(parts.unit.textContent,"°C");assert.equal(parts.description.textContent,"Sonda exterior");assert.equal(parts.description.hidden,false);}finally{global.document=previous;}\n});\n
+test("sensor cards pass their title and subtitle into the shared DOM presentation",()=>{
+ const previous=global.document;global.document={createElement:tag=>new FakeNode(tag)};
+ try{const parts=presentation.createValuePresentation();const view=getSensorPresentation({name:"Temperatura",description:"Sonda exterior",state:21.5,attributes:{unit_of_measurement:"°C"}});presentation.updateValuePresentation(parts,view);assert.equal(parts.title.textContent,"Temperatura");assert.equal(parts.value.textContent,"21.5");assert.equal(parts.unit.textContent,"°C");assert.equal(parts.description.textContent,"Sonda exterior");assert.equal(parts.description.hidden,false);}finally{global.document=previous;}
+});
