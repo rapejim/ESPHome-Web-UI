@@ -216,21 +216,24 @@ test("remove and clear dispose cards, release adapter entity state and remove em
 });
 
 test("loaded entity capabilities flow back through the registry and update the existing card", async () => {
+  let resolveDetails;
   const { app, loaded } = createAppHarness({
     adapter: {
       componentApi: Object.freeze({}),
       forgetEntity() {},
-      loadEntityCapabilities: async () => ({
-        name_id: "climate/room",
-        supported_modes: ["off", "heat", "cool"],
-        min_temp: 16,
-        max_temp: 30,
-      }),
+      loadEntityCapabilities: () => new Promise((resolve) => { resolveDetails = resolve; }),
     },
   });
   const entity = app._registry.update({ name_id: "climate/room", name: "Clima", state: "OFF" });
   const card = app._entityCards.get(entity.id).instance;
-  await Promise.resolve();
+  assert.equal(typeof resolveDetails, "function");
+  resolveDetails({
+    name_id: "climate/room",
+    supported_modes: ["off", "heat", "cool"],
+    min_temp: 16,
+    max_temp: 30,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(app._registry.get(entity.id).attributes.supported_modes.length, 3);
   assert.equal(app._registry.get(entity.id).attributes.min_temp, 16);
   assert.equal(app._entityCards.get(entity.id).instance, card);
