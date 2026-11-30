@@ -1,4 +1,4 @@
-(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
 "use strict";
 const finite=value=>value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value));
 const clamp=value=>Math.max(0,Math.min(1,Number(value)));
@@ -24,9 +24,9 @@ function createCoverCard(entity,onCommand,api){
  position.addEventListener("input",()=>paint(position,card.querySelector(".cover-position-value")));
  tilt.addEventListener("input",()=>paint(tilt,card.querySelector(".cover-tilt-value")));
  position.addEventListener("change",()=>sendSlider("position"));tilt.addEventListener("change",()=>sendSlider("tilt"));
- card.querySelector(".cover-open").addEventListener("click",()=>onCommand(entity.id,"open"));
- card.querySelector(".cover-close").addEventListener("click",()=>onCommand(entity.id,"close"));
- card.querySelector(".cover-stop").addEventListener("click",()=>onCommand(entity.id,"stop"));
+ buttonControl.configureButtonControl(card.querySelector(".cover-open"),{label:"Abrir",variant:"secondary",onClick:()=>onCommand(entity.id,"open")});
+ buttonControl.configureButtonControl(card.querySelector(".cover-close"),{label:"Cerrar",variant:"secondary",onClick:()=>onCommand(entity.id,"close")});
+ buttonControl.configureButtonControl(card.querySelector(".cover-stop"),{label:"Detener",variant:"primary",onClick:()=>onCommand(entity.id,"stop")});
  updateCoverCard(card,entity);return card;
 }
 function updateCoverCard(card,entity){
@@ -36,9 +36,9 @@ function updateCoverCard(card,entity){
  const positionControl=card.querySelector(".cover-position-control"),tiltControl=card.querySelector(".cover-tilt-control");
  positionControl.hidden=!view.supportsPosition;tiltControl.hidden=!view.supportsTilt;
  card.classList.toggle("has-extra-controls",view.supportsPosition||view.supportsTilt);
- card.querySelector(".cover-stop").hidden=!view.isMoving;
- card.querySelector(".cover-open").disabled=view.state==="OPEN"&&!view.isMoving;
- card.querySelector(".cover-close").disabled=view.state==="CLOSED"&&!view.isMoving;
+ buttonControl.configureButtonControl(card.querySelector(".cover-stop"),{hidden:!view.isMoving,variant:"primary"});
+ buttonControl.configureButtonControl(card.querySelector(".cover-open"),{disabled:view.state==="OPEN"&&!view.isMoving,variant:"secondary"});
+ buttonControl.configureButtonControl(card.querySelector(".cover-close"),{disabled:view.state==="CLOSED"&&!view.isMoving,variant:"secondary"});
  let draft=card._coverDraft;if(draft&&Date.now()>=draft.expiresAt){card._coverDraft=null;draft=null;}
  if(draft&&((draft.position===undefined||view.position===draft.position)&&(draft.tilt===undefined||view.tilt===draft.tilt))){card._coverDraft=null;if(card._coverDraftTimer)clearTimeout(card._coverDraftTimer);draft=null;}
  if(view.supportsPosition){const value=draft?.position??view.position??0;const input=card.querySelector(".cover-position");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-position-value"));}
