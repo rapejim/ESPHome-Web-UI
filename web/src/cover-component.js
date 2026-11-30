@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
 "use strict";
 const finite=value=>value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value));
 const clamp=value=>Math.max(0,Math.min(1,Number(value)));
@@ -20,7 +20,7 @@ function createCoverCard(entity,onCommand,api){
  card.innerHTML='<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button></div>';
  const position=card.querySelector(".cover-position"),tilt=card.querySelector(".cover-tilt");
  const sendSlider=(kind)=>{const input=kind==="position"?position:tilt;if(card._coverTimers?.[kind])clearTimeout(card._coverTimers[kind]);card._coverTimers=card._coverTimers||{};card._coverTimers[kind]=setTimeout(()=>{const value=Number(input.value)/100,params=buildCoverCommandParams(kind==="position"?{position:value}:{tilt:value});if(!params.toString())return;card._coverDraft={...(card._coverDraft||{}),[kind]:value,expiresAt:Date.now()+3000};if(card._coverDraftTimer)clearTimeout(card._coverDraftTimer);card._coverDraftTimer=setTimeout(()=>{card._coverDraft=null;if(card._lastEntity)updateCoverCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);},100);};
- const paint=(input,output)=>{const value=Number(input.value);output.textContent=Math.round(value)+" %";input.style.setProperty("--range-progress",value+"%");};
+ const paint=(input,output)=>range.paintRangeControl(input,output,{formatValue:value=>Math.round(value)+" %"});
  position.addEventListener("input",()=>paint(position,card.querySelector(".cover-position-value")));
  tilt.addEventListener("input",()=>paint(tilt,card.querySelector(".cover-tilt-value")));
  position.addEventListener("change",()=>sendSlider("position"));tilt.addEventListener("change",()=>sendSlider("tilt"));
@@ -44,6 +44,6 @@ function updateCoverCard(card,entity){
  if(view.supportsPosition){const value=draft?.position??view.position??0;const input=card.querySelector(".cover-position");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-position-value"));}
  if(view.supportsTilt){const value=draft?.tilt??view.tilt??0;const input=card.querySelector(".cover-tilt");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-tilt-value"));}
 }
-function paintRange(input,output){const value=Number(input.value);output.textContent=Math.round(value)+" %";input.style.setProperty("--range-progress",value+"%");}
+function paintRange(input,output){range.paintRangeControl(input,output,{formatValue:value=>Math.round(value)+" %"});}
 return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverCard};
 });
