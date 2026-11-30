@@ -110,7 +110,9 @@ jobs:
         shell: bash
         run: |
           input_hash="${{ hashFiles('examples/**', 'components/**', 'web/**') }}"
+          key_prefix="esphome-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.cache_id }}"
           echo "hash=${input_hash}" >> "$GITHUB_OUTPUT"
+          echo "key=${key_prefix}-${input_hash}" >> "$GITHUB_OUTPUT"
 
       - name: Restore ESPHome and PlatformIO build cache
         id: esphome-cache
@@ -119,7 +121,7 @@ jobs:
           path: |
             .esphome
             examples/.esphome
-          key: esphome-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.cache_id }}-${{ steps.cache-inputs.outputs.hash }}
+          key: ${{ steps.cache-inputs.outputs.key }}
           restore-keys: |
             esphome-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.cache_id }}-
 
