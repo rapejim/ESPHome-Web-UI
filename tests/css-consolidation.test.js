@@ -35,6 +35,13 @@ test("select options keep one shared visibility and layout definition", () => {
   assert.match(css, /\.select-options\s*\{[^}]*max-height:\s*240px/s);
 });
 
+test("domain-specific labels and spacing retain their effective presentation", () => {
+  assert.match(css, /\.fan-settings\s*\{[^}]*margin-bottom:\s*14px/s);
+  assert.match(css, /\.fan-speed-control\s*\{[^}]*color:\s*#aab6c7;[^}]*font-size:\s*\.8rem/s);
+  assert.match(css, /\.climate-current\s*\{[^}]*white-space:\s*nowrap/s);
+  assert.match(css, /\.select-current-value\s*\{[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap/s);
+});
+
 test("responsive and reduced-motion safeguards remain present", () => {
   assert.match(css, /@media \(max-width: 799px\)/);
   assert.match(css, /@media \(max-width: 520px\)/);

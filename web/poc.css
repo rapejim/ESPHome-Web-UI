@@ -531,7 +531,7 @@ footer {
 /* Climate card, selectors and options share the same visual primitives. */
 .climate-card { grid-column: 1 / -1; padding: 18px 20px; }
 .climate-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.climate-current { color: #dce6f5; font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.climate-current { color: #dce6f5; font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .climate-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
 .climate-option-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; padding: 9px; border: 1px solid #344258; border-radius: 13px; background: rgba(17,26,39,.48); }
 .climate-option-field[hidden] { display: none !important; }
@@ -607,7 +607,7 @@ footer {
 .select-field.is-open { grid-column: 1 / -1; }
 .select-toggle { max-width: none; min-height: 36px; }
 .select-toggle.climate-selector-toggle { border-radius: 0; }
-.select-current-value { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+.select-current-value { min-width: 0; overflow: hidden; overflow-wrap: anywhere; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
 .select-current-icon { color: #8bb8f4; }
 .select-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; max-height: 240px; overflow-y: auto; padding-top: 8px; border-top: 1px solid #344258; }
 .select-options[hidden] { display: none !important; }
@@ -689,6 +689,7 @@ footer {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px 18px;
+  margin-bottom: 14px;
 }
 
 .fan-speed-control {
@@ -698,6 +699,8 @@ footer {
   min-width: 0;
   align-items: center;
   gap: 10px;
+  color: #aab6c7;
+  font-size: .8rem;
 }
 
 .fan-speed-control .fan-speed {
