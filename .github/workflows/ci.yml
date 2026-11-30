@@ -135,7 +135,8 @@ jobs:
 
             validated_cache="$data_dir/storage/${config##*/}.validated.json"
             if [[ -e "$validated_cache" ]]; then
-              echo "::warning::A private validated-config cache was restored: $validated_cache"
+              echo "::error::Refusing to restore a private validated-config cache: $validated_cache"
+              exit 1
             fi
           done < <(
             find examples \
