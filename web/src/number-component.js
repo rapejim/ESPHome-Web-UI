@@ -8,7 +8,7 @@ function getNumberPresentation(entity){
 function clampNumber(value,min,max){const n=num(value);if(n===null)return null;return Math.min(max,Math.max(min,n));}
 function buildNumberCommandParams(value,min,max){const raw=num(value),n=raw===null?null:(Number.isFinite(min)&&Number.isFinite(max)?clampNumber(raw,min,max):raw),p=new URLSearchParams();if(n!==null)p.set("value",String(n));return p;}
 function formatNumber(value,step){const decimals=Math.max(0,Math.min(6,(String(step).split(".")[1]||"").length));return Number(value).toFixed(decimals);}
-function createNumberCard(entity,onCommand){
+function createNumberCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card number-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
  const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input");
