@@ -910,10 +910,6 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
 });
 
-
-
-
-
 (function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
 "use strict";
 function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
