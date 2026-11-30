@@ -54,11 +54,15 @@
       });
 
       this.events.addEventListener("state", (event) => {
+        let data;
         try {
-          this._emit("state", JSON.parse(event.data));
+          data = JSON.parse(event.data);
         } catch (error) {
           this._emit("protocolError", error);
+          return;
         }
+        // Keep consumer/rendering exceptions out of the protocol parse handler.
+        this._emit("state", data);
       });
 
       this.events.addEventListener("log", (event) => this._emit("log", event.data));
@@ -636,7 +640,7 @@
   return {renderOptionChips};
 });
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root){root.ESPHomeCardPresentation=api;Object.assign(root,api);}})(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 function createCardHeader({title="",className="card-header",titleClass="card-header-title",icon=null,iconClass="card-header-icon"}={}){
  const header=document.createElement("header");header.className=className;
@@ -1261,7 +1265,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.18.2</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.18.3</span> · Sin servicios externos</footer>
       </main>
     `;
 

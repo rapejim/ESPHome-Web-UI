@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root){root.ESPHomeCardPresentation=api;Object.assign(root,api);}})(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 function createCardHeader({title="",className="card-header",titleClass="card-header-title",icon=null,iconClass="card-header-icon"}={}){
  const header=document.createElement("header");header.className=className;
