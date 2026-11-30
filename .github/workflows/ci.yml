@@ -114,9 +114,10 @@ jobs:
         with:
           path: |
             .esphome
-            examples/.esphome/build
-          key: esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ steps.cache-inputs.outputs.hash }}
+            examples/.esphome
+          key: esphome-v2-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ steps.cache-inputs.outputs.hash }}
           restore-keys: |
+            esphome-v2-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
             esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
 
       - name: Prepare persistent build directories
