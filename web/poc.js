@@ -217,6 +217,7 @@
     }
 
     async loadEntityCapabilities(entityId) {
+      if (this.capabilities.has(entityId)) return this.capabilities.get(entityId);
       if (this.capabilityRequests.has(entityId)) return this.capabilityRequests.get(entityId);
       const generation = this.entityGenerations.get(entityId) || 0;
       const request = this._request(`/${entityPath(entityId)}?detail=all`, { method: "GET", cache: "no-store" })
