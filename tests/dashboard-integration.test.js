@@ -75,6 +75,8 @@ function loadApplication({ AdapterClass = class {} } = {}) {
     mergeDashboardConfig,
     ESPHomeEntityRegistry,
     ESPHomeAdapter: AdapterClass,
+    clearTimeout,
+    clearInterval,
   };
   for (const [domain, suffix] of Object.entries(componentNames)) {
     componentCalls.set(domain, { creates: 0, updates: 0, disposals: 0 });
