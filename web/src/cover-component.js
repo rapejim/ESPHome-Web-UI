@@ -15,7 +15,7 @@ function buildCoverCommandParams({position,tilt}={}){
  if(finite(tilt))params.set("tilt",String(clamp(tilt)));
  return params;
 }
-function createCoverCard(entity,onCommand){
+function createCoverCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card actuator-card cover-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button></div>';
  const position=card.querySelector(".cover-position"),tilt=card.querySelector(".cover-tilt");

@@ -9,7 +9,7 @@
     return {name:entity.name||entity.objectId||"Botón",description:entity.attributes?.device_class||"Acción"};
   }
 
-  function createButtonCard(entity,onPress){
+  function createButtonCard(entity,onPress,api){
     const card=document.createElement("article");
     card.className="card control-card actuator-card";
     card.dataset.entityId=entity.id;

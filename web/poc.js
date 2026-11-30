@@ -81,17 +81,9 @@
       });
     }
 
-    async command(entityId, action, params = new URLSearchParams()) {
+    async request(path, options = {}) {
       if (!this.fetchImpl) throw new Error("Fetch API no disponible");
-      const path = entityId
-        .split("/")
-        .map((segment) => encodeURIComponent(segment))
-        .join("/");
-      const query = params.toString();
-      const url = `/${path}/${action}${query ? `?${query}` : ""}`;
-      const response = await this.fetchImpl(url, { method: "POST" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response;
+      return this.fetchImpl(path, options);
     }
 
     close() {
@@ -117,6 +109,145 @@
   }
 
   return { ESPHomeClient };
+});
+
+(function (root, factory) {
+  const clientApi = typeof module === "object" && module.exports
+    ? require("./esphome-client.js")
+    : root;
+  const api = factory(clientApi?.ESPHomeClient);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) Object.assign(root, api);
+})(typeof globalThis !== "undefined" ? globalThis : this, function (ESPHomeClient) {
+  "use strict";
+
+  class ESPHomeRequestError extends Error {
+    constructor(operation, status) {
+      super(`${operation}: HTTP ${status}`);
+      this.name = "ESPHomeRequestError";
+      this.operation = operation;
+      this.status = status;
+    }
+  }
+
+  function entityPath(entityId) {
+    if (typeof entityId !== "string" || !entityId.includes("/") || entityId.split("/").some((part) => !part)) {
+      throw new TypeError("El identificador de entidad no es válido.");
+    }
+    return entityId.split("/").map((part) => encodeURIComponent(part)).join("/");
+  }
+
+  class ESPHomeAdapter {
+    constructor(options = {}) {
+      this.client = options.client || new ESPHomeClient(options.clientOptions);
+      this.capabilities = new Map();
+      this.capabilityRequests = new Map();
+      this.entityGenerations = new Map();
+      this.controllers = new Set();
+      this.closed = false;
+      this.componentApi = Object.freeze({
+        executeCommand: (id, action, params) => this.executeEntityCommand(id, action, params),
+        getCapabilities: (id) => this.getCapabilities(id),
+        loadCapabilities: (id) => this.loadEntityCapabilities(id),
+      });
+    }
+
+    on(type, callback) { return this.client.on(type, callback); }
+    connect() { this.closed = false; this.client.connect(); }
+
+    close() {
+      if (this.closed) return;
+      this.closed = true;
+      for (const controller of this.controllers) controller.abort();
+      this.controllers.clear();
+      this.capabilities.clear();
+      this.capabilityRequests.clear();
+      this.entityGenerations.clear();
+      this.client.close();
+    }
+
+    forgetEntity(id) {
+      this.capabilities.delete(id);
+      this.entityGenerations.set(id, (this.entityGenerations.get(id) || 0) + 1);
+      this.capabilityRequests.delete(id);
+    }
+
+    getCapabilities(id) { return this.capabilities.get(id) || null; }
+
+    async _request(path, options = {}) {
+      if (this.closed) throw new Error("El adaptador ESPHome está desconectado.");
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      if (controller) this.controllers.add(controller);
+      try {
+        return await this.client.request(path, { ...options, ...(controller ? { signal: controller.signal } : {}) });
+      } finally {
+        if (controller) this.controllers.delete(controller);
+      }
+    }
+
+    async _readJson(response, operation) {
+      if (!response.ok) throw new ESPHomeRequestError(operation, response.status);
+      try {
+        const value = await response.json();
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("JSON no válido");
+        return value;
+      } catch (error) {
+        const wrapped = new Error(`${operation}: respuesta JSON no válida.`);
+        wrapped.cause = error;
+        throw wrapped;
+      }
+    }
+
+    async getDashboardConfig() {
+      const response = await this._request("/dashboard-config", { method: "GET", cache: "no-store" });
+      if (response.status === 404) return null;
+      return this._readJson(response, "Leer configuración del dashboard");
+    }
+
+    async saveDashboardConfig(config) {
+      const response = await this._request("/dashboard-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config),
+      });
+      if (response.status !== 202 && response.status !== 204) {
+        throw new ESPHomeRequestError("Guardar configuración del dashboard", response.status);
+      }
+      return { status: response.status, changed: response.status === 202 };
+    }
+
+    async loadEntityCapabilities(entityId) {
+      if (this.capabilities.has(entityId)) return this.capabilities.get(entityId);
+      if (this.capabilityRequests.has(entityId)) return this.capabilityRequests.get(entityId);
+      const generation = this.entityGenerations.get(entityId) || 0;
+      const request = this._request(`/${entityPath(entityId)}?detail=all`, { method: "GET", cache: "no-store" })
+        .then((response) => this._readJson(response, "Leer capacidades de entidad"))
+        .then((detail) => {
+          if (!this.closed && (this.entityGenerations.get(entityId) || 0) === generation) {
+            this.capabilities.set(entityId, detail);
+          }
+          return detail;
+        })
+        .finally(() => {
+          if (this.capabilityRequests.get(entityId) === request) this.capabilityRequests.delete(entityId);
+        });
+      this.capabilityRequests.set(entityId, request);
+      return request;
+    }
+
+    async executeEntityCommand(entityId, action, params = new URLSearchParams()) {
+      if (typeof action !== "string" || !action || action.includes("/")) {
+        throw new TypeError("La acción de la entidad no es válida.");
+      }
+      const query = params instanceof URLSearchParams ? params.toString() : new URLSearchParams(params || {}).toString();
+      const path = `/${entityPath(entityId)}/${encodeURIComponent(action)}${query ? `?${query}` : ""}`;
+      const response = await this._request(path, { method: "POST" });
+      if (!response.ok) throw new ESPHomeRequestError("Enviar orden a entidad", response.status);
+      return { status: response.status, accepted: true };
+    }
+  }
+
+  return { ESPHomeAdapter, ESPHomeRequestError };
 });
 
 (function (root, factory) {
@@ -463,7 +594,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     };
   }
 
-  function createSwitchCard(entity,onCommand){
+  function createSwitchCard(entity,onCommand,api){
     const card=document.createElement("article");
     card.className="card control-card actuator-card";
     card.dataset.entityId=entity.id;
@@ -501,7 +632,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     return {name:entity.name||entity.objectId||"Botón",description:entity.attributes?.device_class||"Acción"};
   }
 
-  function createButtonCard(entity,onPress){
+  function createButtonCard(entity,onPress,api){
     const card=document.createElement("article");
     card.className="card control-card actuator-card";
     card.dataset.entityId=entity.id;
@@ -563,7 +694,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     return params;
   }
 
-  function createLightCard(entity,onCommand){
+  function createLightCard(entity,onCommand,api){
     const card=document.createElement("article");
     card.className="card light-card actuator-card";
     card.dataset.entityId=entity.id;
@@ -683,7 +814,7 @@ function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
 function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
 function getFanSpeedProgress(value,min=1,max=1){const low=Number(min),high=Number(max),current=Number(value);if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;return Math.max(0,Math.min(100,(current-low)/(high-low)*100));}
 function buildFanCommandParams(o){const p=new URLSearchParams();if(o.supportsSpeed){const max=Math.max(1,Math.floor(Number(o.speedCount)||1)),n=Math.floor(Number(o.speedLevel));if(Number.isFinite(n))p.set("speed_level",String(Math.max(1,Math.min(max,n))));}if(o.supportsOscillation)p.set("oscillation",o.oscillation?"ON":"OFF");return p;}
-function createFanCard(e,send){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
+function createFanCard(e,send,api){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
 const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");
 const updateSpeedPresentation=()=>{c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");};
 const sendSettings=async()=>{if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=null;if(!c._fanDirty)return;c._fanDirty=false;const params=buildFanCommandParams({speedLevel:speed.value,speedCount:Number(speed.max),oscillation:osc.checked,supportsSpeed:!c.querySelector(".fan-speed-control").hidden,supportsOscillation:!c.querySelector(".fan-oscillation-control").hidden});if(params.toString()){c._fanDraft={speedLevel:Number(speed.value),oscillation:osc.checked,expiresAt:Date.now()+3000};if(c._fanDraftTimer)clearTimeout(c._fanDraftTimer);c._fanDraftTimer=setTimeout(()=>{c._fanDraft=null;if(c._lastEntity)updateFanCard(c,c._lastEntity);},3100);await send(e.id,"turn_on",params);}};
@@ -714,7 +845,7 @@ function buildCoverCommandParams({position,tilt}={}){
  if(finite(tilt))params.set("tilt",String(clamp(tilt)));
  return params;
 }
-function createCoverCard(entity,onCommand){
+function createCoverCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card actuator-card cover-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button></div>';
  const position=card.querySelector(".cover-position"),tilt=card.querySelector(".cover-tilt");
@@ -813,7 +944,7 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
     if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
     for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
   }
-  function createClimateCard(entity,onCommand){
+  function createClimateCard(entity,onCommand,api){
     const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
     card.innerHTML='<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><div class="climate-target"></div><section class="climate-option-field climate-mode-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Modo</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-modes" hidden></div></section><section class="climate-option-field climate-fan-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Ventilador</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-fan" hidden></div></section><section class="climate-option-field climate-swing-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Oscilación</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-swing" hidden></div></section><section class="climate-option-field climate-preset-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Programa</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-preset" hidden></div></section></div>';
     const send=values=>{const targetKeys=Object.keys(values).filter(k=>k.startsWith("target_temperature"));if(targetKeys.length){card._climateDraft=card._climateDraft||{};Object.assign(card._climateDraft,values);if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);card._climateDraftTimer=setTimeout(()=>{card._climateDraft=null;if(card._lastEntity)updateClimateCard(card,card._lastEntity);},5000);}onCommand(entity.id,"set",buildClimateCommandParams(values));};
@@ -863,7 +994,7 @@ function getNumberPresentation(entity){
 function clampNumber(value,min,max){const n=num(value);if(n===null)return null;return Math.min(max,Math.max(min,n));}
 function buildNumberCommandParams(value,min,max){const raw=num(value),n=raw===null?null:(Number.isFinite(min)&&Number.isFinite(max)?clampNumber(raw,min,max):raw),p=new URLSearchParams();if(n!==null)p.set("value",String(n));return p;}
 function formatNumber(value,step){const decimals=Math.max(0,Math.min(6,(String(step).split(".")[1]||"").length));return Number(value).toFixed(decimals);}
-function createNumberCard(entity,onCommand){
+function createNumberCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card number-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
  const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input");
@@ -889,7 +1020,7 @@ return{getNumberPresentation,clampNumber,buildNumberCommandParams,createNumberCa
 "use strict";
 function getSelectPresentation(entity){const a=entity.attributes||{},options=Array.isArray(a.option)?[...new Set(a.option.filter(x=>typeof x==="string"))]:[];return{name:entity.name||entity.objectId||"Selector",value:typeof a.value==="string"?a.value:(typeof entity.state==="string"?entity.state:""),options};}
 function buildSelectCommandParams(option,options){const p=new URLSearchParams();if(typeof option==="string"&&options.includes(option))p.set("option",option);return p;}
-function createSelectCard(entity,onCommand){
+function createSelectCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card select-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3></div><section class="climate-option-field select-field"><button class="climate-selector-toggle select-toggle" type="button" aria-expanded="false"><span class="climate-field-title">Opción</span><span class="climate-selector-current"><span class="climate-selector-current-icon select-current-icon" aria-hidden="true">☷</span><span class="climate-selector-current-label select-current-value">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips select-options" hidden></div></section>';
  const field=card.querySelector(".select-field"),toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
@@ -952,8 +1083,8 @@ return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSel
   }
   function createDefaultESPHomeComponentRegistry() {
     const adapt = (create, update, loadDetails = false) => ({
-      create: (entity, context) => create(entity, context?.onCommand),
-      update: (instance, entity, context) => update(instance, entity, context?.onCommand),
+      create: (entity, context) => create(entity, context.command, context.api),
+      update: (instance, entity, context) => update(instance, entity, context.command, context.api),
       dispose: disposeComponentCard,
       loadDetails,
     });
@@ -990,7 +1121,10 @@ class ESPHomeWebUI extends HTMLElement {
     }
     viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
 
-    if (this.dataset.initialized === "true") return;
+    if (this.dataset.initialized === "true") {
+      if (!this._adapter) this._connectClient();
+      return;
+    }
     this.dataset.initialized = "true";
 
     this.innerHTML = `
@@ -1026,7 +1160,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.13.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.14.1</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -1038,7 +1172,6 @@ class ESPHomeWebUI extends HTMLElement {
     this._logStatus = this.querySelector("#log-status");
     this._entityCards = new Map();
     this._componentRegistry = createDefaultESPHomeComponentRegistry();
-    this._detailRequests = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
@@ -1059,6 +1192,10 @@ class ESPHomeWebUI extends HTMLElement {
     this._connectClient();
   }
 
+  disconnectedCallback() {
+    this._disconnectClient();
+  }
+
   _bindControls() {
     this.querySelector("#logs-show-timestamps").addEventListener("change", (event) => {
       this._logs.classList.toggle("timestamps-hidden", !event.currentTarget.checked);
@@ -1071,32 +1208,45 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   _connectClient() {
-    this._client = new ESPHomeClient();
-    this._client.on("connection", ({ connected, label }) => this._setConnection(connected, label));
-    this._client.on("state", (data) => this._registry.update(data));
-    this._client.on("deviceConfig", (config) => {
-      // ESPHome may emit partial ping payloads. Keep the last non-empty
-      // metadata value instead of replacing it with a missing/empty field.
-      if (typeof config?.title === "string" && config.title.trim()) {
-        this._deviceInfo.title = config.title.trim();
-      }
-      if (typeof config?.comment === "string" && config.comment.trim()) {
-        this._deviceInfo.comment = config.comment.trim();
-      }
-      this._renderDeviceHeader();
-    });
-    this._client.on("log", (message) => this._appendLog(message));
-    this._client.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización."));
+    if (this._adapter) return;
+    this._adapter = new ESPHomeAdapter();
+    this._adapterUnsubscribers = [
+      this._adapter.on("connection", ({ connected, label }) => this._setConnection(connected, label)),
+      this._adapter.on("state", (data) => this._registry.update(data)),
+      this._adapter.on("deviceConfig", (config) => {
+        // ESPHome may emit partial ping payloads. Keep the last non-empty
+        // metadata value instead of replacing it with a missing/empty field.
+        if (typeof config?.title === "string" && config.title.trim()) {
+          this._deviceInfo.title = config.title.trim();
+        }
+        if (typeof config?.comment === "string" && config.comment.trim()) {
+          this._deviceInfo.comment = config.comment.trim();
+        }
+        this._renderDeviceHeader();
+      }),
+      this._adapter.on("log", (message) => this._appendLog(message)),
+      this._adapter.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización.")),
+    ];
+    // Recreate existing cards with the new adapter API after a DOM reconnect.
+    for (const entity of this._registry.getAll()) this._renderEntity(entity);
     this._loadDashboardConfig();
-    this._client.connect();
+    this._adapter.connect();
+  }
+
+  _disconnectClient() {
+    if (!this._adapter) return;
+    this._disposeAllEntityCards();
+    for (const unsubscribe of this._adapterUnsubscribers || []) unsubscribe();
+    this._adapterUnsubscribers = [];
+    this._adapter.close();
+    this._adapter = null;
+    this._setConnection(false, "Desconectado");
   }
 
   async _loadDashboardConfig() {
     try {
-      const response = await this._client.fetchImpl("/dashboard-config", {method:"GET",cache:"no-store"});
-      if (response.status === 404) return;
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const saved = await response.json();
+      const saved = await this._adapter.getDashboardConfig();
+      if (saved === null) return;
       if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
       this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
       this._renderDeviceHeader();
@@ -1122,16 +1272,13 @@ class ESPHomeWebUI extends HTMLElement {
     const body = JSON.stringify(config);
     const bytes = new TextEncoder().encode(body).length;
     if (bytes > 768) throw new Error("La configuración supera el límite de 768 bytes.");
-    const response = await this._client.fetchImpl("/dashboard-config", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body
-    });
-    if (response.status !== 202 && response.status !== 204) throw new Error("Error HTTP " + response.status);
+    const result = await this._adapter.saveDashboardConfig(config);
     this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
     this._renderDeviceHeader();
     for (const entity of this._registry.getAll()) this._renderEntity(entity);
     this._removeEmptyGroups();
     this._renderEditor();
-    this._showFeedback(response.status === 202 ? "Configuración guardada." : "La configuración ya estaba guardada.");
+    this._showFeedback(result.changed ? "Configuración guardada." : "La configuración ya estaba guardada.");
   }
 
   _renderDeviceHeader() {
@@ -1188,7 +1335,8 @@ class ESPHomeWebUI extends HTMLElement {
     }
     const group = this._getGroupContainer(presentation.group);
     const context = {
-      onCommand: (entityId, action, params) => this._sendEntity(entityId, action, params),
+      api: this._adapter.componentApi,
+      command: (entityId, action, params) => this._sendEntity(entityId, action, params),
       createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
       updateFallbackCard: (card, fallbackEntity) => this._updateFallbackCard(card, fallbackEntity),
     };
@@ -1206,14 +1354,16 @@ class ESPHomeWebUI extends HTMLElement {
     card.dataset.order = String(presentation.order);
     this._sortGroupCards(group.grid);
     if (previousParent && previousParent !== group.grid) this._removeEmptyGroups();
-    if (component.loadDetails) this._loadEntityDetails(entity, entity.domain);
+    // Capabilities are loaded once when the card is created. Registry updates
+    // (including the detail response itself) must not trigger another load.
+    if (!record && component.loadDetails) this._loadEntityDetails(entity, entity.domain);
   }
 
   _disposeEntityCard(entityId) {
     const record = this._entityCards.get(entityId);
     if (!record) return;
     this._entityCards.delete(entityId);
-    this._detailRequests.delete(entityId);
+    this._adapter?.forgetEntity(entityId);
     try {
       record.component.dispose(record.instance, record.context);
     } finally {
@@ -1259,21 +1409,15 @@ class ESPHomeWebUI extends HTMLElement {
     parts.description.hidden = !entity.description;
   }
 
-  async _loadEntityDetails(entity,domain) {
-    const key=entity.id;
-    if(this._detailRequests.has(key))return;
-    this._detailRequests.add(key);
-    const path=entity.id.split("/").map(segment=>encodeURIComponent(segment)).join("/");
-    try{
-      const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
-      if(!response.ok)throw new Error(`HTTP ${response.status}`);
-      const detail=await response.json();
+  async _loadEntityDetails(entity) {
+    try {
+      const detail = await this._adapter.loadEntityCapabilities(entity.id);
       // A late detail response must not resurrect an entity removed meanwhile.
-      if(this._registry.get(key))this._registry.update(detail);
-    }catch(error){
-      if(this._registry.get(key))this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
-    }finally{
-      this._detailRequests.delete(key);
+      if (this._registry.get(entity.id)) this._registry.update(detail);
+    } catch (error) {
+      if (this._registry.get(entity.id) && error.name !== "AbortError") {
+        this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
+      }
     }
   }
 
@@ -1329,8 +1473,12 @@ class ESPHomeWebUI extends HTMLElement {
 
   async _sendEntity(entityId,action,params=new URLSearchParams()) {
     this._showFeedback("Enviando orden…");
-    try{await this._client.command(entityId,action,params);this._showFeedback("Orden enviada correctamente.");}
-    catch(error){this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);}
+    try {
+      await this._adapter.executeEntityCommand(entityId, action, params);
+      this._showFeedback("Orden enviada correctamente.");
+    } catch (error) {
+      this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);
+    }
   }
 
   _setConnection(connected,label) {

@@ -97,7 +97,7 @@ test("uses native EventSource error/reconnection status", () => {
   assert.deepEqual(status, { connected: false, label: "Reconectando…" });
 });
 
-test("sends REST commands with encoded entity path and query parameters", async () => {
+test("provides a transport-level request without ESPHome REST route knowledge", async () => {
   let request;
   const { client } = makeClient({
     fetchImpl: async (url, options) => {
@@ -105,18 +105,12 @@ test("sends REST commands with encoded entity path and query parameters", async 
       return { ok: true, status: 200 };
     },
   });
-  await client.command("light/Luz RGB demo", "turn_on", new URLSearchParams({ r: "255" }));
+  const response = await client.request("/example-resource", { method: "GET", cache: "no-store" });
+  assert.equal(response.status, 200);
   assert.deepEqual(request, {
-    url: "/light/Luz%20RGB%20demo/turn_on?r=255",
-    options: { method: "POST" },
+    url: "/example-resource",
+    options: { method: "GET", cache: "no-store" },
   });
-});
-
-test("throws when ESPHome rejects a REST command", async () => {
-  const { client } = makeClient({
-    fetchImpl: async () => ({ ok: false, status: 500 }),
-  });
-  await assert.rejects(client.command("switch/demo", "turn_on"), /HTTP 500/);
 });
 
 test("close releases the event stream and heartbeat timer", () => {
@@ -157,7 +151,7 @@ test("binds native browser APIs to globalThis", async () => {
     const client = new ESPHomeClient({ EventSourceClass: FakeEventSource });
     client.connect();
     assert.equal(intervalCreated, true);
-    await client.command("switch/demo", "turn_on");
+    await client.request("/test", { method: "POST" });
     client.close();
     assert.equal(intervalCleared, true);
   } finally {

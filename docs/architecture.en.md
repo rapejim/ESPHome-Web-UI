@@ -20,17 +20,28 @@ Describe the architecture already implemented by the PoC and the constraints tha
 
 ### 1. ESPHome transport
 
-The only layer responsible for device communication:
+The only layer responsible for maintaining the event stream and exposing generic HTTP requests:
 
 - Subscribe to `/events` through `EventSource`.
 - Parse `state`, `log` and `ping` events.
 - Manage reconnection and heartbeat.
-- Send REST commands using `fetch`.
-- Expose callbacks/events independent from the UI.
+- Expose events and a generic HTTP request operation, without knowing application REST resources.
 
-It must not know about cards, controls, text or styling.
+It must not know about cards, controls, text, styling or dashboard-specific routes.
 
-### 2. Entity registry and model
+### 2. ESPHome adapter
+
+This layer translates ESPHome's native HTTP/REST API into stable operations for the application:
+
+- Read and save `/dashboard-config`, including `404`, `202` and `204` handling.
+- Retrieve entity capabilities through `detail=all`, deduplicate concurrent requests and cache them per entity.
+- Build command routes and safely encode entity identifiers and parameters.
+- Normalize HTTP results and errors so the application does not handle raw `fetch` responses.
+- Abort pending requests and clear capabilities when the connection closes or an entity is removed.
+
+`web/src/esphome-adapter.js` implements `ESPHomeAdapter`. Its `componentApi` exposes `executeCommand`, `getCapabilities` and `loadCapabilities`. Digest authentication remains delegated to ESPHome's web server; no credentials are stored and no server or runtime dependency is added.
+
+### 3. Entity registry and model
 
 Keep the latest known entity state and normalize ESPHome identifiers.
 
@@ -38,15 +49,15 @@ Each entity should be identified by domain and ESPHome identifier, retaining its
 
 The registry is implemented in `web/src/entity-registry.js`; it normalizes `name_id` with an `id` fallback, retains state and attributes, and notifies subscribers about additions and updates.
 
-### 3. Visual components
+### 4. Visual components
 
 Independent components per entity type, sharing an update and lifecycle contract.
 
 Domains with dedicated presentation: `sensor`, `text_sensor` and `binary_sensor` (read-only); `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` and `cover` (controls). Domains not yet supported use a fallback card with basic state and attributes.
 
-Components must not open SSE connections or build HTTP requests directly; they use the client and registry.
+Components must not open SSE connections or construct HTTP routes. They receive a shared context with `command` and `api`; the latter exposes `executeCommand`, `getCapabilities` and `loadCapabilities`. The adapter resolves REST operations and retains the retrieved capabilities.
 
-### 4. Application and presentation
+### 5. Application and presentation
 
 The application composes the header, connection status, entity groups, feedback and log viewer. Theme and responsive design remain in CSS and visual tokens, separate from transport logic.
 

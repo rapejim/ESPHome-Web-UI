@@ -20,17 +20,28 @@ Describir la arquitectura que ya está implementada en la PoC y las restriccione
 
 ### 1. Transporte ESPHome
 
-Responsabilidad única de comunicarse con el dispositivo:
+Responsabilidad única de mantener el canal de eventos y ofrecer peticiones HTTP genéricas:
 
 - Suscribirse a `/events` mediante `EventSource`.
 - Interpretar eventos `state`, `log` y `ping`.
 - Gestionar reconexión y heartbeat.
-- Enviar órdenes REST con `fetch`.
-- Exponer callbacks/eventos independientes de la interfaz.
+- Exponer eventos y una operación HTTP genérica, sin conocer los recursos REST de la aplicación.
 
-No debe conocer tarjetas, controles, textos ni estilos.
+No debe conocer tarjetas, controles, textos, estilos ni rutas específicas del dashboard.
 
-### 2. Registro y modelo de entidades
+### 2. Adaptador ESPHome
+
+Capa que traduce la API HTTP/REST nativa de ESPHome a operaciones estables para la aplicación:
+
+- Leer y guardar `/dashboard-config`, incluyendo el tratamiento de `404`, `202` y `204`.
+- Consultar capacidades de entidades mediante `detail=all`, deduplicar solicitudes concurrentes y mantener una caché por entidad.
+- Construir rutas de órdenes y codificar de forma segura los identificadores y parámetros.
+- Normalizar resultados y errores HTTP para que la aplicación no gestione respuestas `fetch`.
+- Cancelar peticiones pendientes y limpiar capacidades al cerrar la conexión o retirar entidades.
+
+`web/src/esphome-adapter.js` implementa `ESPHomeAdapter`. Su `componentApi` proporciona `executeCommand`, `getCapabilities` y `loadCapabilities`. La autenticación Digest sigue delegada en el servidor web de ESPHome; no se almacenan credenciales ni se añade un servidor o dependencia runtime.
+
+### 3. Registro y modelo de entidades
 
 Mantener el último estado conocido de las entidades y normalizar sus identificadores.
 
@@ -38,15 +49,15 @@ Cada entidad debe poder identificarse por dominio e identificador ESPHome, conse
 
 El registro está implementado en `web/src/entity-registry.js`; normaliza `name_id` con fallback a `id`, mantiene estado y atributos y notifica altas y actualizaciones.
 
-### 3. Componentes visuales
+### 4. Componentes visuales
 
 Componentes independientes por tipo de entidad, con una interfaz común de actualización y ciclo de vida.
 
 Dominios con presentación específica: `sensor`, `text_sensor` y `binary_sensor` (solo lectura); `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` (controles). Los dominios todavía no soportados utilizan una tarjeta fallback con estado y atributos básicos.
 
-Los componentes no deben abrir conexiones SSE ni construir peticiones HTTP directamente; utilizarán el cliente y el registro.
+Los componentes no deben abrir conexiones SSE ni construir rutas HTTP. Reciben un contexto común con `command` y `api`; este último expone `executeCommand`, `getCapabilities` y `loadCapabilities`. El adaptador resuelve las operaciones REST y mantiene las capacidades consultadas.
 
-### 4. Aplicación y presentación
+### 5. Aplicación y presentación
 
 La aplicación compone la cabecera, estado de conexión, grupos de entidades, feedback y visor de logs. El tema y el diseño responsive se mantienen en CSS y tokens visuales, separados de la lógica de transporte.
 

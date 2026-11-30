@@ -79,17 +79,9 @@
       });
     }
 
-    async command(entityId, action, params = new URLSearchParams()) {
+    async request(path, options = {}) {
       if (!this.fetchImpl) throw new Error("Fetch API no disponible");
-      const path = entityId
-        .split("/")
-        .map((segment) => encodeURIComponent(segment))
-        .join("/");
-      const query = params.toString();
-      const url = `/${path}/${action}${query ? `?${query}` : ""}`;
-      const response = await this.fetchImpl(url, { method: "POST" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response;
+      return this.fetchImpl(path, options);
     }
 
     close() {

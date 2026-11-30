@@ -41,8 +41,8 @@
   }
   function createDefaultESPHomeComponentRegistry() {
     const adapt = (create, update, loadDetails = false) => ({
-      create: (entity, context) => create(entity, context?.onCommand),
-      update: (instance, entity, context) => update(instance, entity, context?.onCommand),
+      create: (entity, context) => create(entity, context.command, context.api),
+      update: (instance, entity, context) => update(instance, entity, context.command, context.api),
       dispose: disposeComponentCard,
       loadDetails,
     });
