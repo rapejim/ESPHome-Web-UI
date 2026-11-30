@@ -102,7 +102,7 @@ jobs:
           path: |
             .esphome/build
             .platformio
-          key: esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ hashFiles('examples/**/*.yaml', 'examples/**/*.yml', 'components/**') }}
+          key: esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ hashFiles('examples/**', 'components/**') }}
           restore-keys: |
             esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
 
