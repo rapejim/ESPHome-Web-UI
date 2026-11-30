@@ -13,7 +13,7 @@ class FakeButton{
   focus(){global.document.activeElement=this;}
 }
 class FakeContainer{
-  constructor(){this.dataset={};this.children=[];}
+  constructor(){this.dataset={};this.children=[];this.attributes={};this.listeners={};}
   replaceChildren(){this.children=[];}
   append(button){this.children.push(button);}
   setAttribute(name,value){this.attributes[name]=String(value);}
