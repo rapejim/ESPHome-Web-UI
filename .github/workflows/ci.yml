@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -52,7 +55,12 @@ jobs:
         id: examples
         shell: bash
         run: |
-          if find examples -type f -print0 2>/dev/null | grep -zEq '\.ya?ml$'; then
+          mapfile -d '' -t configs < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
+          if (( ${#configs[@]} > 0 )); then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -72,7 +80,11 @@ jobs:
             echo "::group::Validating ${config}"
             docker run --rm -v "${GITHUB_WORKSPACE}:/config" -w /config "$image" config "${config}"
             echo "::endgroup::"
-          done < <(find examples -type f -print0 | grep -zE '\.ya?ml$' | sort -z)
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
 
   esphome-compilation:
     name: ESPHome firmware compilation
@@ -86,15 +98,118 @@ jobs:
       - name: Pull ESPHome image
         run: docker pull ghcr.io/esphome/esphome:stable
 
+      - name: Identify ESPHome image
+        id: image
+        shell: bash
+        run: |
+          image_id="$(docker image inspect ghcr.io/esphome/esphome:stable --format='{{.Id}}')"
+          echo "cache_id=${image_id#sha256:}" >> "$GITHUB_OUTPUT"
+
+      - name: Calculate cache input hash
+        id: cache-inputs
+        shell: bash
+        run: |
+          input_hash="${{ hashFiles('examples/**', 'components/**', 'web/**') }}"
+          key_prefix="esphome-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.cache_id }}"
+          echo "hash=${input_hash}" >> "$GITHUB_OUTPUT"
+          echo "key=${key_prefix}-${input_hash}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore ESPHome and PlatformIO build cache
+        id: esphome-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .esphome
+            examples/.esphome
+          key: ${{ steps.cache-inputs.outputs.key }}
+          restore-keys: |
+            esphome-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.cache_id }}-
+
+      - name: Report restored ESPHome cache
+        shell: bash
+        run: |
+          echo "Exact cache hit: ${{ steps.esphome-cache.outputs.cache-hit }}"
+          while IFS= read -r -d '' config; do
+            data_dir="$(dirname "$config")/.esphome"
+            sidecar="$data_dir/storage/${config##*/}.json"
+            if [[ -r "$sidecar" ]]; then
+              echo "Found readable ESPHome build metadata: $sidecar"
+            else
+              echo "No reusable ESPHome build metadata yet: $sidecar"
+            fi
+
+            validated_cache="$data_dir/storage/${config##*/}.validated.json"
+            if [[ -e "$validated_cache" ]]; then
+              echo "::error::Refusing to restore a private validated-config cache: $validated_cache"
+              exit 1
+            fi
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
+
+      - name: Prepare persistent build directories
+        run: mkdir -p .esphome examples/.esphome/build
+
       - name: Compile ESPHome examples
         shell: bash
         run: |
           image=ghcr.io/esphome/esphome:stable
           while IFS= read -r -d '' config; do
             echo "::group::Compiling ${config}"
-            docker run --rm -v "${GITHUB_WORKSPACE}:/config" -w /config "$image" compile "${config}"
+            docker run --rm \
+              -v "${GITHUB_WORKSPACE}:/config" \
+              -v "${GITHUB_WORKSPACE}/.esphome:/config/.esphome" \
+              -w /config "$image" compile "${config}"
             echo "::endgroup::"
-          done < <(find examples -type f -print0 | grep -zE '\.ya?ml$' | sort -z)
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
+
+      - name: Exclude private validated-config caches
+        shell: bash
+        run: |
+          mapfile -d '' -t esphome_dirs < <(
+            find examples -type d -name .esphome -prune -print0
+          )
+          storage_count=0
+
+          # ESPHome writes *.validated.json with mode 0600 because these
+          # files can contain resolved !secret values. They are only an
+          # upload/logs fast-path cache, not required for incremental builds.
+          # Keep the separate <config>.yaml.json StorageJSON sidecars.
+          for esphome_dir in "${esphome_dirs[@]}"; do
+            storage_dir="$esphome_dir/storage"
+            [[ -d "$storage_dir" ]] || continue
+            storage_count=$((storage_count + 1))
+            sudo find "$storage_dir" -type f -name '*.validated.json' -delete
+            remaining="$(find "$storage_dir" -type f -name '*.validated.json' -print -quit)"
+            if [[ -n "$remaining" ]]; then
+              echo "::error::Private validated-config cache remains: $remaining"
+              exit 1
+            fi
+          done
+
+          if (( storage_count == 0 )); then
+            echo "::error::No ESPHome storage metadata directory found."
+            exit 1
+          fi
+
+          while IFS= read -r -d '' config; do
+            data_dir="$(dirname "$config")/.esphome"
+            sidecar="$data_dir/storage/${config##*/}.json"
+            if [[ ! -r "$sidecar" ]]; then
+              echo "::error::Missing or unreadable ESPHome StorageJSON sidecar: $sidecar"
+              exit 1
+            fi
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
 
   frontend-syntax:
     name: Frontend JavaScript syntax
