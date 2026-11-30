@@ -102,8 +102,7 @@ function loadApplication({ AdapterClass = class {} } = {}) {
 }
 
 function createAppHarness({ adapter = null } = {}) {
-  const AdapterClass = class extends FakeAdapter { constructor() { super(); adapters.push(this); } };
-  const loaded = loadApplication({ AdapterClass });
+  const loaded = loadApplication();
   const app = Object.create(loaded.App.prototype);
   const dashboardSections = new FakeElement("div");
   app.querySelector = (selector) => selector === "#dashboard-sections" ? dashboardSections : null;
@@ -234,7 +233,8 @@ class FakeAdapter {
 
 test("application disconnect disposes cards and unsubscribes adapter listeners; reconnect restores existing entities", async () => {
   const adapters = [];
-  const loaded = loadApplication();
+  const AdapterClass = class extends FakeAdapter { constructor() { super(); adapters.push(this); } };
+  const loaded = loadApplication({ AdapterClass });
   const app = Object.create(loaded.App.prototype);
   const dashboardSections = new FakeElement("div");
   app.querySelector = (selector) => selector === "#dashboard-sections" ? dashboardSections : null;
