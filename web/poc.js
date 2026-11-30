@@ -1226,6 +1226,8 @@ class ESPHomeWebUI extends HTMLElement {
       this._adapter.on("log", (message) => this._appendLog(message)),
       this._adapter.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización.")),
     ];
+    // Recreate existing cards with the new adapter API after a DOM reconnect.
+    for (const entity of this._registry.getAll()) this._renderEntity(entity);
     this._loadDashboardConfig();
     this._adapter.connect();
   }
