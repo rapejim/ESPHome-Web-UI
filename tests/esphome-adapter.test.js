@@ -57,6 +57,8 @@ test("loads and caches entity capabilities through the adapter", async () => {
   const { adapter, requests } = makeAdapter(async () => response(200, detail));
   assert.deepEqual(await adapter.loadEntityCapabilities("climate/Sala"), detail);
   assert.deepEqual(adapter.getCapabilities("climate/Sala"), detail);
+  assert.deepEqual(await adapter.loadEntityCapabilities("climate/Sala"), detail);
+  assert.equal(requests.length, 1, "cached capabilities should avoid another REST request");
   assert.equal(requests[0].url, "/climate/Sala?detail=all");
   assert.equal(requests[0].options.method, "GET");
   assert.equal(requests[0].options.cache, "no-store");
