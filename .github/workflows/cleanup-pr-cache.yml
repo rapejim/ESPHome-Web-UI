@@ -19,9 +19,36 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
-          # Pull-request workflow runs use the refs/pull/<number>/merge cache scope.
-          gh api --method DELETE \
-            "repos/${GITHUB_REPOSITORY}/actions/caches?ref=refs%2Fpull%2F${PR_NUMBER}%2Fmerge"
+          set -euo pipefail
+
+          delete_caches_for_ref() {
+            local ref="$1"
+            local encoded_ref
+            local cache_ids
+            local deleted=0
+
+            encoded_ref="$(jq -rn --arg ref "$ref" '$ref | @uri')"
+            cache_ids="$(gh api --paginate \
+              "repos/${GITHUB_REPOSITORY}/actions/caches?ref=${encoded_ref}&per_page=100" \
+              --jq '.actions_caches[].id')"
+
+            if [[ -z "$cache_ids" ]]; then
+              echo "No caches found for ${ref}."
+              return 0
+            fi
+
+            while IFS= read -r cache_id; do
+              [[ -n "$cache_id" ]] || continue
+              gh api --method DELETE \
+                "repos/${GITHUB_REPOSITORY}/actions/caches/${cache_id}"
+              deleted=$((deleted + 1))
+            done <<< "$cache_ids"
+
+            echo "Deleted ${deleted} cache entr(y/ies) for ${ref}."
+          }
+
+          # Pull-request workflow runs use refs/pull/<number>/merge.
+          delete_caches_for_ref "refs/pull/${PR_NUMBER}/merge"
 
       - name: Delete same-repository head branch cache
         if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
@@ -30,6 +57,24 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         shell: bash
         run: |
+          set -euo pipefail
+
           encoded_ref="$(jq -rn --arg ref "refs/heads/${HEAD_REF}" '$ref | @uri')"
-          gh api --method DELETE \
-            "repos/${GITHUB_REPOSITORY}/actions/caches?ref=${encoded_ref}"
+          cache_ids="$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/caches?ref=${encoded_ref}&per_page=100" \
+            --jq '.actions_caches[].id')"
+
+          if [[ -z "$cache_ids" ]]; then
+            echo "No caches found for refs/heads/${HEAD_REF}."
+            exit 0
+          fi
+
+          deleted=0
+          while IFS= read -r cache_id; do
+            [[ -n "$cache_id" ]] || continue
+            gh api --method DELETE \
+              "repos/${GITHUB_REPOSITORY}/actions/caches/${cache_id}"
+            deleted=$((deleted + 1))
+          done <<< "$cache_ids"
+
+          echo "Deleted ${deleted} cache entr(y/ies) for refs/heads/${HEAD_REF}."
