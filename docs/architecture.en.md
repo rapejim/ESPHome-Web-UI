@@ -57,6 +57,8 @@ Domains with dedicated presentation: `sensor`, `text_sensor` and `binary_sensor`
 
 Components must not open SSE connections or construct HTTP routes. They receive a shared context with `command` and `api`; the latter exposes `executeCommand`, `getCapabilities` and `loadCapabilities`. The adapter resolves REST operations and retains the retrieved capabilities.
 
+Shared visual controls live in modules independent from entity domains. `web/src/range-control.js` centralizes progress calculation, value presentation and slider visual synchronization; `fan`, `cover`, `climate` and `number` reuse it without sharing capability or command logic. `web/src/option-control.js` renders options as accessible buttons with `aria-pressed` state; `climate` and `select` share it while retaining their own icons, labels and actions. Domain components retain their specific markup and styling, as well as their draft, debounce and update rules.
+
 ### 5. Application and presentation
 
 The application composes the header, connection status, entity groups, feedback and log viewer. Theme and responsive design remain in CSS and visual tokens, separate from transport logic.

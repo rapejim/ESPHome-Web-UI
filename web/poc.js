@@ -808,15 +808,67 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
 });
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeRangeControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  function getRangeProgress(value,min,max){
+    const low=Number(min),high=Number(max),current=Number(value);
+    if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;
+    return Math.max(0,Math.min(100,(current-low)/(high-low)*100));
+  }
+  function paintRangeControl(input,output,{value=input.value,min=input.min,max=input.max,formatValue=v=>String(v)}={}){
+    const current=Number(value),progress=getRangeProgress(current,min,max);
+    input.style.setProperty("--range-progress",progress+"%");
+    if(output)output.textContent=formatValue(current);
+    return progress;
+  }
+  function setRangeControlValue(input,output,value,{preserveFocus=true,formatValue=v=>String(v)}={}){
+    if(!preserveFocus||typeof document==="undefined"||document.activeElement!==input)input.value=String(value);
+    paintRangeControl(input,output,{formatValue});
+    return input.value;
+  }
+  return {getRangeProgress,paintRangeControl,setRangeControlValue};
+});
+
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)root.ESPHomeOptionControl=api;
+})(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+  function renderOptionChips(container,options,selected,{buttonClass="option-chip",decorate,onSelect}={}){
+    const values=Array.isArray(options)?options:[];
+    const signature=values.join("\u0000");
+    if(container.dataset.options!==signature){
+      container.replaceChildren();
+      container.dataset.options=signature;
+      for(const value of values){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className=buttonClass;
+        button.dataset.value=value;
+        if(typeof decorate==="function")decorate(button,value);
+        button.addEventListener("click",()=>{if(typeof onSelect==="function")onSelect(value,button);});
+        container.append(button);
+      }
+    }
+    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+  }
+  return {renderOptionChips};
+});
+
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
 "use strict";
 function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
 function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
-function getFanSpeedProgress(value,min=1,max=1){const low=Number(min),high=Number(max),current=Number(value);if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;return Math.max(0,Math.min(100,(current-low)/(high-low)*100));}
+function getFanSpeedProgress(value,min=1,max=1){return range.getRangeProgress(value,min,max);}
 function buildFanCommandParams(o){const p=new URLSearchParams();if(o.supportsSpeed){const max=Math.max(1,Math.floor(Number(o.speedCount)||1)),n=Math.floor(Number(o.speedLevel));if(Number.isFinite(n))p.set("speed_level",String(Math.max(1,Math.min(max,n))));}if(o.supportsOscillation)p.set("oscillation",o.oscillation?"ON":"OFF");return p;}
 function createFanCard(e,send,api){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
 const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");
-const updateSpeedPresentation=()=>{c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");};
+const updateSpeedPresentation=()=>range.paintRangeControl(speed,c.querySelector(".fan-speed-value"));
 const sendSettings=async()=>{if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=null;if(!c._fanDirty)return;c._fanDirty=false;const params=buildFanCommandParams({speedLevel:speed.value,speedCount:Number(speed.max),oscillation:osc.checked,supportsSpeed:!c.querySelector(".fan-speed-control").hidden,supportsOscillation:!c.querySelector(".fan-oscillation-control").hidden});if(params.toString()){c._fanDraft={speedLevel:Number(speed.value),oscillation:osc.checked,expiresAt:Date.now()+3000};if(c._fanDraftTimer)clearTimeout(c._fanDraftTimer);c._fanDraftTimer=setTimeout(()=>{c._fanDraft=null;if(c._lastEntity)updateFanCard(c,c._lastEntity);},3100);await send(e.id,"turn_on",params);}};
 const schedule=()=>{c._fanDirty=true;if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=setTimeout(sendSettings,100);};
 speed.addEventListener("input",updateSpeedPresentation);
@@ -825,10 +877,10 @@ osc.addEventListener("change",schedule);
 c.querySelector(".fan-on").addEventListener("click",()=>send(e.id,"turn_on"));
 c.querySelector(".fan-off").addEventListener("click",()=>send(e.id,"turn_off"));
 updateFanCard(c,e);return c;}
-function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;c.querySelector(".fan-on").disabled=v.isOn;c.querySelector(".fan-off").disabled=!v.isOn;c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}c.querySelector(".fan-speed-value").textContent=speed.value;speed.style.setProperty("--range-progress",getFanSpeedProgress(speed.value,speed.min,speed.max)+"%");}
+function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;c.querySelector(".fan-on").disabled=v.isOn;c.querySelector(".fan-off").disabled=!v.isOn;c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}range.paintRangeControl(speed,c.querySelector(".fan-speed-value"));}
 return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,createFanCard,updateFanCard};});
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
 "use strict";
 const finite=value=>value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value));
 const clamp=value=>Math.max(0,Math.min(1,Number(value)));
@@ -850,7 +902,7 @@ function createCoverCard(entity,onCommand,api){
  card.innerHTML='<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button></div>';
  const position=card.querySelector(".cover-position"),tilt=card.querySelector(".cover-tilt");
  const sendSlider=(kind)=>{const input=kind==="position"?position:tilt;if(card._coverTimers?.[kind])clearTimeout(card._coverTimers[kind]);card._coverTimers=card._coverTimers||{};card._coverTimers[kind]=setTimeout(()=>{const value=Number(input.value)/100,params=buildCoverCommandParams(kind==="position"?{position:value}:{tilt:value});if(!params.toString())return;card._coverDraft={...(card._coverDraft||{}),[kind]:value,expiresAt:Date.now()+3000};if(card._coverDraftTimer)clearTimeout(card._coverDraftTimer);card._coverDraftTimer=setTimeout(()=>{card._coverDraft=null;if(card._lastEntity)updateCoverCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);},100);};
- const paint=(input,output)=>{const value=Number(input.value);output.textContent=Math.round(value)+" %";input.style.setProperty("--range-progress",value+"%");};
+ const paint=(input,output)=>range.paintRangeControl(input,output,{formatValue:value=>Math.round(value)+" %"});
  position.addEventListener("input",()=>paint(position,card.querySelector(".cover-position-value")));
  tilt.addEventListener("input",()=>paint(tilt,card.querySelector(".cover-tilt-value")));
  position.addEventListener("change",()=>sendSlider("position"));tilt.addEventListener("change",()=>sendSlider("tilt"));
@@ -874,15 +926,17 @@ function updateCoverCard(card,entity){
  if(view.supportsPosition){const value=draft?.position??view.position??0;const input=card.querySelector(".cover-position");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-position-value"));}
  if(view.supportsTilt){const value=draft?.tilt??view.tilt??0;const input=card.querySelector(".cover-tilt");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-tilt-value"));}
 }
-function paintRange(input,output){const value=Number(input.value);output.textContent=Math.round(value)+" %";input.style.setProperty("--range-progress",value+"%");}
+function paintRange(input,output){range.paintRangeControl(input,output,{formatValue:value=>Math.round(value)+" %"});}
 return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverCard};
 });
 
 (function(root,factory){
-  const api=factory();
+  const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);
+  const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);
+  const api=factory(range,options);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(range,options){
   "use strict";
   const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
   const number=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
@@ -908,41 +962,35 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
     }
     element.textContent=ICONS[value]||"•";
   }
-  function makeChips(field,options,selected,key,send){
+  function makeChips(field,optionValues,selected,key,send){
     const container=field.querySelector(".climate-chips");
     const toggle=field.querySelector(".climate-selector-toggle");
     const current=field.querySelector(".climate-selector-current");
-    // Keep the selector resilient if markup is older or partially customized.
     let currentIcon=current.querySelector(".climate-selector-current-icon");
     let currentLabel=current.querySelector(".climate-selector-current-label");
     if(!currentIcon){currentIcon=document.createElement("span");currentIcon.className="climate-selector-current-icon";currentIcon.setAttribute("aria-hidden","true");current.prepend(currentIcon);}
     if(!currentLabel){currentLabel=document.createElement("span");currentLabel.className="climate-selector-current-label";currentLabel.textContent=current.textContent||"Seleccionar";current.append(currentLabel);}
     const setCurrent=value=>{setClimateIcon(currentIcon,value);currentLabel.textContent=label(value);};
-    field.hidden=options.length===0;
-    const signature=options.join("\\u0000");
-    if(container.dataset.options!==signature){
-      container.replaceChildren();container.dataset.options=signature;
-      for(const value of options){
-        const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;
+    field.hidden=optionValues.length===0;
+    if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
+    options.renderOptionChips(container,optionValues,selected,{
+      buttonClass:"climate-chip",
+      decorate(button,value){
         const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");setClimateIcon(icon,value);
         const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);
-        button.addEventListener("click",()=>{
-          setCurrent(value);
-          for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
-            const siblingToggle=sibling.querySelector(".climate-selector-toggle");
-            const siblingChips=sibling.querySelector(".climate-chips");
-            if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
-            if(siblingChips)siblingChips.hidden=true;
-          }
-          toggle.setAttribute("aria-expanded","false");field.classList.remove("is-open");container.hidden=true;
-          for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));
-          send({[key]:value});
-        });
-        container.append(button);
+      },
+      onSelect(value){
+        setCurrent(value);
+        for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
+          const siblingToggle=sibling.querySelector(".climate-selector-toggle");
+          const siblingChips=sibling.querySelector(".climate-chips");
+          if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
+          if(siblingChips)siblingChips.hidden=true;
+        }
+        toggle.setAttribute("aria-expanded","false");field.classList.remove("is-open");container.hidden=true;
+        send({[key]:value});
       }
-    }
-    if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
-    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+    });
   }
   function createClimateCard(entity,onCommand,api){
     const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
@@ -965,7 +1013,7 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
   function addTemperatureSlider(card,target,labelText,key,value,view){
     const wrapper=document.createElement("label");wrapper.className="climate-temperature-control";const head=document.createElement("span");head.className="climate-temperature-heading";const title=document.createElement("span");title.textContent=labelText;const output=document.createElement("output");output.className="climate-temperature-value";head.append(title,output);
     const input=document.createElement("input");input.type="range";input.className="range-slider climate-temperature";input.dataset.key=key;input.step=String(view.step);const min=view.minTemperature??Math.max(0,value-10),max=view.maxTemperature??value+10;input.min=String(min);input.max=String(max);input.value=String(Math.min(max,Math.max(min,value)));output.textContent=Number(input.value).toFixed(1)+" "+view.unit;
-    const paint=()=>{const pct=(Number(input.value)-min)/(max-min)*100;input.style.setProperty("--range-progress",pct+"%");output.textContent=Number(input.value).toFixed(1)+" "+view.unit;};input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
+    const paint=()=>range.paintRangeControl(input,output,{min,max,formatValue:value=>value.toFixed(1)+" "+view.unit});input.addEventListener("input",()=>{paint();card._climateDraft=card._climateDraft||{};card._climateDraft[key]=Number(input.value);});
     input.addEventListener("change",()=>{const v=Number(input.value);card._sendClimate({[key]:v});});wrapper.append(head,input);target.append(wrapper);paint();
   }
   function updateClimateCard(card,entity){
@@ -984,7 +1032,7 @@ card.classList.toggle("climate-active",v.mode!=="OFF");card.classList.toggle("en
   return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
 });
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
 "use strict";
 const num=v=>v!==undefined&&v!==null&&v!==""&&v!=="NA"&&Number.isFinite(Number(v))?Number(v):null;
 function getNumberPresentation(entity){
@@ -998,7 +1046,7 @@ function createNumberCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card number-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
  const slider=card.querySelector(".number-slider"),input=card.querySelector(".number-input");
- const paint=()=>{const min=Number(slider.min),max=Number(slider.max),v=Number(slider.value);slider.style.setProperty("--range-progress",((v-min)/(max-min)*100)+"%");card.querySelector(".number-value").textContent=formatNumber(v,Number(slider.step))+(card._unit?" "+card._unit:"");};
+ const paint=()=>{range.paintRangeControl(slider,null);card.querySelector(".number-value").textContent=formatNumber(slider.value,Number(slider.step))+(card._unit?" "+card._unit:"");};
  const send=()=>{if(card._timer)clearTimeout(card._timer);const value=Number(card._hasRange?slider.value:input.value);const params=buildNumberCommandParams(value,card._hasRange?Number(slider.min):null,card._hasRange?Number(slider.max):null);if(params.has("value")){card._draft=value;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}};
  slider.addEventListener("input",()=>{paint();});slider.addEventListener("change",send);input.addEventListener("change",send);
  updateNumberCard(card,entity);return card;
@@ -1010,13 +1058,13 @@ function updateNumberCard(card,entity){
  if(v.hasRange){slider.min=String(v.min);slider.max=String(v.max);slider.step=String(v.step);input.min=String(v.min);input.max=String(v.max);input.step=String(v.step);}
  let value=v.value;if(card._draft!==null&&card._draft!==undefined){if(Math.abs((v.value??NaN)-card._draft)<1e-6){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}else if(Date.now()<card._draftUntil)value=card._draft;else card._draft=null;}
  if(value===null){card.querySelector(".number-value").textContent="—";return;}
- if(v.hasRange){if(document.activeElement!==slider||card._draft!==null)slider.value=String(clampNumber(value,v.min,v.max));const decimals=formatNumber(value,v.step);card.querySelector(".number-value").textContent=decimals+(v.unit?" "+v.unit:"");const pct=(Number(slider.value)-v.min)/(v.max-v.min)*100;slider.style.setProperty("--range-progress",pct+"%");}
+ if(v.hasRange){if(document.activeElement!==slider||card._draft!==null)slider.value=String(clampNumber(value,v.min,v.max));const decimals=formatNumber(value,v.step);card.querySelector(".number-value").textContent=decimals+(v.unit?" "+v.unit:"");range.paintRangeControl(slider,null);}
  else{input.value=String(value);card.querySelector(".number-value").textContent=String(value)+(v.unit?" "+v.unit:"");}
 }
 return{getNumberPresentation,clampNumber,buildNumberCommandParams,createNumberCard,updateNumberCard};
 });
 
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+(function(root,factory){const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);const api=factory(options);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(options){
 "use strict";
 function getSelectPresentation(entity){const a=entity.attributes||{},options=Array.isArray(a.option)?[...new Set(a.option.filter(x=>typeof x==="string"))]:[];return{name:entity.name||entity.objectId||"Selector",value:typeof a.value==="string"?a.value:(typeof entity.state==="string"?entity.state:""),options};}
 function buildSelectCommandParams(option,options){const p=new URLSearchParams();if(typeof option==="string"&&options.includes(option))p.set("option",option);return p;}
@@ -1025,15 +1073,18 @@ function createSelectCard(entity,onCommand,api){
  card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3></div><section class="climate-option-field select-field"><button class="climate-selector-toggle select-toggle" type="button" aria-expanded="false"><span class="climate-field-title">Opción</span><span class="climate-selector-current"><span class="climate-selector-current-icon select-current-icon" aria-hidden="true">☷</span><span class="climate-selector-current-label select-current-value">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips select-options" hidden></div></section>';
  const field=card.querySelector(".select-field"),toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
  toggle.addEventListener("click",()=>{const open=toggle.getAttribute("aria-expanded")!=="true";toggle.setAttribute("aria-expanded",String(open));optionsBox.hidden=!open;field.classList.toggle("is-open",open);});
- card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;toggle.setAttribute("aria-expanded","false");optionsBox.hidden=true;field.classList.remove("is-open");for(const button of optionsBox.children)button.setAttribute("aria-pressed",String(button.dataset.option===option));card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
+ card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;toggle.setAttribute("aria-expanded","false");optionsBox.hidden=true;field.classList.remove("is-open");for(const button of optionsBox.children)button.setAttribute("aria-pressed",String(button.dataset.value===option));card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
  updateSelectCard(card,entity);return card;
 }
 function updateSelectCard(card,entity){
  card._lastEntity=entity;const v=getSelectPresentation(entity);card.querySelector(".actuator-name").textContent=v.name;card._options=v.options;
  const current=card._draft&&Date.now()<card._draftUntil?card._draft:v.value;card.querySelector(".select-current-value").textContent=current||"Seleccionar";
- const box=card.querySelector(".select-options"),signature=v.options.join("\u0000");
- if(box.dataset.options!==signature){box.replaceChildren();box.dataset.options=signature;for(const option of v.options){const button=document.createElement("button");button.type="button";button.className="climate-chip select-option";button.dataset.option=option;const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent="•";const text=document.createElement("span");text.textContent=option;button.append(icon,text);button.addEventListener("click",()=>card._choose(option));box.append(button);}}
- for(const button of box.children)button.setAttribute("aria-pressed",String(button.dataset.option===current));
+ const box=card.querySelector(".select-options");
+ options.renderOptionChips(box,v.options,current,{
+  buttonClass:"climate-chip select-option",
+  decorate(button,option){const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");icon.textContent="•";const text=document.createElement("span");text.textContent=option;button.append(icon,text);},
+  onSelect:option=>card._choose(option)
+ });
  card.hidden=v.options.length===0;
  if(card._draft&&v.value===card._draft){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}
 }
@@ -1160,7 +1211,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.14.1</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.15.2</span> · Sin servicios externos</footer>
       </main>
     `;
 
