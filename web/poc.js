@@ -752,18 +752,6 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   return {getButtonPresentation,createButtonCard,updateButtonCard};
 });
 
-
-
-
-
-
-
-
-
-
-
-
-
 (function(root,factory){
   const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
   const api=factory(controls);
