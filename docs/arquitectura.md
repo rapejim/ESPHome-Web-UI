@@ -61,7 +61,7 @@ Los controles visuales compartidos se extraen en módulos independientes de los 
 
 ### 5. Aplicación y presentación
 
-La aplicación compone la cabecera, estado de conexión, grupos de entidades, feedback y visor de logs. El tema y el diseño responsive se mantienen en CSS y tokens visuales, separados de la lógica de transporte.
+La aplicación compone la cabecera, estado de conexión, grupos de entidades, feedback y visor de logs. El tema y el diseño responsive se mantienen en CSS y tokens visuales, separados de la lógica de transporte. La hoja `web/poc.css` mantiene una única piel para los sliders (`.range-slider`) y estilos compartidos de tarjetas, opciones y campos; los dominios solo añaden geometría o detalles que realmente necesitan. Los breakpoints de 799, 640, 520 y 380 px, junto con la excepción de movimiento reducido para el ventilador activo, forman parte del contrato visual validado.
 
 La PoC actual seguirá siendo el ejemplo de referencia durante la transición.
 
