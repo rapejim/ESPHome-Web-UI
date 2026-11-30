@@ -1,4 +1,5 @@
 name: Limpiar ejecuciones canceladas antiguas
+run-name: 'Limpieza canceladas: ${{ inputs.hours }} horas'
 
 on:
   workflow_dispatch:
