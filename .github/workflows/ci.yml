@@ -110,6 +110,7 @@ jobs:
         run: echo "hash=${{ hashFiles('examples/**', 'components/**') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore ESPHome and PlatformIO build cache
+        id: esphome-cache
         uses: actions/cache@v4
         with:
           path: |
@@ -119,6 +120,20 @@ jobs:
           restore-keys: |
             esphome-v2-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
             esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
+
+      - name: Report restored ESPHome cache
+        shell: bash
+        run: |
+          echo "Exact cache hit: ${{ steps.esphome-cache.outputs.cache-hit }}"
+          for config in examples/*.yaml examples/*.yml; do
+            [[ -f "$config" ]] || continue
+            sidecar="examples/.esphome/storage/${config##*/}.validated.json"
+            if [[ -r "$sidecar" ]]; then
+              echo "Found readable build metadata: $sidecar"
+            else
+              echo "No reusable build metadata yet: $sidecar"
+            fi
+          done
 
       - name: Prepare persistent build directories
         run: mkdir -p .esphome examples/.esphome/build
@@ -139,6 +154,22 @@ jobs:
               -type d -name .esphome -prune -o \
               -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
           )
+
+      - name: Make ESPHome metadata readable for cache
+        shell: bash
+        run: |
+          storage_dir="examples/.esphome/storage"
+          if [[ -d "$storage_dir" ]]; then
+            # The ESPHome container runs as root and creates validated JSON
+            # sidecars that the non-root GitHub runner cannot read by default.
+            sudo chmod -R a+rX "$storage_dir"
+          fi
+
+          unreadable="$(find "$storage_dir" -type f ! -readable -print -quit)"
+          if [[ -n "$unreadable" ]]; then
+            echo "::error::ESPHome cache metadata is not readable: $unreadable"
+            exit 1
+          fi
 
   frontend-syntax:
     name: Frontend JavaScript syntax
