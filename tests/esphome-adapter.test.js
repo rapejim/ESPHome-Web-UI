@@ -141,3 +141,33 @@ test("exposes a stable component API for commands and capability lookup", async 
   await api.loadCapabilities("fan/demo");
   assert.deepEqual(api.getCapabilities("fan/demo"), detail);
 });
+
+
+test("forwards SSE events and can reconnect after a complete close", () => {
+  const streams = [];
+  class Stream {
+    constructor(url) { this.url = url; this.listeners = new Map(); this.closed = false; streams.push(this); }
+    addEventListener(type, callback) { this.listeners.set(type, callback); }
+    emit(type, data = "") { this.listeners.get(type)?.({ data }); }
+    close() { this.closed = true; }
+  }
+  const adapter = new ESPHomeAdapter({
+    clientOptions: {
+      EventSourceClass: Stream,
+      fetchImpl: async () => response(200, {}),
+      setIntervalFn: () => 1,
+      clearIntervalFn: () => {},
+    },
+  });
+  const states = [];
+  adapter.on("state", (state) => states.push(state));
+  adapter.connect();
+  streams[0].emit("state", '{"id":"sensor/first","state":"1"}');
+  adapter.close();
+  assert.equal(streams[0].closed, true);
+  adapter.connect();
+  streams[1].emit("state", '{"id":"sensor/second","state":"2"}');
+  assert.equal(states.length, 2);
+  assert.equal(states[1].id, "sensor/second");
+  adapter.close();
+});
