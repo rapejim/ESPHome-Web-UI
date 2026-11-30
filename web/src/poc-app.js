@@ -9,7 +9,10 @@ class ESPHomeWebUI extends HTMLElement {
     }
     viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
 
-    if (this.dataset.initialized === "true") return;
+    if (this.dataset.initialized === "true") {
+      if (!this._adapter) this._connectClient();
+      return;
+    }
     this.dataset.initialized = "true";
 
     this.innerHTML = `
@@ -57,7 +60,6 @@ class ESPHomeWebUI extends HTMLElement {
     this._logStatus = this.querySelector("#log-status");
     this._entityCards = new Map();
     this._componentRegistry = createDefaultESPHomeComponentRegistry();
-    this._detailRequests = new Set();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
@@ -78,6 +80,10 @@ class ESPHomeWebUI extends HTMLElement {
     this._connectClient();
   }
 
+  disconnectedCallback() {
+    this._disconnectClient();
+  }
+
   _bindControls() {
     this.querySelector("#logs-show-timestamps").addEventListener("change", (event) => {
       this._logs.classList.toggle("timestamps-hidden", !event.currentTarget.checked);
@@ -90,32 +96,43 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   _connectClient() {
-    this._client = new ESPHomeClient();
-    this._client.on("connection", ({ connected, label }) => this._setConnection(connected, label));
-    this._client.on("state", (data) => this._registry.update(data));
-    this._client.on("deviceConfig", (config) => {
-      // ESPHome may emit partial ping payloads. Keep the last non-empty
-      // metadata value instead of replacing it with a missing/empty field.
-      if (typeof config?.title === "string" && config.title.trim()) {
-        this._deviceInfo.title = config.title.trim();
-      }
-      if (typeof config?.comment === "string" && config.comment.trim()) {
-        this._deviceInfo.comment = config.comment.trim();
-      }
-      this._renderDeviceHeader();
-    });
-    this._client.on("log", (message) => this._appendLog(message));
-    this._client.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización."));
+    if (this._adapter) return;
+    this._adapter = new ESPHomeAdapter();
+    this._adapterUnsubscribers = [
+      this._adapter.on("connection", ({ connected, label }) => this._setConnection(connected, label)),
+      this._adapter.on("state", (data) => this._registry.update(data)),
+      this._adapter.on("deviceConfig", (config) => {
+        // ESPHome may emit partial ping payloads. Keep the last non-empty
+        // metadata value instead of replacing it with a missing/empty field.
+        if (typeof config?.title === "string" && config.title.trim()) {
+          this._deviceInfo.title = config.title.trim();
+        }
+        if (typeof config?.comment === "string" && config.comment.trim()) {
+          this._deviceInfo.comment = config.comment.trim();
+        }
+        this._renderDeviceHeader();
+      }),
+      this._adapter.on("log", (message) => this._appendLog(message)),
+      this._adapter.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización.")),
+    ];
     this._loadDashboardConfig();
-    this._client.connect();
+    this._adapter.connect();
+  }
+
+  _disconnectClient() {
+    if (!this._adapter) return;
+    this._disposeAllEntityCards();
+    for (const unsubscribe of this._adapterUnsubscribers || []) unsubscribe();
+    this._adapterUnsubscribers = [];
+    this._adapter.close();
+    this._adapter = null;
+    this._setConnection(false, "Desconectado");
   }
 
   async _loadDashboardConfig() {
     try {
-      const response = await this._client.fetchImpl("/dashboard-config", {method:"GET",cache:"no-store"});
-      if (response.status === 404) return;
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const saved = await response.json();
+      const saved = await this._adapter.getDashboardConfig();
+      if (saved === null) return;
       if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
       this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
       this._renderDeviceHeader();
@@ -141,16 +158,13 @@ class ESPHomeWebUI extends HTMLElement {
     const body = JSON.stringify(config);
     const bytes = new TextEncoder().encode(body).length;
     if (bytes > 768) throw new Error("La configuración supera el límite de 768 bytes.");
-    const response = await this._client.fetchImpl("/dashboard-config", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body
-    });
-    if (response.status !== 202 && response.status !== 204) throw new Error("Error HTTP " + response.status);
+    const result = await this._adapter.saveDashboardConfig(config);
     this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
     this._renderDeviceHeader();
     for (const entity of this._registry.getAll()) this._renderEntity(entity);
     this._removeEmptyGroups();
     this._renderEditor();
-    this._showFeedback(response.status === 202 ? "Configuración guardada." : "La configuración ya estaba guardada.");
+    this._showFeedback(result.changed ? "Configuración guardada." : "La configuración ya estaba guardada.");
   }
 
   _renderDeviceHeader() {
@@ -207,7 +221,8 @@ class ESPHomeWebUI extends HTMLElement {
     }
     const group = this._getGroupContainer(presentation.group);
     const context = {
-      onCommand: (entityId, action, params) => this._sendEntity(entityId, action, params),
+      api: this._adapter.componentApi,
+      command: (entityId, action, params) => this._sendEntity(entityId, action, params),
       createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
       updateFallbackCard: (card, fallbackEntity) => this._updateFallbackCard(card, fallbackEntity),
     };
@@ -232,7 +247,7 @@ class ESPHomeWebUI extends HTMLElement {
     const record = this._entityCards.get(entityId);
     if (!record) return;
     this._entityCards.delete(entityId);
-    this._detailRequests.delete(entityId);
+    this._adapter?.forgetEntity(entityId);
     try {
       record.component.dispose(record.instance, record.context);
     } finally {
@@ -278,21 +293,15 @@ class ESPHomeWebUI extends HTMLElement {
     parts.description.hidden = !entity.description;
   }
 
-  async _loadEntityDetails(entity,domain) {
-    const key=entity.id;
-    if(this._detailRequests.has(key))return;
-    this._detailRequests.add(key);
-    const path=entity.id.split("/").map(segment=>encodeURIComponent(segment)).join("/");
-    try{
-      const response=await this._client.fetchImpl(`/${path}?detail=all`,{method:"GET",cache:"no-store"});
-      if(!response.ok)throw new Error(`HTTP ${response.status}`);
-      const detail=await response.json();
+  async _loadEntityDetails(entity) {
+    try {
+      const detail = await this._adapter.loadEntityCapabilities(entity.id);
       // A late detail response must not resurrect an entity removed meanwhile.
-      if(this._registry.get(key))this._registry.update(detail);
-    }catch(error){
-      if(this._registry.get(key))this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
-    }finally{
-      this._detailRequests.delete(key);
+      if (this._registry.get(entity.id)) this._registry.update(detail);
+    } catch (error) {
+      if (this._registry.get(entity.id) && error.name !== "AbortError") {
+        this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
+      }
     }
   }
 
@@ -348,8 +357,12 @@ class ESPHomeWebUI extends HTMLElement {
 
   async _sendEntity(entityId,action,params=new URLSearchParams()) {
     this._showFeedback("Enviando orden…");
-    try{await this._client.command(entityId,action,params);this._showFeedback("Orden enviada correctamente.");}
-    catch(error){this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);}
+    try {
+      await this._adapter.executeEntityCommand(entityId, action, params);
+      this._showFeedback("Orden enviada correctamente.");
+    } catch (error) {
+      this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);
+    }
   }
 
   _setConnection(connected,label) {
