@@ -27,6 +27,14 @@ test("numeric configuration preserves absent bounds and normalizes step",()=>{
   assert.throws(()=>getNumericControlConfig({type:"text"}),TypeError);
 });
 
+test("configuring numeric constraints without a new value preserves the current draft",()=>{
+  const input={type:"range",className:"existing",value:"22.5",attributes:{},setAttribute(key,value){this.attributes[key]=value;},removeAttribute(key){delete this.attributes[key];}};
+  const {configureNumericInput}=require("../web/src/numeric-control.js");
+  configureNumericInput(input,{type:"range",min:10,max:30,step:0.5,label:"Temperatura"});
+  assert.equal(input.value,"22.5");
+  assert.equal(input.attributes.min,"10");
+  assert.equal(input.attributes.max,"30");
+});
 test("numeric formatting respects decimal precision and unit",()=>{
   assert.equal(formatNumericValue(21.5,0.5,"°C"),"21.5 °C");
   assert.equal(formatNumericValue(21.25,0.25),"21.25");
