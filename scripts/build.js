@@ -8,7 +8,6 @@ const root = path.resolve(__dirname, "..");
 const sourceFiles = [
   "web/src/esphome-client.js",
   "web/src/esphome-adapter.js",
-  "web/src/esphome-adapter.js",
   "web/src/entity-registry.js",
   "web/src/dashboard-config.js",
   "web/src/dashboard-editor.js",
