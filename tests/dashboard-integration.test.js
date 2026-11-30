@@ -215,6 +215,29 @@ test("remove and clear dispose cards, release adapter entity state and remove em
   assert.deepEqual(forgotten, ["switch/relay", "sensor/temp"]);
 });
 
+test("loaded entity capabilities flow back through the registry and update the existing card", async () => {
+  const { app, loaded } = createAppHarness({
+    adapter: {
+      componentApi: Object.freeze({}),
+      forgetEntity() {},
+      loadEntityCapabilities: async () => ({
+        name_id: "climate/room",
+        supported_modes: ["off", "heat", "cool"],
+        min_temp: 16,
+        max_temp: 30,
+      }),
+    },
+  });
+  const entity = app._registry.update({ name_id: "climate/room", name: "Clima", state: "OFF" });
+  const card = app._entityCards.get(entity.id).instance;
+  await app._loadEntityDetails(entity);
+  assert.equal(app._registry.get(entity.id).attributes.supported_modes.length, 3);
+  assert.equal(app._registry.get(entity.id).attributes.min_temp, 16);
+  assert.equal(app._entityCards.get(entity.id).instance, card);
+  assert.equal(loaded.componentCalls.get("climate").creates, 1);
+  assert.equal(loaded.componentCalls.get("climate").updates, 1);
+});
+
 test("late capability responses cannot recreate an entity removed from the registry", async () => {
   let resolveDetails;
   const { app } = createAppHarness({
