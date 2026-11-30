@@ -62,3 +62,11 @@ test("climate reads the advertised temperature limits and step",()=>{
 });
 
 test("climate treats empty and whitespace numeric attributes as unavailable",()=>{ const view=getClimatePresentation({attributes:{current_temperature:"",target_temperature:"   ",target_temperature_low:"",target_temperature_high:"24"}}); assert.equal(view.currentTemperature,null); assert.equal(view.targetTemperature,null); assert.equal(view.twoPoint,false); assert.equal(view.targetLow,null); assert.equal(view.targetHigh,24); });
+
+test("climate injects the shared numeric control in browser and CommonJS runtimes",()=>{
+ const fs=require("node:fs");
+ const path=require("node:path");
+ const source=fs.readFileSync(path.join(__dirname,"../web/src/climate-component.js"),"utf8");
+ assert.match(source,/const numeric=root\?\.ESPHomeNumericControl\|\|\(typeof require==="function"\?require\("\.\/numeric-control\.js"\):null\);/);
+ assert.match(source,/factory\(range,options,numeric\)/);
+});
