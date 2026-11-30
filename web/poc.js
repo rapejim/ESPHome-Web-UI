@@ -1047,7 +1047,8 @@ return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverC
 (function(root,factory){
   const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);
   const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);
-  const api=factory(range,options);
+  const numeric=root?.ESPHomeNumericControl||(typeof require==="function"?require("./numeric-control.js"):null);
+  const api=factory(range,options,numeric);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
 })(typeof globalThis!=="undefined"?globalThis:this,function(range,options,numeric){
