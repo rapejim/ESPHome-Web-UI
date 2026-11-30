@@ -55,7 +55,7 @@ class FakeElement {
   get firstElementChild() { return this.children[0] || null; }
 }
 
-function loadApplication() {
+function loadApplication({ AdapterClass = class {} } = {}) {
   const componentCalls = new Map();
   const componentNames = {
     sensor: "Sensor", text_sensor: "TextSensor", binary_sensor: "BinarySensor",
@@ -74,6 +74,7 @@ function loadApplication() {
     getDashboardEntityConfig,
     mergeDashboardConfig,
     ESPHomeEntityRegistry,
+    ESPHomeAdapter: AdapterClass,
   };
   for (const [domain, suffix] of Object.entries(componentNames)) {
     componentCalls.set(domain, { creates: 0, updates: 0, disposals: 0 });
@@ -101,7 +102,8 @@ function loadApplication() {
 }
 
 function createAppHarness({ adapter = null } = {}) {
-  const loaded = loadApplication();
+  const AdapterClass = class extends FakeAdapter { constructor() { super(); adapters.push(this); } };
+  const loaded = loadApplication({ AdapterClass });
   const app = Object.create(loaded.App.prototype);
   const dashboardSections = new FakeElement("div");
   app.querySelector = (selector) => selector === "#dashboard-sections" ? dashboardSections : null;
@@ -245,23 +247,6 @@ test("application disconnect disposes cards and unsubscribes adapter listeners; 
   app._deviceInfo = {};
   app._registry = new ESPHomeEntityRegistry();
   app._editor = null;
-  app._connectClient = app._connectClient.bind(app);
-  app._adapterFactory = () => { const adapter = new FakeAdapter(); adapters.push(adapter); return adapter; };
-  const originalAdapter = app._connectClient;
-  app._connectClient = function () {
-    if (this._adapter) return;
-    this._adapter = this._adapterFactory();
-    this._adapterUnsubscribers = [
-      this._adapter.on("connection", ({ connected, label }) => this._setConnection(connected, label)),
-      this._adapter.on("state", (data) => this._registry.update(data)),
-      this._adapter.on("deviceConfig", () => {}),
-      this._adapter.on("log", () => {}),
-      this._adapter.on("protocolError", () => {}),
-    ];
-    for (const entity of this._registry.getAll()) this._renderEntity(entity);
-    this._loadDashboardConfig();
-    this._adapter.connect();
-  };
   app._registry.subscribe(({ type, entity }) => {
     if (type === "added" || type === "updated") app._renderEntity(entity);
     else if (type === "removed") app._disposeEntityCard(entity.id);
