@@ -83,3 +83,20 @@ test("clear reports the entities that need lifecycle disposal", () => {
   assert.deepEqual(change.entities.map((entity) => entity.id), ["sensor/a", "switch/b"]);
   assert.equal(registry.getAll().length, 0);
 });
+
+
+test("partial updates preserve valid attributes and explicitly clear unavailable capabilities", () => {
+  const registry = new ESPHomeEntityRegistry();
+  registry.update({
+    id: "light/rgb",
+    state: "ON",
+    unit_of_measurement: "°C",
+    color: { r: 255, g: 0, b: 0 },
+  });
+
+  const updated = registry.update({ id: "light/rgb", state: "OFF", color: null });
+
+  assert.equal(updated.attributes.unit_of_measurement, "°C");
+  assert.equal(updated.attributes.color, null);
+  assert.equal(updated.state, "OFF");
+});
