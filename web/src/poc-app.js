@@ -242,7 +242,7 @@ class ESPHomeWebUI extends HTMLElement {
     card.dataset.order = String(presentation.order);
     this._sortGroupCards(group.grid);
     if (previousParent && previousParent !== group.grid) this._removeEmptyGroups();
-    if (component.loadDetails) this._loadEntityDetails(entity, entity.domain);
+    // Capabilities are loaded once when the card is created. Registry updates\n    // (including the detail response itself) must not trigger another load.\n    if (!record && component.loadDetails) this._loadEntityDetails(entity, entity.domain);
   }
 
   _disposeEntityCard(entityId) {
