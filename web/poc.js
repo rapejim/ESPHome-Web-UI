@@ -613,7 +613,6 @@
   return {getRangeProgress,paintRangeControl,setRangeControlValue};
 });
 
-
 (function(root,factory){
   const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);
   const api=factory(range);
