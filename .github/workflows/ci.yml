@@ -193,6 +193,19 @@ jobs:
             exit 1
           fi
 
+          while IFS= read -r -d '' config; do
+            data_dir="$(dirname "$config")/.esphome"
+            sidecar="$data_dir/storage/${config##*/}.json"
+            if [[ ! -r "$sidecar" ]]; then
+              echo "::error::Missing or unreadable ESPHome StorageJSON sidecar: $sidecar"
+              exit 1
+            fi
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
+
   frontend-syntax:
     name: Frontend JavaScript syntax
     runs-on: ubuntu-latest
