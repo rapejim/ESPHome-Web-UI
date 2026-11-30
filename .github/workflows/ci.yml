@@ -127,11 +127,16 @@ jobs:
           echo "Exact cache hit: ${{ steps.esphome-cache.outputs.cache-hit }}"
           while IFS= read -r -d '' config; do
             data_dir="$(dirname "$config")/.esphome"
-            sidecar="$data_dir/storage/${config##*/}.validated.json"
+            sidecar="$data_dir/storage/${config##*/}.json"
             if [[ -r "$sidecar" ]]; then
-              echo "Found readable build metadata: $sidecar"
+              echo "Found readable ESPHome build metadata: $sidecar"
             else
-              echo "No reusable build metadata yet: $sidecar"
+              echo "No reusable ESPHome build metadata yet: $sidecar"
+            fi
+
+            validated_cache="$data_dir/storage/${config##*/}.validated.json"
+            if [[ -e "$validated_cache" ]]; then
+              echo "::warning::A private validated-config cache was restored: $validated_cache"
             fi
           done < <(
             find examples \
@@ -159,7 +164,7 @@ jobs:
               -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
           )
 
-      - name: Make ESPHome metadata readable for cache
+      - name: Exclude private validated-config caches
         shell: bash
         run: |
           mapfile -d '' -t esphome_dirs < <(
@@ -167,16 +172,18 @@ jobs:
           )
           storage_count=0
 
-          # The ESPHome container runs as root and creates validated JSON
-          # sidecars that the non-root GitHub runner cannot read by default.
+          # ESPHome writes *.validated.json with mode 0600 because these
+          # files can contain resolved !secret values. They are only an
+          # upload/logs fast-path cache, not required for incremental builds.
+          # Keep the separate <config>.yaml.json StorageJSON sidecars.
           for esphome_dir in "${esphome_dirs[@]}"; do
             storage_dir="$esphome_dir/storage"
             [[ -d "$storage_dir" ]] || continue
             storage_count=$((storage_count + 1))
-            sudo chmod -R a+rX "$storage_dir"
-            unreadable="$(find "$storage_dir" -type f ! -readable -print -quit)"
-            if [[ -n "$unreadable" ]]; then
-              echo "::error::ESPHome cache metadata is not readable: $unreadable"
+            sudo find "$storage_dir" -type f -name '*.validated.json' -delete
+            remaining="$(find "$storage_dir" -type f -name '*.validated.json' -print -quit)"
+            if [[ -n "$remaining" ]]; then
+              echo "::error::Private validated-config cache remains: $remaining"
               exit 1
             fi
           done
