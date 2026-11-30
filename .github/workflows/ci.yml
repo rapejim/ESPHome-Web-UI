@@ -116,10 +116,9 @@ jobs:
           path: |
             .esphome
             examples/.esphome
-          key: esphome-v2-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ steps.cache-inputs.outputs.hash }}
+          key: esphome-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.cache_id }}-${{ steps.cache-inputs.outputs.hash }}
           restore-keys: |
-            esphome-v2-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
-            esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
+            esphome-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.cache_id }}-
 
       - name: Report restored ESPHome cache
         shell: bash
