@@ -1,8 +1,10 @@
 (function(root,factory){
-  const api=factory();
+  const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);
+  const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);
+  const api=factory(range,options);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(range){
+})(typeof globalThis!=="undefined"?globalThis:this,function(range,options){
   "use strict";
   const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
   const number=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
@@ -28,41 +30,35 @@
     }
     element.textContent=ICONS[value]||"•";
   }
-  function makeChips(field,options,selected,key,send){
+  function makeChips(field,optionValues,selected,key,send){
     const container=field.querySelector(".climate-chips");
     const toggle=field.querySelector(".climate-selector-toggle");
     const current=field.querySelector(".climate-selector-current");
-    // Keep the selector resilient if markup is older or partially customized.
     let currentIcon=current.querySelector(".climate-selector-current-icon");
     let currentLabel=current.querySelector(".climate-selector-current-label");
     if(!currentIcon){currentIcon=document.createElement("span");currentIcon.className="climate-selector-current-icon";currentIcon.setAttribute("aria-hidden","true");current.prepend(currentIcon);}
     if(!currentLabel){currentLabel=document.createElement("span");currentLabel.className="climate-selector-current-label";currentLabel.textContent=current.textContent||"Seleccionar";current.append(currentLabel);}
     const setCurrent=value=>{setClimateIcon(currentIcon,value);currentLabel.textContent=label(value);};
-    field.hidden=options.length===0;
-    const signature=options.join("\\u0000");
-    if(container.dataset.options!==signature){
-      container.replaceChildren();container.dataset.options=signature;
-      for(const value of options){
-        const button=document.createElement("button");button.type="button";button.className="climate-chip";button.dataset.value=value;
+    field.hidden=optionValues.length===0;
+    if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
+    options.renderOptionChips(container,optionValues,selected,{
+      buttonClass:"climate-chip",
+      decorate(button,value){
         const icon=document.createElement("span");icon.className="climate-chip-icon";icon.setAttribute("aria-hidden","true");setClimateIcon(icon,value);
         const text=document.createElement("span");text.textContent=label(value);button.append(icon,text);
-        button.addEventListener("click",()=>{
-          setCurrent(value);
-          for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
-            const siblingToggle=sibling.querySelector(".climate-selector-toggle");
-            const siblingChips=sibling.querySelector(".climate-chips");
-            if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
-            if(siblingChips)siblingChips.hidden=true;
-          }
-          toggle.setAttribute("aria-expanded","false");field.classList.remove("is-open");container.hidden=true;
-          for(const sibling of container.children)sibling.setAttribute("aria-pressed",String(sibling===button));
-          send({[key]:value});
-        });
-        container.append(button);
+      },
+      onSelect(value){
+        setCurrent(value);
+        for(const sibling of field.parentElement.querySelectorAll(".climate-option-field")){
+          const siblingToggle=sibling.querySelector(".climate-selector-toggle");
+          const siblingChips=sibling.querySelector(".climate-chips");
+          if(siblingToggle){siblingToggle.setAttribute("aria-expanded","false");sibling.classList.remove("is-open");}
+          if(siblingChips)siblingChips.hidden=true;
+        }
+        toggle.setAttribute("aria-expanded","false");field.classList.remove("is-open");container.hidden=true;
+        send({[key]:value});
       }
-    }
-    if(selected)setCurrent(selected);else{currentIcon.textContent="";currentLabel.textContent="Seleccionar";}
-    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+    });
   }
   function createClimateCard(entity,onCommand,api){
     const card=document.createElement("article");card.className="card climate-card actuator-card";card.dataset.entityId=entity.id;
