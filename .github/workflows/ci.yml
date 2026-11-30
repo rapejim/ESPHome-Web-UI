@@ -96,13 +96,17 @@ jobs:
           image_id="$(docker image inspect ghcr.io/esphome/esphome:stable --format='{{.Id}}')"
           echo "cache_id=${image_id#sha256:}" >> "$GITHUB_OUTPUT"
 
+      - name: Calculate cache input hash
+        id: cache-inputs
+        run: echo "hash=${{ hashFiles('examples/**', 'components/**') }}" >> "$GITHUB_OUTPUT"
+
       - name: Restore ESPHome and PlatformIO build cache
         uses: actions/cache@v4
         with:
           path: |
             .esphome/build
             .platformio
-          key: esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ hashFiles('examples/**', 'components/**') }}
+          key: esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-${{ steps.cache-inputs.outputs.hash }}
           restore-keys: |
             esphome-${{ runner.os }}-${{ steps.image.outputs.cache_id }}-
 
