@@ -55,7 +55,12 @@ jobs:
         id: examples
         shell: bash
         run: |
-          if find examples -type d -name .esphome -prune -o -type f \\( -name '*.yaml' -o -name '*.yml' \\) -print -quit | grep -q .; then
+          mapfile -d '' -t configs < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
+          if (( ${#configs[@]} > 0 )); then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -75,7 +80,11 @@ jobs:
             echo "::group::Validating ${config}"
             docker run --rm -v "${GITHUB_WORKSPACE}:/config" -w /config "$image" config "${config}"
             echo "::endgroup::"
-          done < <(find examples -type d -name .esphome -prune -o -type f \\( -name '*.yaml' -o -name '*.yml' \\) -print0 | sort -z)
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
 
   esphome-compilation:
     name: ESPHome firmware compilation
@@ -124,7 +133,11 @@ jobs:
               -v "${GITHUB_WORKSPACE}/.esphome:/config/.esphome" \
               -w /config "$image" compile "${config}"
             echo "::endgroup::"
-          done < <(find examples -type d -name .esphome -prune -o -type f \\( -name '*.yaml' -o -name '*.yml' \\) -print0 | sort -z)
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
 
   frontend-syntax:
     name: Frontend JavaScript syntax
