@@ -18,7 +18,7 @@
     };
   }
 
-  function createSwitchCard(entity,onCommand){
+  function createSwitchCard(entity,onCommand,api){
     const card=document.createElement("article");
     card.className="card control-card actuator-card";
     card.dataset.entityId=entity.id;
