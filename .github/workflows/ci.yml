@@ -107,7 +107,7 @@ jobs:
 
       - name: Calculate cache input hash
         id: cache-inputs
-        run: echo "hash=${{ hashFiles('examples/**', 'components/**') }}" >> "$GITHUB_OUTPUT"
+        run: echo "hash=${{ hashFiles('examples/**', 'components/**', 'web/**') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore ESPHome and PlatformIO build cache
         id: esphome-cache
