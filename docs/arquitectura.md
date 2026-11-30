@@ -57,6 +57,8 @@ Dominios con presentación específica: `sensor`, `text_sensor` y `binary_sensor
 
 Los componentes no deben abrir conexiones SSE ni construir rutas HTTP. Reciben un contexto común con `command` y `api`; este último expone `executeCommand`, `getCapabilities` y `loadCapabilities`. El adaptador resuelve las operaciones REST y mantiene las capacidades consultadas.
 
+Los controles visuales compartidos se extraen en módulos independientes de los dominios. `web/src/range-control.js` centraliza el cálculo del progreso, la presentación del valor y la sincronización visual de sliders; `fan`, `cover`, `climate` y `number` lo reutilizan sin compartir lógica de capacidades ni comandos. Los componentes conservan sus estructuras y estilos específicos, así como sus drafts, debounce y reglas de actualización.
+
 ### 5. Aplicación y presentación
 
 La aplicación compone la cabecera, estado de conexión, grupos de entidades, feedback y visor de logs. El tema y el diseño responsive se mantienen en CSS y tokens visuales, separados de la lógica de transporte.
