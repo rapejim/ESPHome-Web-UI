@@ -1,8 +1,9 @@
 (function(root,factory){
-  const api=factory();
+  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const api=factory(controls);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
   "use strict";
 
   function getLightPresentation(entity){
@@ -86,14 +87,14 @@
     });
     colorInput.addEventListener("change",()=>scheduleSettings(80));
 
-    card.querySelector(".light-on").addEventListener("click",async()=>{
+    buttonControl.configureButtonControl(card.querySelector(".light-on"),{label:"Encender",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
       else await onCommand(entity.id,"turn_on",buildLightCommandParams(currentSettings()));
-    });
-    card.querySelector(".light-off").addEventListener("click",async()=>{
+    }});
+    buttonControl.configureButtonControl(card.querySelector(".light-off"),{label:"Apagar",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
       await onCommand(entity.id,"turn_off");
-    });
+    }});
 
     updateLightCard(card,entity);
     return card;
@@ -104,8 +105,8 @@
     const view=getLightPresentation(entity);
     card.querySelector(".actuator-name").textContent=view.name;
     card.querySelector(".actuator-state").textContent=view.state;
-    card.querySelector(".light-on").disabled=view.isOn;
-    card.querySelector(".light-off").disabled=!view.isOn;
+    buttonControl.configureButtonControl(card.querySelector(".light-on"),{disabled:view.isOn,variant:"secondary"});
+    buttonControl.configureButtonControl(card.querySelector(".light-off"),{disabled:!view.isOn,variant:"secondary"});
     card.classList.toggle("entity-active",view.isOn);
     const colorControl=card.querySelector(".light-color-control");
     const brightnessControl=card.querySelector(".brightness-control");

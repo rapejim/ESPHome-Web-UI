@@ -577,8 +577,53 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
 (function(root,factory){
   const api=factory();
   if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)Object.assign(root,api);
+  if(root)root.ESPHomeButtonControl=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
+  "use strict";
+
+  const VARIANTS=["primary","secondary","danger"];
+
+  function configureButtonControl(button,options={}){
+    if(!button)throw new TypeError("Se necesita un elemento button.");
+    if(!button._buttonControlBound){
+      button.addEventListener("click",event=>button._buttonControlHandler?.(event));
+      button._buttonControlBound=true;
+    }
+    if(Object.prototype.hasOwnProperty.call(options,"onClick"))button._buttonControlHandler=typeof options.onClick==="function"?options.onClick:null;
+    if(options.label!==undefined)button.textContent=String(options.label);
+    if(options.disabled!==undefined)button.disabled=!!options.disabled;
+    if(options.variant!==undefined){
+      const classes=String(button.className||"").split(/\s+/).filter(Boolean).filter(name=>!VARIANTS.includes(name));
+      if(!classes.includes("button"))classes.unshift("button");
+      if(VARIANTS.includes(options.variant))classes.push(options.variant);
+      button.className=[...new Set(classes)].join(" ");
+    }
+    if(options.ariaLabel!==undefined){
+      if(options.ariaLabel===null||options.ariaLabel==="")button.removeAttribute("aria-label");
+      else button.setAttribute("aria-label",String(options.ariaLabel));
+    }
+    if(options.ariaPressed!==undefined)button.setAttribute("aria-pressed",String(!!options.ariaPressed));
+    if(options.hidden!==undefined)button.hidden=!!options.hidden;
+    if(!button.type)button.type="button";
+    return button;
+  }
+
+  function createButtonControl(options={}){
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="button";
+    return configureButtonControl(button,options);
+  }
+
+  return {createButtonControl,configureButtonControl};
+});
+
+(function(root,factory){
+  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const api=factory(controls);
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  if(root)Object.assign(root,api);
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
   "use strict";
 
   function getSwitchPresentation(entity){
@@ -599,10 +644,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     card.className="card control-card actuator-card";
     card.dataset.entityId=entity.id;
     card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">◉</div><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div></div><button class="button secondary actuator-action" type="button"></button>';
-    card.querySelector(".actuator-action").addEventListener("click",()=>{
-      const action=card.dataset.action||"turn_on";
-      onCommand(entity.id,action);
-    });
+    buttonControl.configureButtonControl(card.querySelector(".actuator-action"),{variant:"secondary",onClick:()=>onCommand(entity.id,card.dataset.action||"turn_on")});
     updateSwitchCard(card,entity);
     return card;
   }
@@ -612,8 +654,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     card.querySelector(".actuator-name").textContent=view.name;
     card.querySelector(".actuator-state").textContent=view.state;
     const button=card.querySelector(".actuator-action");
-    button.textContent=view.actionLabel;
-    button.disabled=false;
+    buttonControl.configureButtonControl(button,{label:view.actionLabel,variant:"secondary",disabled:false});
     card.dataset.action=view.action;
     card.classList.toggle("entity-active",view.isOn===true);
   }
@@ -622,10 +663,11 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
 });
 
 (function(root,factory){
-  const api=factory();
+  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const api=factory(controls);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
   "use strict";
 
   function getButtonPresentation(entity){
@@ -637,7 +679,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     card.className="card control-card actuator-card";
     card.dataset.entityId=entity.id;
     card.innerHTML='<div class="control-copy"><div class="control-icon" aria-hidden="true">↯</div><div><h3 class="actuator-name"></h3><p class="muted actuator-description"></p></div></div><button class="button primary actuator-action" type="button">Pulsar</button>';
-    card.querySelector(".actuator-action").addEventListener("click",()=>onPress(entity.id,"press"));
+    buttonControl.configureButtonControl(card.querySelector(".actuator-action"),{label:"Pulsar",variant:"primary",onClick:()=>onPress(entity.id,"press")});
     updateButtonCard(card,entity);
     return card;
   }
@@ -652,10 +694,11 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
 });
 
 (function(root,factory){
-  const api=factory();
+  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const api=factory(controls);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
   "use strict";
 
   function getLightPresentation(entity){
@@ -739,14 +782,14 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     });
     colorInput.addEventListener("change",()=>scheduleSettings(80));
 
-    card.querySelector(".light-on").addEventListener("click",async()=>{
+    buttonControl.configureButtonControl(card.querySelector(".light-on"),{label:"Encender",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
       else await onCommand(entity.id,"turn_on",buildLightCommandParams(currentSettings()));
-    });
-    card.querySelector(".light-off").addEventListener("click",async()=>{
+    }});
+    buttonControl.configureButtonControl(card.querySelector(".light-off"),{label:"Apagar",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
       await onCommand(entity.id,"turn_off");
-    });
+    }});
 
     updateLightCard(card,entity);
     return card;
@@ -757,8 +800,8 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     const view=getLightPresentation(entity);
     card.querySelector(".actuator-name").textContent=view.name;
     card.querySelector(".actuator-state").textContent=view.state;
-    card.querySelector(".light-on").disabled=view.isOn;
-    card.querySelector(".light-off").disabled=!view.isOn;
+    buttonControl.configureButtonControl(card.querySelector(".light-on"),{disabled:view.isOn,variant:"secondary"});
+    buttonControl.configureButtonControl(card.querySelector(".light-off"),{disabled:!view.isOn,variant:"secondary"});
     card.classList.toggle("entity-active",view.isOn);
     const colorControl=card.querySelector(".light-color-control");
     const brightnessControl=card.querySelector(".brightness-control");
@@ -860,7 +903,7 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   return {renderOptionChips};
 });
 
-(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
 "use strict";
 function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
 function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
@@ -874,13 +917,13 @@ const schedule=()=>{c._fanDirty=true;if(c._fanTimer)clearTimeout(c._fanTimer);c.
 speed.addEventListener("input",updateSpeedPresentation);
 speed.addEventListener("change",schedule);
 osc.addEventListener("change",schedule);
-c.querySelector(".fan-on").addEventListener("click",()=>send(e.id,"turn_on"));
-c.querySelector(".fan-off").addEventListener("click",()=>send(e.id,"turn_off"));
+buttonControl.configureButtonControl(c.querySelector(".fan-on"),{label:"Encender",variant:"primary",onClick:()=>send(e.id,"turn_on")});
+buttonControl.configureButtonControl(c.querySelector(".fan-off"),{label:"Apagar",variant:"secondary",onClick:()=>send(e.id,"turn_off")});
 updateFanCard(c,e);return c;}
-function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;c.querySelector(".fan-on").disabled=v.isOn;c.querySelector(".fan-off").disabled=!v.isOn;c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}range.paintRangeControl(speed,c.querySelector(".fan-speed-value"));}
+function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;buttonControl.configureButtonControl(c.querySelector(".fan-on"),{disabled:v.isOn,variant:"primary"});buttonControl.configureButtonControl(c.querySelector(".fan-off"),{disabled:!v.isOn,variant:"secondary"});c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}range.paintRangeControl(speed,c.querySelector(".fan-speed-value"));}
 return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,createFanCard,updateFanCard};});
 
-(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const api=factory(range);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range){
+(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
 "use strict";
 const finite=value=>value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value));
 const clamp=value=>Math.max(0,Math.min(1,Number(value)));
@@ -906,9 +949,9 @@ function createCoverCard(entity,onCommand,api){
  position.addEventListener("input",()=>paint(position,card.querySelector(".cover-position-value")));
  tilt.addEventListener("input",()=>paint(tilt,card.querySelector(".cover-tilt-value")));
  position.addEventListener("change",()=>sendSlider("position"));tilt.addEventListener("change",()=>sendSlider("tilt"));
- card.querySelector(".cover-open").addEventListener("click",()=>onCommand(entity.id,"open"));
- card.querySelector(".cover-close").addEventListener("click",()=>onCommand(entity.id,"close"));
- card.querySelector(".cover-stop").addEventListener("click",()=>onCommand(entity.id,"stop"));
+ buttonControl.configureButtonControl(card.querySelector(".cover-open"),{label:"Abrir",variant:"secondary",onClick:()=>onCommand(entity.id,"open")});
+ buttonControl.configureButtonControl(card.querySelector(".cover-close"),{label:"Cerrar",variant:"secondary",onClick:()=>onCommand(entity.id,"close")});
+ buttonControl.configureButtonControl(card.querySelector(".cover-stop"),{label:"Detener",variant:"primary",onClick:()=>onCommand(entity.id,"stop")});
  updateCoverCard(card,entity);return card;
 }
 function updateCoverCard(card,entity){
@@ -918,9 +961,9 @@ function updateCoverCard(card,entity){
  const positionControl=card.querySelector(".cover-position-control"),tiltControl=card.querySelector(".cover-tilt-control");
  positionControl.hidden=!view.supportsPosition;tiltControl.hidden=!view.supportsTilt;
  card.classList.toggle("has-extra-controls",view.supportsPosition||view.supportsTilt);
- card.querySelector(".cover-stop").hidden=!view.isMoving;
- card.querySelector(".cover-open").disabled=view.state==="OPEN"&&!view.isMoving;
- card.querySelector(".cover-close").disabled=view.state==="CLOSED"&&!view.isMoving;
+ buttonControl.configureButtonControl(card.querySelector(".cover-stop"),{hidden:!view.isMoving,variant:"primary"});
+ buttonControl.configureButtonControl(card.querySelector(".cover-open"),{disabled:view.state==="OPEN"&&!view.isMoving,variant:"secondary"});
+ buttonControl.configureButtonControl(card.querySelector(".cover-close"),{disabled:view.state==="CLOSED"&&!view.isMoving,variant:"secondary"});
  let draft=card._coverDraft;if(draft&&Date.now()>=draft.expiresAt){card._coverDraft=null;draft=null;}
  if(draft&&((draft.position===undefined||view.position===draft.position)&&(draft.tilt===undefined||view.tilt===draft.tilt))){card._coverDraft=null;if(card._coverDraftTimer)clearTimeout(card._coverDraftTimer);draft=null;}
  if(view.supportsPosition){const value=draft?.position??view.position??0;const input=card.querySelector(".cover-position");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-position-value"));}
@@ -1211,7 +1254,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.16.2</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.17.1</span> · Sin servicios externos</footer>
       </main>
     `;
 

@@ -14,6 +14,7 @@ const sourceFiles = [
   "web/src/sensor-component.js",
   "web/src/text-sensor-component.js",
   "web/src/binary-sensor-component.js",
+  "web/src/button-control.js",
   "web/src/switch-component.js",
   "web/src/button-component.js",
   "web/src/light-component.js",
