@@ -880,63 +880,130 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
 });
 
 (function(root,factory){
-  const controls=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
-  const api=factory(controls);
+  const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
+  const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);
+  const api=factory(buttons,options);
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl){
+})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl,optionControl){
   "use strict";
+
+  const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&Number.isFinite(Number(value));
+  const numeric=value=>finite(value)?Number(value):null;
+  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+  const channel=value=>{const parsed=numeric(value);return parsed===null?0:clamp(Math.round(parsed),0,255);};
+  const list=value=>Array.isArray(value)?[...new Set(value.filter(item=>typeof item==="string"&&item.length))]:[];
 
   function getLightPresentation(entity){
     const attributes=entity.attributes||{};
-    const color=attributes.color;
-    const supportsColor=!!color&&["r","g","b"].every((key)=>Number.isFinite(Number(color[key])));
-    const brightness=Number(attributes.brightness);
-    const supportsBrightness=attributes.brightness!==undefined&&Number.isFinite(brightness);
+    const color=attributes.color&&typeof attributes.color==="object"?attributes.color:null;
+    const colorMode=typeof attributes.color_mode==="string"?attributes.color_mode.toLowerCase():"";
+    const supportsColor=!!color&&["r","g","b"].every(key=>finite(color[key]))||["rgb","rgbw","rgbct","rgbww"].includes(colorMode);
+    const brightnessValue=numeric(attributes.brightness);
+    const whiteValue=numeric(attributes.white_value??(colorMode==="rgbww"?undefined:color?.w));
+    const colorTemp=numeric(attributes.color_temp);
+    const minMireds=numeric(attributes.min_mireds);
+    const maxMireds=numeric(attributes.max_mireds);
+    const effects=list(attributes.effects);
+    const effect=typeof attributes.effect==="string"?attributes.effect:"None";
     const isOn=entity.state==="ON"||entity.state===true;
     return {
       name:entity.name||entity.objectId||"Luz",
       isOn,
       state:isOn?"Encendida":"Apagada",
+      colorMode,
       supportsColor,
-      supportsBrightness,
-      brightness:supportsBrightness?Math.max(0,Math.min(255,brightness)):255,
-      color:supportsColor?color:null
+      supportsBrightness:brightnessValue!==null,
+      brightness:brightnessValue!==null?channel(brightnessValue):255,
+      color:supportsColor?(color&&["r","g","b"].every(key=>finite(color[key]))?color:{r:255,g:255,b:255}):null,
+      supportsWhite:whiteValue!==null||["white","rgbw"].includes(colorMode),
+      whiteValue:whiteValue!==null?channel(whiteValue):0,
+      supportsColorTemperature:colorTemp!==null||["color_temp","rgbct"].includes(colorMode),
+      colorTemp:colorTemp!==null?Math.round(colorTemp):null,
+      minMireds:minMireds!==null&&minMireds>0?Math.ceil(minMireds):null,
+      maxMireds:maxMireds!==null&&maxMireds>0?Math.floor(maxMireds):null,
+      effects,
+      effect,
+      supportsEffects:effects.length>1
     };
   }
 
   function channelHex(value){
-    return Math.round(Math.max(0,Math.min(255,Number(value)))).toString(16).padStart(2,"0");
+    return channel(value).toString(16).padStart(2,"0");
   }
 
-  function buildLightCommandParams({color="#ffffff",brightness=255,supportsColor=true,supportsBrightness=true}={}){
-    const params=new URLSearchParams({transition:"0.3"});
-    if(supportsBrightness)params.set("brightness",String(Math.max(0,Math.min(255,Math.round(Number(brightness))))));
-    if(supportsColor){
-      const hex=String(color).replace(/^#/,"");
+  function buildLightCommandParams(settings={}){
+    const params=new URLSearchParams();
+    const transition=numeric(settings.transition??0.3);
+    params.set("transition",String(transition===null?0.3:clamp(transition,0,10)));
+    if(settings.supportsBrightness&&finite(settings.brightness)){
+      params.set("brightness",String(channel(settings.brightness)));
+    }
+    if(settings.supportsColor){
+      const hex=String(settings.color??"").replace(/^#/,"");
       if(/^[0-9a-f]{6}$/i.test(hex)){
         params.set("r",String(Number.parseInt(hex.slice(0,2),16)));
         params.set("g",String(Number.parseInt(hex.slice(2,4),16)));
         params.set("b",String(Number.parseInt(hex.slice(4,6),16)));
       }
     }
+    if(settings.supportsWhite&&finite(settings.whiteValue)){
+      params.set("white_value",String(channel(settings.whiteValue)));
+    }
+    if(settings.supportsColorTemperature&&finite(settings.colorTemp)){
+      const min=settings.minMireds!==null&&settings.minMireds!==undefined?Number(settings.minMireds):1;
+      const max=settings.maxMireds!==null&&settings.maxMireds!==undefined?Number(settings.maxMireds):65535;
+      const value=Math.round(Number(settings.colorTemp));
+      if(Number.isFinite(min)&&Number.isFinite(max)&&min>0&&max>=min){
+        params.set("color_temp",String(clamp(value,min,max)));
+      }
+    }
+    if(typeof settings.effect==="string"&&settings.effect.length){
+      params.set("effect",settings.effect);
+    }
     return params;
   }
 
-  function createLightCard(entity,onCommand,api){
+  function createLightCard(entity,onCommand){
     const card=document.createElement("article");
     card.className="card light-card actuator-card";
     card.dataset.entityId=entity.id;
-    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><label class="brightness-control light-white-control" hidden><span>Canal blanco</span><input class="range-slider light-white" type="range" min="0" max="255" step="1" value="0"><output class="white-value">0 %</output></label><label class="light-setting-control light-color-temp-control" hidden><span>Temperatura de color (mired)</span><input class="light-color-temp" type="number" min="1" max="65535" step="1" inputmode="numeric" aria-label="Temperatura de color en mireds"></label><section class="climate-option-field light-effect-field" hidden><button type="button" class="climate-selector-toggle light-effect-toggle" aria-expanded="false"><span class="climate-field-title">Efecto</span><span class="climate-selector-current"><span class="climate-selector-current-label">Ninguno</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips light-effects" hidden></div></section><label class="light-setting-control light-transition-control"><span>Transición</span><select class="light-transition" aria-label="Duración de transición"><option value="0">Instantánea</option><option value="0.1">0,1 s</option><option value="0.3" selected>0,3 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+
     const colorInput=card.querySelector(".light-color");
     const brightnessInput=card.querySelector(".light-brightness");
+    const whiteInput=card.querySelector(".light-white");
+    const colorTempInput=card.querySelector(".light-color-temp");
+    const transitionInput=card.querySelector(".light-transition");
+    const effectField=card.querySelector(".light-effect-field");
+    const effectToggle=card.querySelector(".light-effect-toggle");
+    const effectsContainer=card.querySelector(".light-effects");
+    const effectCurrent=effectField.querySelector(".climate-selector-current-label");
+    const effectSelector=optionControl.createDropdownSelector({field:effectField,toggle:effectToggle,container:effectsContainer,scope:card});
+    card._effectSelector=effectSelector;
 
     const currentSettings=()=>({
       color:colorInput.value,
       brightness:Number(brightnessInput.value),
+      whiteValue:Number(whiteInput.value),
+      colorTemp:numeric(colorTempInput.value),
+      transition:Number(transitionInput.value),
       supportsColor:!card.querySelector(".light-color-control").hidden,
-      supportsBrightness:!card.querySelector(".brightness-control").hidden
+      supportsBrightness:!card.querySelector(".brightness-control").hidden,
+      supportsWhite:!card.querySelector(".light-white-control").hidden,
+      supportsColorTemperature:!card.querySelector(".light-color-temp-control").hidden,
+      minMireds:card._lightView?.minMireds??null,
+      maxMireds:card._lightView?.maxMireds??null
     });
+
+    const setDraft=(draft)=>{
+      if(card._lightDraftTimer)clearTimeout(card._lightDraftTimer);
+      card._lightDraft={...draft,expiresAt:Date.now()+4000};
+      card._lightDraftTimer=setTimeout(()=>{
+        card._lightDraft=null;
+        if(card._lastEntity)updateLightCard(card,card._lastEntity);
+      },4100);
+    };
 
     const sendSettings=async()=>{
       if(card._lightTimer)clearTimeout(card._lightTimer);
@@ -944,29 +1011,38 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
       if(!card._lightDirty)return;
       card._lightDirty=false;
       const settings=currentSettings();
-      if(card._lightDraftTimer)clearTimeout(card._lightDraftTimer);
-      card._lightDraft={...settings,expiresAt:Date.now()+3000};
-      card._lightDraftTimer=setTimeout(()=>{
-        card._lightDraft=null;
-        if(card._lastEntity)updateLightCard(card,card._lastEntity);
-      },3100);
+      setDraft(settings);
       await onCommand(entity.id,"turn_on",buildLightCommandParams(settings));
     };
 
-    const scheduleSettings=(delay)=>{
+    const scheduleSettings=(delay=100)=>{
       card._lightDirty=true;
       if(card._lightTimer)clearTimeout(card._lightTimer);
       card._lightTimer=setTimeout(()=>{sendSettings();},delay);
     };
 
+    const sendEffect=async(value)=>{
+      if(card._lightDirty)await sendSettings();
+      const transition=Number(transitionInput.value);
+      setDraft({effect:value,transition});
+      effectCurrent.textContent=value==="None"?"Ninguno":value;
+      await onCommand(entity.id,"turn_on",buildLightCommandParams({effect:value,transition}));
+    };
+    card._sendLightEffect=sendEffect;
+
     brightnessInput.addEventListener("input",()=>{
       card.querySelector(".brightness-value").textContent=`${Math.round(Number(brightnessInput.value)/255*100)} %`;
     });
     brightnessInput.addEventListener("change",()=>scheduleSettings(100));
+    whiteInput.addEventListener("input",()=>{
+      card.querySelector(".white-value").textContent=`${Math.round(Number(whiteInput.value)/255*100)} %`;
+    });
+    whiteInput.addEventListener("change",()=>scheduleSettings(100));
     colorInput.addEventListener("input",()=>{
       card.querySelector(".light-preview").style.backgroundColor=colorInput.value;
     });
     colorInput.addEventListener("change",()=>scheduleSettings(80));
+    colorTempInput.addEventListener("change",()=>scheduleSettings(100));
 
     buttonControl.configureButtonControl(card.querySelector(".light-on"),{label:"Encender",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
@@ -974,9 +1050,10 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     }});
     buttonControl.configureButtonControl(card.querySelector(".light-off"),{label:"Apagar",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
-      await onCommand(entity.id,"turn_off");
+      await onCommand(entity.id,"turn_off",buildLightCommandParams({transition:Number(transitionInput.value)}));
     }});
 
+    effectSelector.update([],null,{buttonClass:"climate-chip",onSelect:sendEffect});
     updateLightCard(card,entity);
     return card;
   }
@@ -984,16 +1061,22 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   function updateLightCard(card,entity){
     card._lastEntity=entity;
     const view=getLightPresentation(entity);
+    card._lightView=view;
     card.querySelector(".actuator-name").textContent=view.name;
     card.querySelector(".actuator-state").textContent=view.state;
     buttonControl.configureButtonControl(card.querySelector(".light-on"),{disabled:view.isOn,variant:"secondary"});
     buttonControl.configureButtonControl(card.querySelector(".light-off"),{disabled:!view.isOn,variant:"secondary"});
     card.classList.toggle("entity-active",view.isOn);
+
     const colorControl=card.querySelector(".light-color-control");
     const brightnessControl=card.querySelector(".brightness-control");
+    const whiteControl=card.querySelector(".light-white-control");
+    const colorTempControl=card.querySelector(".light-color-temp-control");
     colorControl.hidden=!view.supportsColor;
     brightnessControl.hidden=!view.supportsBrightness;
-    card.classList.toggle("has-extra-controls",view.supportsColor||view.supportsBrightness);
+    whiteControl.hidden=!view.supportsWhite;
+    colorTempControl.hidden=!view.supportsColorTemperature;
+    card.classList.toggle("has-extra-controls",view.supportsColor||view.supportsBrightness||view.supportsWhite||view.supportsColorTemperature||view.supportsEffects);
 
     let draft=card._lightDraft;
     if(draft&&Date.now()>=draft.expiresAt){
@@ -1001,16 +1084,12 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
       draft=null;
     }
     if(draft){
-      const colorMatches=!draft.supportsColor||(
-        view.supportsColor&&
-        Number(view.color.r)===Number.parseInt(draft.color.slice(1,3),16)&&
-        Number(view.color.g)===Number.parseInt(draft.color.slice(3,5),16)&&
-        Number(view.color.b)===Number.parseInt(draft.color.slice(5,7),16)
-      );
-      const brightnessMatches=!draft.supportsBrightness||(
-        view.supportsBrightness&&view.brightness===draft.brightness
-      );
-      if(colorMatches&&brightnessMatches){
+      const colorMatches=!draft.supportsColor||(view.supportsColor&&view.color&&Number(view.color.r)===Number.parseInt(draft.color.slice(1,3),16)&&Number(view.color.g)===Number.parseInt(draft.color.slice(3,5),16)&&Number(view.color.b)===Number.parseInt(draft.color.slice(5,7),16));
+      const brightnessMatches=!draft.supportsBrightness||(view.supportsBrightness&&view.brightness===channel(draft.brightness));
+      const whiteMatches=!draft.supportsWhite||(view.supportsWhite&&view.whiteValue===channel(draft.whiteValue));
+      const colorTempMatches=!draft.supportsColorTemperature||(view.supportsColorTemperature&&(draft.colorTemp===null?view.colorTemp===null:view.colorTemp===Math.round(Number(draft.colorTemp))));
+      const effectConfirmed=draft.effect===undefined||view.effect===draft.effect;
+      if(colorMatches&&brightnessMatches&&whiteMatches&&colorTempMatches&&effectConfirmed){
         card._lightDraft=null;
         if(card._lightDraftTimer)clearTimeout(card._lightDraftTimer);
         draft=null;
@@ -1018,20 +1097,41 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
     }
 
     if(view.supportsColor){
-      const hex=draft?.supportsColor?draft.color:`#${channelHex(view.color.r)}${channelHex(view.color.g)}${channelHex(view.color.b)}`;
+      const hex=draft?.supportsColor?draft.color:`#${channelHex(view.color?.r)}${channelHex(view.color?.g)}${channelHex(view.color?.b)}`;
       const input=card.querySelector(".light-color");
       if(!draft&&document.activeElement!==input)input.value=hex;
       if(draft)input.value=hex;
       card.querySelector(".light-preview").style.backgroundColor=hex;
     }
     if(view.supportsBrightness){
-      const brightness=draft?.supportsBrightness?draft.brightness:view.brightness;
+      const brightness=draft?.supportsBrightness?channel(draft.brightness):view.brightness;
       const input=card.querySelector(".light-brightness");
       if(!draft&&document.activeElement!==input)input.value=String(brightness);
       if(draft)input.value=String(brightness);
       card.querySelector(".brightness-value").textContent=`${Math.round(brightness/255*100)} %`;
       input.style.setProperty("--range-progress",(brightness/255*100)+"%");
     }
+    if(view.supportsWhite){
+      const white=draft?.supportsWhite?channel(draft.whiteValue):view.whiteValue;
+      const input=card.querySelector(".light-white");
+      if(!draft&&document.activeElement!==input)input.value=String(white);
+      if(draft)input.value=String(white);
+      card.querySelector(".white-value").textContent=`${Math.round(white/255*100)} %`;
+      input.style.setProperty("--range-progress",(white/255*100)+"%");
+    }
+    if(view.supportsColorTemperature){
+      const input=card.querySelector(".light-color-temp");
+      const value=draft?.supportsColorTemperature?draft.colorTemp:view.colorTemp;
+      if(!draft&&document.activeElement!==input&&value!==null)input.value=String(value);
+      if(draft&&draft.supportsColorTemperature)input.value=String(value??"");
+      if(view.minMireds!==null)input.min=String(view.minMireds);
+      else input.removeAttribute("min");
+      if(view.maxMireds!==null)input.max=String(view.maxMireds);
+      else input.max="65535";
+    }
+    const effectCurrent=card.querySelector(".climate-selector-current-label");
+    effectCurrent.textContent=view.effect==="None"?"Ninguno":view.effect;
+    card._effectSelector.update(view.effects,view.effect,{buttonClass:"climate-chip",onSelect:value=>card._sendLightEffect(value)});
   }
 
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
@@ -1330,7 +1430,7 @@ return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSel
       binary_sensor: adapt(createBinarySensorCard, updateBinarySensorCard),
       switch: adapt(createSwitchCard, updateSwitchCard),
       button: adapt(createButtonCard, updateButtonCard),
-      light: adapt(createLightCard, updateLightCard),
+      light: adapt(createLightCard, updateLightCard, true),
       fan: adapt(createFanCard, updateFanCard),
       climate: adapt(createClimateCard, updateClimateCard, true),
       cover: adapt(createCoverCard, updateCoverCard, true),
@@ -1396,7 +1496,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.23.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.24.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
