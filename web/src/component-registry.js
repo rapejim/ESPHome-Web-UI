@@ -52,7 +52,7 @@
       binary_sensor: adapt(createBinarySensorCard, updateBinarySensorCard),
       switch: adapt(createSwitchCard, updateSwitchCard),
       button: adapt(createButtonCard, updateButtonCard),
-      light: adapt(createLightCard, updateLightCard),
+      light: adapt(createLightCard, updateLightCard, true),
       fan: adapt(createFanCard, updateFanCard),
       climate: adapt(createClimateCard, updateClimateCard, true),
       cover: adapt(createCoverCard, updateCoverCard, true),
