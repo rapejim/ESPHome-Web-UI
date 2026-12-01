@@ -112,8 +112,8 @@
 
     buttonControl.configureButtonControl(card.querySelector(".cover-stop"), { hidden: !view.isMoving, variant: "primary" });
     buttonControl.configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
-    buttonControl.configureButtonControl(card.querySelector(".cover-open"), { disabled: view.state === "OPEN" && !view.isMoving, variant: "secondary" });
-    buttonControl.configureButtonControl(card.querySelector(".cover-close"), { disabled: view.state === "CLOSED" && !view.isMoving, variant: "secondary" });
+    buttonControl.configureButtonControl(card.querySelector(".cover-open"), { disabled: !view.assumedState && view.state === "OPEN" && !view.isMoving, variant: "secondary" });
+    buttonControl.configureButtonControl(card.querySelector(".cover-close"), { disabled: !view.assumedState && view.state === "CLOSED" && !view.isMoving, variant: "secondary" });
 
     let draft = card._coverDraft;
     if (draft && Date.now() >= draft.expiresAt) {
