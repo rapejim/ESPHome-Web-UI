@@ -164,6 +164,10 @@ test("light card renders detail capabilities and sends a selected effect",async(
       attributes:{color_mode:"rgbw",brightness:180,color:{r:255,g:0,b:0,w:64},white_value:64,color_temp:250,effect:"None",effects:["None","Arcoiris","Pulso"]}
     });
     assert.equal(card.querySelector(".climate-selector-current-label").textContent,"Pulso","an unconfirmed effect draft must survive an older SSE state");
+    const colorTempInput=card.querySelector(".light-color-temp");
+    colorTempInput.value="";
+    colorTempInput.dispatch("change");
+    assert.notEqual(card._lightDirty,true,"an empty color temperature must not schedule a turn_on command");
     assert.equal(card.querySelector(".light-effects").children.find(button=>button.dataset.value==="Pulso").getAttribute("aria-pressed"),"true");
     assert.equal(calls.length,1);
     assert.equal(calls[0][0],"light.rgbw");

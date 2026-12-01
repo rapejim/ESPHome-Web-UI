@@ -162,7 +162,11 @@
       card.querySelector(".light-preview").style.backgroundColor=colorInput.value;
     });
     colorInput.addEventListener("change",()=>scheduleSettings(80));
-    colorTempInput.addEventListener("change",()=>scheduleSettings(100));
+    colorTempInput.addEventListener("change",()=>{
+      const value=numeric(colorTempInput.value);
+      if(value===null||value<=0)return;
+      scheduleSettings(100);
+    });
 
     buttonControl.configureButtonControl(card.querySelector(".light-on"),{label:"Encender",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();

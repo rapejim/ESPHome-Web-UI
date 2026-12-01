@@ -1043,7 +1043,11 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
       card.querySelector(".light-preview").style.backgroundColor=colorInput.value;
     });
     colorInput.addEventListener("change",()=>scheduleSettings(80));
-    colorTempInput.addEventListener("change",()=>scheduleSettings(100));
+    colorTempInput.addEventListener("change",()=>{
+      const value=numeric(colorTempInput.value);
+      if(value===null||value<=0)return;
+      scheduleSettings(100);
+    });
 
     buttonControl.configureButtonControl(card.querySelector(".light-on"),{label:"Encender",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
@@ -1498,7 +1502,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.24.2</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.24.3</span> · Sin servicios externos</footer>
       </main>
     `;
 
