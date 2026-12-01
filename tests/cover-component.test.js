@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { getCoverPresentation, buildCoverCommandParams } = require("../web/src/cover-component.js");
+const { getCoverPresentation, buildCoverCommandParams, updateCoverCard } = require("../web/src/cover-component.js");
 
 test("cover detects real position, tilt and movement capabilities", () => {
   const view = getCoverPresentation({ name: "Persiana", state: "OPEN", attributes: { position: 0.6, tilt: 0.25, current_operation: "OPENING" } });
@@ -65,4 +65,87 @@ test("cover command parameters are clamped and omit invalid values", () => {
 test("cover component exports its view model to the browser global", () => {
   assert.equal(globalThis.getCoverPresentation, getCoverPresentation);
   assert.equal(globalThis.buildCoverCommandParams, buildCoverCommandParams);
+});
+
+function createFakeElement(className = "") {
+  const listeners = new Map();
+  const classes = new Set(className.split(/\\s+/).filter(Boolean));
+  return {
+    className,
+    textContent: "",
+    hidden: false,
+    disabled: false,
+    value: "0",
+    min: "0",
+    max: "100",
+    type: "button",
+    style: { setProperty() {} },
+    attributes: {},
+    addEventListener(name, callback) { listeners.set(name, callback); },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    classList: {
+      toggle(name, force) {
+        const enabled = force === undefined ? !classes.has(name) : !!force;
+        if (enabled) classes.add(name);
+        else classes.delete(name);
+        return enabled;
+      },
+      contains(name) { return classes.has(name); },
+    },
+  };
+}
+
+function createFakeCoverCard() {
+  const elements = new Map([
+    [".actuator-name", createFakeElement()],
+    [".cover-state", createFakeElement()],
+    [".cover-position-control", createFakeElement()],
+    [".cover-tilt-control", createFakeElement()],
+    [".cover-position", createFakeElement()],
+    [".cover-tilt", createFakeElement()],
+    [".cover-position-value", createFakeElement()],
+    [".cover-tilt-value", createFakeElement()],
+    [".cover-open", createFakeElement("button secondary")],
+    [".cover-close", createFakeElement("button secondary")],
+    [".cover-stop", createFakeElement("button primary")],
+    [".cover-stop-tilt", createFakeElement("button secondary")],
+  ]);
+  return {
+    classList: { toggle() {} },
+    querySelector(selector) { return elements.get(selector); },
+    elements,
+  };
+}
+
+test("DOM update hides assumed position and leaves explicit open/close actions enabled", () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { activeElement: null };
+  try {
+    const card = createFakeCoverCard();
+    updateCoverCard(card, { state: "OPEN", attributes: { position: 0.7, assumed_state: true, current_operation: "OPENING" } });
+    assert.equal(card.elements.get(".cover-position-control").hidden, true);
+    assert.equal(card.elements.get(".cover-state").textContent, "Abriendo");
+    assert.equal(card.elements.get(".cover-stop").hidden, false);
+    assert.equal(card.elements.get(".cover-open").disabled, false);
+    assert.equal(card.elements.get(".cover-close").disabled, false);
+    assert.equal(card.elements.get(".cover-stop-tilt").hidden, true);
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
+});
+
+test("DOM update exposes stop-tilt only for an explicitly advertised capability", () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { activeElement: null };
+  try {
+    const card = createFakeCoverCard();
+    updateCoverCard(card, { state: "OPEN", attributes: { tilt: 0.4, supports_stop_tilt: true, current_operation: "OPENING" } });
+    assert.equal(card.elements.get(".cover-tilt-control").hidden, false);
+    assert.equal(card.elements.get(".cover-stop-tilt").hidden, false);
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
 });
