@@ -157,6 +157,8 @@ test("light card renders detail capabilities and sends a selected effect",async(
     assert.equal(card.querySelector(".light-effect-field").hidden,false);
     const pulse=card.querySelector(".light-effects").children.find(button=>button.dataset.value==="Pulso");
     assert.ok(pulse);
+    assert.equal(pulse.textContent,"Pulso","effect options must have visible labels");
+    assert.equal(card.querySelector(".light-effects").children.find(button=>button.dataset.value==="None").textContent,"Ninguno");
     pulse.dispatch("click");
     await Promise.resolve();
     require("../web/src/light-component.js").updateLightCard(card,{
