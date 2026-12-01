@@ -1143,74 +1143,153 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
 });
 
-(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
-"use strict";
-function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
-function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
-function getFanSpeedProgress(value,min=1,max=1){return range.getRangeProgress(value,min,max);}
-function buildFanCommandParams(o){const p=new URLSearchParams();if(o.supportsSpeed){const max=Math.max(1,Math.floor(Number(o.speedCount)||1)),n=Math.floor(Number(o.speedLevel));if(Number.isFinite(n))p.set("speed_level",String(Math.max(1,Math.min(max,n))));}if(o.supportsOscillation)p.set("oscillation",o.oscillation?"ON":"OFF");return p;}
-function createFanCard(e,send,api){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
-const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");
-const updateSpeedPresentation=()=>range.paintRangeControl(speed,c.querySelector(".fan-speed-value"));
-const sendSettings=async()=>{if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=null;if(!c._fanDirty)return;c._fanDirty=false;const params=buildFanCommandParams({speedLevel:speed.value,speedCount:Number(speed.max),oscillation:osc.checked,supportsSpeed:!c.querySelector(".fan-speed-control").hidden,supportsOscillation:!c.querySelector(".fan-oscillation-control").hidden});if(params.toString()){c._fanDraft={speedLevel:Number(speed.value),oscillation:osc.checked,expiresAt:Date.now()+3000};if(c._fanDraftTimer)clearTimeout(c._fanDraftTimer);c._fanDraftTimer=setTimeout(()=>{c._fanDraft=null;if(c._lastEntity)updateFanCard(c,c._lastEntity);},3100);await send(e.id,"turn_on",params);}};
-const schedule=()=>{c._fanDirty=true;if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=setTimeout(sendSettings,100);};
-speed.addEventListener("input",updateSpeedPresentation);
-speed.addEventListener("change",schedule);
-osc.addEventListener("change",schedule);
-buttonControl.configureButtonControl(c.querySelector(".fan-on"),{label:"Encender",variant:"primary",onClick:()=>send(e.id,"turn_on")});
-buttonControl.configureButtonControl(c.querySelector(".fan-off"),{label:"Apagar",variant:"secondary",onClick:()=>send(e.id,"turn_off")});
-updateFanCard(c,e);return c;}
-function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;buttonControl.configureButtonControl(c.querySelector(".fan-on"),{disabled:v.isOn,variant:"primary"});buttonControl.configureButtonControl(c.querySelector(".fan-off"),{disabled:!v.isOn,variant:"secondary"});c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}range.paintRangeControl(speed,c.querySelector(".fan-speed-value"));}
-return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,createFanCard,updateFanCard};});
+(function (root, factory) {
+  const range = root?.ESPHomeRangeControl || (typeof require === "function" ? require("./range-control.js") : null);
+  const buttons = root?.ESPHomeButtonControl || (typeof require === "function" ? require("./button-control.js") : null);
+  const api = factory(range, buttons);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) Object.assign(root, api);
+})(typeof globalThis !== "undefined" ? globalThis : this, function (range, buttonControl) {
+  "use strict";
 
-(function(root,factory){const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);const api=factory(range,buttons);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(range,buttonControl){
-"use strict";
-const finite=value=>value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value));
-const clamp=value=>Math.max(0,Math.min(1,Number(value)));
-function getCoverPresentation(entity){
- const a=entity.attributes||{},position=finite(a.position)?Number(a.position):null,tilt=finite(a.tilt)?Number(a.tilt):null;
- const operation=String(a.current_operation||"IDLE").toUpperCase(),state=String(entity.state||a.state||"").toUpperCase();
- const isMoving=operation==="OPENING"||operation==="CLOSING",positionKnown=position!==null;
- const status=operation==="OPENING"?"Abriendo":operation==="CLOSING"?"Cerrando":positionKnown?((a.assumed_state===true?"Posición estimada: ":"Posición: ")+Math.round(clamp(position)*100)+" %"):state==="OPEN"?"Abierta":state==="CLOSED"?"Cerrada":"Estado desconocido";
- return {name:entity.name||entity.objectId||"Persiana",state,status,operation,isMoving,position:position===null?null:clamp(position),tilt:tilt===null?null:clamp(tilt),supportsPosition:Object.prototype.hasOwnProperty.call(a,"position")&&finite(a.position),supportsTilt:Object.prototype.hasOwnProperty.call(a,"tilt")&&finite(a.tilt),assumedState:a.assumed_state===true};
-}
-function buildCoverCommandParams({position,tilt}={}){
- const params=new URLSearchParams();
- if(finite(position))params.set("position",String(clamp(position)));
- if(finite(tilt))params.set("tilt",String(clamp(tilt)));
- return params;
-}
-function createCoverCard(entity,onCommand,api){
- const card=document.createElement("article");card.className="card actuator-card cover-card";card.dataset.entityId=entity.id;
- card.innerHTML='<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button></div>';
- const position=card.querySelector(".cover-position"),tilt=card.querySelector(".cover-tilt");
- const sendSlider=(kind)=>{const input=kind==="position"?position:tilt;if(card._coverTimers?.[kind])clearTimeout(card._coverTimers[kind]);card._coverTimers=card._coverTimers||{};card._coverTimers[kind]=setTimeout(()=>{const value=Number(input.value)/100,params=buildCoverCommandParams(kind==="position"?{position:value}:{tilt:value});if(!params.toString())return;card._coverDraft={...(card._coverDraft||{}),[kind]:value,expiresAt:Date.now()+3000};if(card._coverDraftTimer)clearTimeout(card._coverDraftTimer);card._coverDraftTimer=setTimeout(()=>{card._coverDraft=null;if(card._lastEntity)updateCoverCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);},100);};
- const paint=(input,output)=>range.paintRangeControl(input,output,{formatValue:value=>Math.round(value)+" %"});
- position.addEventListener("input",()=>paint(position,card.querySelector(".cover-position-value")));
- tilt.addEventListener("input",()=>paint(tilt,card.querySelector(".cover-tilt-value")));
- position.addEventListener("change",()=>sendSlider("position"));tilt.addEventListener("change",()=>sendSlider("tilt"));
- buttonControl.configureButtonControl(card.querySelector(".cover-open"),{label:"Abrir",variant:"secondary",onClick:()=>onCommand(entity.id,"open")});
- buttonControl.configureButtonControl(card.querySelector(".cover-close"),{label:"Cerrar",variant:"secondary",onClick:()=>onCommand(entity.id,"close")});
- buttonControl.configureButtonControl(card.querySelector(".cover-stop"),{label:"Detener",variant:"primary",onClick:()=>onCommand(entity.id,"stop")});
- updateCoverCard(card,entity);return card;
-}
-function updateCoverCard(card,entity){
- card._lastEntity=entity;const view=getCoverPresentation(entity);
- card.querySelector(".actuator-name").textContent=view.name;card.querySelector(".cover-state").textContent=view.status;
- card.classList.toggle("entity-active",view.isMoving);card.classList.toggle("cover-assumed",view.assumedState);
- const positionControl=card.querySelector(".cover-position-control"),tiltControl=card.querySelector(".cover-tilt-control");
- positionControl.hidden=!view.supportsPosition;tiltControl.hidden=!view.supportsTilt;
- card.classList.toggle("has-extra-controls",view.supportsPosition||view.supportsTilt);
- buttonControl.configureButtonControl(card.querySelector(".cover-stop"),{hidden:!view.isMoving,variant:"primary"});
- buttonControl.configureButtonControl(card.querySelector(".cover-open"),{disabled:view.state==="OPEN"&&!view.isMoving,variant:"secondary"});
- buttonControl.configureButtonControl(card.querySelector(".cover-close"),{disabled:view.state==="CLOSED"&&!view.isMoving,variant:"secondary"});
- let draft=card._coverDraft;if(draft&&Date.now()>=draft.expiresAt){card._coverDraft=null;draft=null;}
- if(draft&&((draft.position===undefined||view.position===draft.position)&&(draft.tilt===undefined||view.tilt===draft.tilt))){card._coverDraft=null;if(card._coverDraftTimer)clearTimeout(card._coverDraftTimer);draft=null;}
- if(view.supportsPosition){const value=draft?.position??view.position??0;const input=card.querySelector(".cover-position");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-position-value"));}
- if(view.supportsTilt){const value=draft?.tilt??view.tilt??0;const input=card.querySelector(".cover-tilt");if(document.activeElement!==input||draft)input.value=String(Math.round(value*100));paintRange(input,card.querySelector(".cover-tilt-value"));}
-}
-function paintRange(input,output){range.paintRangeControl(input,output,{formatValue:value=>Math.round(value)+" %"});}
-return{getCoverPresentation,buildCoverCommandParams,createCoverCard,updateCoverCard};
+  const finite = value => value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value));
+  const clamp = value => Math.max(0, Math.min(1, Number(value)));
+
+  function getCoverPresentation(entity) {
+    const attributes = entity.attributes || {};
+    const assumedState = attributes.assumed_state === true;
+    const rawPosition = finite(attributes.position) ? Number(attributes.position) : null;
+    const tilt = finite(attributes.tilt) ? clamp(attributes.tilt) : null;
+    const stateValue = String(entity.state || attributes.state || "").toUpperCase();
+    const fallbackValue = finite(attributes.value) ? Number(attributes.value) : null;
+    const state = stateValue || (fallbackValue !== null ? (fallbackValue > 0 ? "OPEN" : "CLOSED") : "");
+    const operation = String(attributes.current_operation || "IDLE").toUpperCase();
+    const isMoving = operation === "OPENING" || operation === "CLOSING";
+    const supportsPosition = rawPosition !== null && !assumedState;
+    const supportsTilt = tilt !== null;
+    const supportsStopTilt = attributes.supports_stop_tilt === true;
+
+    let status;
+    if (operation === "OPENING") status = "Abriendo";
+    else if (operation === "CLOSING") status = "Cerrando";
+    else if (assumedState && (state === "OPEN" || state === "CLOSED")) {
+      status = state === "OPEN" ? "Abierta (estado estimado)" : "Cerrada (estado estimado)";
+    } else if (supportsPosition) {
+      status = "Posición: " + Math.round(clamp(rawPosition) * 100) + " %";
+    } else if (state === "OPEN") status = "Abierta";
+    else if (state === "CLOSED") status = "Cerrada";
+    else status = "Estado desconocido";
+
+    return {
+      name: entity.name || entity.objectId || "Persiana",
+      state,
+      status,
+      operation,
+      isMoving,
+      position: supportsPosition ? clamp(rawPosition) : null,
+      tilt,
+      supportsPosition,
+      supportsTilt,
+      supportsStopTilt,
+      assumedState,
+    };
+  }
+
+  function buildCoverCommandParams({ position, tilt } = {}) {
+    const params = new URLSearchParams();
+    if (finite(position)) params.set("position", String(clamp(position)));
+    if (finite(tilt)) params.set("tilt", String(clamp(tilt)));
+    return params;
+  }
+
+  function createCoverCard(entity, onCommand, api) {
+    const card = document.createElement("article");
+    card.className = "card actuator-card cover-card";
+    card.dataset.entityId = entity.id;
+    card.innerHTML = '<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button><button class="button secondary cover-stop-tilt" type="button" hidden>Detener inclinación</button></div>';
+
+    const position = card.querySelector(".cover-position");
+    const tilt = card.querySelector(".cover-tilt");
+    const sendSlider = kind => {
+      const input = kind === "position" ? position : tilt;
+      if (card._coverTimers?.[kind]) clearTimeout(card._coverTimers[kind]);
+      card._coverTimers = card._coverTimers || {};
+      card._coverTimers[kind] = setTimeout(() => {
+        const value = Number(input.value) / 100;
+        const params = buildCoverCommandParams(kind === "position" ? { position: value } : { tilt: value });
+        if (!params.toString()) return;
+        card._coverDraft = { ...(card._coverDraft || {}), [kind]: value, expiresAt: Date.now() + 3000 };
+        if (card._coverDraftTimer) clearTimeout(card._coverDraftTimer);
+        card._coverDraftTimer = setTimeout(() => {
+          card._coverDraft = null;
+          if (card._lastEntity) updateCoverCard(card, card._lastEntity);
+        }, 3100);
+        onCommand(entity.id, "set", params);
+      }, 100);
+    };
+    const paint = (input, output) => range.paintRangeControl(input, output, { formatValue: value => Math.round(value) + " %" });
+
+    position.addEventListener("input", () => paint(position, card.querySelector(".cover-position-value")));
+    tilt.addEventListener("input", () => paint(tilt, card.querySelector(".cover-tilt-value")));
+    position.addEventListener("change", () => sendSlider("position"));
+    tilt.addEventListener("change", () => sendSlider("tilt"));
+    buttonControl.configureButtonControl(card.querySelector(".cover-open"), { label: "Abrir", variant: "secondary", onClick: () => onCommand(entity.id, "open") });
+    buttonControl.configureButtonControl(card.querySelector(".cover-close"), { label: "Cerrar", variant: "secondary", onClick: () => onCommand(entity.id, "close") });
+    buttonControl.configureButtonControl(card.querySelector(".cover-stop"), { label: "Detener", variant: "primary", onClick: () => onCommand(entity.id, "stop") });
+    buttonControl.configureButtonControl(card.querySelector(".cover-stop-tilt"), { label: "Detener inclinación", variant: "secondary", onClick: () => onCommand(entity.id, "stop_tilt") });
+    updateCoverCard(card, entity);
+    return card;
+  }
+
+  function updateCoverCard(card, entity) {
+    card._lastEntity = entity;
+    const view = getCoverPresentation(entity);
+    card.querySelector(".actuator-name").textContent = view.name;
+    card.querySelector(".cover-state").textContent = view.status;
+    card.classList.toggle("entity-active", view.isMoving);
+    card.classList.toggle("cover-assumed", view.assumedState);
+
+    const positionControl = card.querySelector(".cover-position-control");
+    const tiltControl = card.querySelector(".cover-tilt-control");
+    positionControl.hidden = !view.supportsPosition;
+    tiltControl.hidden = !view.supportsTilt;
+    card.classList.toggle("has-extra-controls", view.supportsPosition || view.supportsTilt);
+
+    buttonControl.configureButtonControl(card.querySelector(".cover-stop"), { hidden: !view.isMoving, variant: "primary" });
+    buttonControl.configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
+    buttonControl.configureButtonControl(card.querySelector(".cover-open"), { disabled: view.state === "OPEN" && !view.isMoving, variant: "secondary" });
+    buttonControl.configureButtonControl(card.querySelector(".cover-close"), { disabled: view.state === "CLOSED" && !view.isMoving, variant: "secondary" });
+
+    let draft = card._coverDraft;
+    if (draft && Date.now() >= draft.expiresAt) {
+      card._coverDraft = null;
+      draft = null;
+    }
+    if (draft && ((draft.position === undefined || view.position === draft.position) && (draft.tilt === undefined || view.tilt === draft.tilt))) {
+      card._coverDraft = null;
+      if (card._coverDraftTimer) clearTimeout(card._coverDraftTimer);
+      draft = null;
+    }
+
+    if (view.supportsPosition) {
+      const value = draft?.position ?? view.position ?? 0;
+      const input = card.querySelector(".cover-position");
+      if (document.activeElement !== input || draft) input.value = String(Math.round(value * 100));
+      paintRange(input, card.querySelector(".cover-position-value"));
+    }
+    if (view.supportsTilt) {
+      const value = draft?.tilt ?? view.tilt ?? 0;
+      const input = card.querySelector(".cover-tilt");
+      if (document.activeElement !== input || draft) input.value = String(Math.round(value * 100));
+      paintRange(input, card.querySelector(".cover-tilt-value"));
+    }
+  }
+
+  function paintRange(input, output) {
+    range.paintRangeControl(input, output, { formatValue: value => Math.round(value) + " %" });
+  }
+
+  return { getCoverPresentation, buildCoverCommandParams, createCoverCard, updateCoverCard };
 });
 
 (function(root,factory){
@@ -1502,7 +1581,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.24.4</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.25.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
