@@ -20,7 +20,8 @@
     const supportsColor=!!color&&["r","g","b"].every(key=>finite(color[key]))||["rgb","rgbw","rgbct","rgbww"].includes(colorMode);
     const brightnessValue=numeric(attributes.brightness);
     const whiteValue=numeric(attributes.white_value??(colorMode==="rgbww"?undefined:color?.w));
-    const colorTemp=numeric(attributes.color_temp);
+    const colorTempValue=numeric(attributes.color_temp);
+    const colorTemp=colorTempValue!==null&&colorTempValue>0?colorTempValue:null;
     const minMireds=numeric(attributes.min_mireds);
     const maxMireds=numeric(attributes.max_mireds);
     const effects=list(attributes.effects);
@@ -69,7 +70,7 @@
     if(settings.supportsWhite&&finite(settings.whiteValue)){
       params.set("white_value",String(channel(settings.whiteValue)));
     }
-    if(settings.supportsColorTemperature&&finite(settings.colorTemp)){
+    if(settings.supportsColorTemperature&&finite(settings.colorTemp)&&Number(settings.colorTemp)>0){
       const min=settings.minMireds!==null&&settings.minMireds!==undefined?Number(settings.minMireds):1;
       const max=settings.maxMireds!==null&&settings.maxMireds!==undefined?Number(settings.maxMireds):65535;
       const value=Math.round(Number(settings.colorTemp));

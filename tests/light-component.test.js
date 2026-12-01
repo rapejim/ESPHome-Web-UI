@@ -49,6 +49,7 @@ test("light ignores malformed optional attributes instead of inventing capabilit
   assert.equal(view.supportsWhite,false);
   assert.equal(view.supportsColorTemperature,false);
   assert.deepEqual(view.effects,[]);
+  assert.equal(getLightPresentation({attributes:{color_temp:0}}).supportsColorTemperature,false);
 });
 
 test("RGBWW warm-white channel is not misclassified as the single RGBW white channel",()=>{
