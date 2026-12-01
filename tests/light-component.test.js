@@ -159,6 +159,12 @@ test("light card renders detail capabilities and sends a selected effect",async(
     assert.ok(pulse);
     pulse.dispatch("click");
     await Promise.resolve();
+    require("../web/src/light-component.js").updateLightCard(card,{
+      id:"light.rgbw",name:"Tira RGBW",state:"ON",
+      attributes:{color_mode:"rgbw",brightness:180,color:{r:255,g:0,b:0,w:64},white_value:64,color_temp:250,effect:"None",effects:["None","Arcoiris","Pulso"]}
+    });
+    assert.equal(card.querySelector(".climate-selector-current-label").textContent,"Pulso","an unconfirmed effect draft must survive an older SSE state");
+    assert.equal(card.querySelector(".light-effects").children.find(button=>button.dataset.value==="Pulso").getAttribute("aria-pressed"),"true");
     assert.equal(calls.length,1);
     assert.equal(calls[0][0],"light.rgbw");
     assert.equal(calls[0][1],"turn_on");

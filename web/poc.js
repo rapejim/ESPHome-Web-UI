@@ -1130,9 +1130,10 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
       if(view.maxMireds!==null)input.max=String(view.maxMireds);
       else input.max="65535";
     }
+    const selectedEffect=typeof draft?.effect==="string"?draft.effect:view.effect;
     const effectCurrent=card.querySelector(".climate-selector-current-label");
-    effectCurrent.textContent=view.effect==="None"?"Ninguno":view.effect;
-    card._effectSelector.update(view.effects,view.effect,{buttonClass:"climate-chip",onSelect:value=>card._sendLightEffect(value)});
+    effectCurrent.textContent=selectedEffect==="None"?"Ninguno":selectedEffect;
+    card._effectSelector.update(view.effects,selectedEffect,{buttonClass:"climate-chip",onSelect:value=>card._sendLightEffect(value)});
   }
 
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
@@ -1497,7 +1498,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.24.1</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.24.2</span> · Sin servicios externos</footer>
       </main>
     `;
 

@@ -249,9 +249,10 @@
       if(view.maxMireds!==null)input.max=String(view.maxMireds);
       else input.max="65535";
     }
+    const selectedEffect=typeof draft?.effect==="string"?draft.effect:view.effect;
     const effectCurrent=card.querySelector(".climate-selector-current-label");
-    effectCurrent.textContent=view.effect==="None"?"Ninguno":view.effect;
-    card._effectSelector.update(view.effects,view.effect,{buttonClass:"climate-chip",onSelect:value=>card._sendLightEffect(value)});
+    effectCurrent.textContent=selectedEffect==="None"?"Ninguno":selectedEffect;
+    card._effectSelector.update(view.effects,selectedEffect,{buttonClass:"climate-chip",onSelect:value=>card._sendLightEffect(value)});
   }
 
   return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
