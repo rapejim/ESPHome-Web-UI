@@ -97,3 +97,18 @@ test("number module publishes browser globals for view and update functions",()=
  assert.equal(typeof context.getNumberPresentation,"function");
  assert.equal(typeof context.updateNumberCard,"function");
 });
+
+test("box mode clamps the displayed value only when a complete valid range exists",()=>{
+ const previous=global.document;global.document={activeElement:null};
+ try{
+  const {card,elements}=makeCard();
+  updateNumberCard(card,{id:"number/target",state:"35",attributes:{min_value:10,max_value:30,step:0.5,mode:1}});
+  assert.equal(elements[".number-input"].value,"30");
+  assert.equal(elements[".number-value"].textContent,"30.0");
+  const {card:partial,elements:partialElements}=makeCard();
+  updateNumberCard(partial,{id:"number/partial",state:"5.25",attributes:{min_value:10,step:0.25,mode:1}});
+  assert.equal(partialElements[".number-input"].value,"5.25");
+  assert.equal(partialElements[".number-input"].min,"");
+  assert.equal(partialElements[".number-input"].max,"");
+ }finally{if(previous===undefined)delete global.document;else global.document=previous;}
+});
