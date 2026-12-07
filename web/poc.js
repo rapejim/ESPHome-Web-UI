@@ -1427,7 +1427,7 @@ function createNumberCard(entity,onCommand,api){
   if(card._timer)clearTimeout(card._timer);
   const value=numeric.readNumericInputValue(card._usesSlider?slider:input);
   const params=buildNumberCommandParams(value,card._hasRange?Number(slider.min):null,card._hasRange?Number(slider.max):null);
-  if(params.has("value")){card._draft=value;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}
+  if(params.has("value")){card._draft=Number(params.get("value"));card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateNumberCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);}
  };
  slider.addEventListener("input",paint);slider.addEventListener("change",send);input.addEventListener("change",send);
  updateNumberCard(card,entity);return card;
@@ -1450,11 +1450,12 @@ function updateNumberCard(card,entity){
   else if(Date.now()<card._draftUntil)value=card._draft;else card._draft=null;
  }
  if(value===null){numeric.setNumericInputValue(slider,null);numeric.setNumericInputValue(input,null);output.textContent="—";return;}
+ const displayedValue=v.hasRange?clampNumber(value,v.min,v.max):value;
  if(card._usesSlider){
-  numeric.setNumericInputValue(slider,clampNumber(value,v.min,v.max),{step:v.step,unit:v.unit,output,formatValue:number=>formatNumber(number,v.step)+(v.unit?" "+v.unit:"")});
+  numeric.setNumericInputValue(slider,displayedValue,{step:v.step,unit:v.unit,output,formatValue:number=>formatNumber(number,v.step)+(v.unit?" "+v.unit:"")});
  }else{
-  numeric.setNumericInputValue(input,clampNumber(value,v.min,v.max),{step:v.step,unit:v.unit});
-  output.textContent=formatNumber(value,v.step)+(v.unit?" "+v.unit:"");
+  numeric.setNumericInputValue(input,displayedValue,{step:v.step,unit:v.unit});
+  output.textContent=formatNumber(displayedValue,v.step)+(v.unit?" "+v.unit:"");
  }
 }
 return{getNumberPresentation,clampNumber,buildNumberCommandParams,formatNumber,createNumberCard,updateNumberCard};
