@@ -1107,6 +1107,8 @@ return{getBinarySensorPresentation,createBinarySensorCard,updateBinarySensorCard
       if(!draft&&document.activeElement!==input)input.value=hex;
       if(draft)input.value=hex;
       card.querySelector(".light-preview").style.backgroundColor=hex;
+      // The card tint follows the light color (see --tint in the theme tokens).
+      if(/^#[0-9a-f]{6}$/i.test(hex))card.style.setProperty("--tint",[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)).join(" "));
     }
     if(view.supportsBrightness){
       const brightness=draft?.supportsBrightness?channel(draft.brightness):view.brightness;
@@ -1395,7 +1397,7 @@ return{isFanOn,getFanPresentation,getFanSpeedProgress,buildFanCommandParams,crea
     const draft=card._climateDraft;for(const input of target.querySelectorAll("input")){const key=input.dataset.key,server=key==="target_temperature"?v.targetTemperature:key==="target_temperature_low"?v.targetLow:v.targetHigh,pending=draft?number(draft[key]):null,desired=pending!==null?pending:server,output=input.parentElement.querySelector(".climate-temperature-value");numeric.setNumericInputValue(input,desired,{step:v.step,output,formatValue:value=>value===null?"—":Number(value).toFixed(1)+" "+v.unit});if(pending!==null&&server!==null&&Math.abs(server-pending)<0.001)delete draft[key];}
     if(draft&&!Object.keys(draft).length){card._climateDraft=null;if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);}
     makeChips(card.querySelector(".climate-fan-field"),v.fanModes,v.fanMode,"fan_mode",send);makeChips(card.querySelector(".climate-swing-field"),v.swingModes,v.swingMode,"swing_mode",send);makeChips(card.querySelector(".climate-preset-field"),v.presets,v.preset,"preset",send);
-card.classList.toggle("climate-active",v.mode!=="OFF");card.classList.toggle("entity-active",v.mode!=="OFF");
+card.classList.toggle("climate-active",v.mode!=="OFF");card.dataset.climateMode=String(v.mode||"off").toLowerCase();card.classList.toggle("entity-active",v.mode!=="OFF");
   }
   return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
 });
@@ -1551,6 +1553,35 @@ return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSel
   return { ESPHomeComponentRegistry, createDefaultESPHomeComponentRegistry, disposeComponentCard };
 });
 
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(){
+"use strict";
+// Theme choice: "auto" follows prefers-color-scheme; "light"/"dark" are kept in
+// localStorage. The resolved theme is written to <html data-theme>, which is
+// what the CSS tokens read.
+const THEME_STORAGE_KEY="esphome-web-ui.theme";
+const THEME_CHOICES=["auto","light","dark"];
+const THEME_LABELS={auto:"Auto",light:"Claro",dark:"Oscuro"};
+const THEME_NAMES={auto:"automático",light:"claro",dark:"oscuro"};
+function readThemeChoice(storage){try{const value=storage?.getItem(THEME_STORAGE_KEY);return THEME_CHOICES.includes(value)?value:"auto";}catch{return"auto";}}
+function resolveTheme(choice,prefersLight){return choice==="auto"?(prefersLight?"light":"dark"):choice;}
+function createThemeController({target,button=null,storage=null,media=null}={}){
+ let choice=readThemeChoice(storage);
+ const apply=()=>{
+  const theme=resolveTheme(choice,!!media?.matches);
+  if(target)target.dataset.theme=theme;
+  if(button){button.textContent=THEME_LABELS[choice];button.setAttribute("aria-label",`Tema ${THEME_NAMES[choice]}. Cambiar tema`);button.title=`Tema: ${THEME_NAMES[choice]}`;}
+  return theme;
+ };
+ const onMediaChange=()=>{if(choice==="auto")apply();};
+ const cycle=()=>{choice=THEME_CHOICES[(THEME_CHOICES.indexOf(choice)+1)%THEME_CHOICES.length];try{choice==="auto"?storage?.removeItem(THEME_STORAGE_KEY):storage?.setItem(THEME_STORAGE_KEY,choice);}catch{}return apply();};
+ media?.addEventListener?.("change",onMediaChange);
+ button?.addEventListener("click",cycle);
+ apply();
+ return{get choice(){return choice;},apply,cycle,dispose(){media?.removeEventListener?.("change",onMediaChange);button?.removeEventListener("click",cycle);}};
+}
+return{THEME_STORAGE_KEY,THEME_CHOICES,readThemeChoice,resolveTheme,createThemeController};
+});
+
 class ESPHomeWebUI extends HTMLElement {
   connectedCallback() {
     // Ensure mobile browsers use the device-width layout viewport.
@@ -1563,6 +1594,7 @@ class ESPHomeWebUI extends HTMLElement {
     viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
 
     if (this.dataset.initialized === "true") {
+      this._bindTheme();
       if (!this._adapter) this._connectClient();
       return;
     }
@@ -1576,9 +1608,12 @@ class ESPHomeWebUI extends HTMLElement {
             <h1 id="device-title">Mi dispositivo</h1>
             <p id="device-subtitle" class="subtitle">Panel de control independiente</p>
           </div>
-          <div id="connection-status" class="connection offline">
-            <span class="connection-dot"></span>
-            <span>Conectando…</span>
+          <div class="topbar-actions">
+            <button id="theme-toggle" class="theme-toggle" type="button"></button>
+            <div id="connection-status" class="connection offline">
+              <span class="connection-dot"></span>
+              <span>Conectando…</span>
+            </div>
           </div>
         </header>
 
@@ -1601,7 +1636,7 @@ class ESPHomeWebUI extends HTMLElement {
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.26.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.27.0</span> · Sin servicios externos</footer>
       </main>
     `;
 
@@ -1630,11 +1665,26 @@ class ESPHomeWebUI extends HTMLElement {
       }
     });
     this._bindControls();
+    this._bindTheme();
     this._connectClient();
   }
 
   disconnectedCallback() {
     this._disconnectClient();
+    this._theme?.dispose();
+    this._theme = null;
+  }
+
+  _bindTheme() {
+    if (this._theme) return;
+    let storage = null;
+    try { storage = globalThis.localStorage || null; } catch { storage = null; }
+    this._theme = createThemeController({
+      target: document.documentElement,
+      button: this.querySelector("#theme-toggle"),
+      storage,
+      media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null,
+    });
   }
 
   _bindControls() {
