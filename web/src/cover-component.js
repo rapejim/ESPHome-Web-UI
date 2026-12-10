@@ -55,7 +55,7 @@ const finite = value => value !== undefined && value !== null && value !== "" &&
     const card = document.createElement("article");
     card.className = "card actuator-card cover-card";
     card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button><button class="button secondary cover-stop-tilt" type="button" hidden>Detener inclinación</button></div>';
+    card.innerHTML = '<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button secondary cover-stop" type="button">Detener</button><button class="button secondary cover-stop-tilt" type="button" hidden>Detener inclinación</button></div>';
 
     const position = card.querySelector(".cover-position");
     const tilt = card.querySelector(".cover-tilt");
@@ -104,10 +104,13 @@ const finite = value => value !== undefined && value !== null && value !== "" &&
     tiltControl.hidden = !view.supportsTilt;
     card.classList.toggle("has-extra-controls", view.supportsPosition || view.supportsTilt);
 
-    configureButtonControl(card.querySelector(".cover-stop"), { hidden: !view.isMoving, variant: "primary" });
+    const settled = !view.assumedState && !view.isMoving;
+    const fullyOpen = view.supportsPosition ? view.position >= 1 : view.state === "OPEN";
+    const fullyClosed = view.supportsPosition ? view.position <= 0 : view.state === "CLOSED";
+    configureButtonControl(card.querySelector(".cover-stop"), { hidden: false, variant: view.isMoving ? "primary" : "secondary" });
     configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
-    configureButtonControl(card.querySelector(".cover-open"), { disabled: !view.assumedState && view.state === "OPEN" && !view.isMoving, variant: "secondary" });
-    configureButtonControl(card.querySelector(".cover-close"), { disabled: !view.assumedState && view.state === "CLOSED" && !view.isMoving, variant: "secondary" });
+    configureButtonControl(card.querySelector(".cover-open"), { disabled: settled && fullyOpen, variant: "secondary" });
+    configureButtonControl(card.querySelector(".cover-close"), { disabled: settled && fullyClosed, variant: "secondary" });
 
     let draft = card._coverDraft;
     if (draft && Date.now() >= draft.expiresAt) {

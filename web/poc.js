@@ -302,6 +302,19 @@
     return { update, open, close, isOpen: () => toggle.getAttribute("aria-expanded") === "true" };
   }
 
+  // web/src/range-control.js
+  function getRangeProgress(value, min, max) {
+    const low = Number(min), high = Number(max), current = Number(value);
+    if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(current) || high <= low) return 100;
+    return Math.max(0, Math.min(100, (current - low) / (high - low) * 100));
+  }
+  function paintRangeControl(input, output, { value = input.value, min = input.min, max = input.max, formatValue = (v) => String(v) } = {}) {
+    const current = Number(value), progress = getRangeProgress(current, min, max);
+    input.style.setProperty("--range-progress", progress + "%");
+    if (output) output.textContent = formatValue(current);
+    return progress;
+  }
+
   // web/src/light-component.js
   var finite = (value) => value !== void 0 && value !== null && !(typeof value === "string" && value.trim() === "") && Number.isFinite(Number(value));
   var numeric = (value) => finite(value) ? Number(value) : null;
@@ -345,6 +358,29 @@
       supportsEffects: effects.length > 1
     };
   }
+  var DEFAULT_KELVIN = [2e3, 6500];
+  var toKelvin = (mireds) => Math.round(1e6 / mireds);
+  var toKelvinMireds = (kelvin) => {
+    const value = numeric(kelvin);
+    return value > 0 ? Math.round(1e6 / value) : null;
+  };
+  function getKelvinRange(view) {
+    let low = view.maxMireds ? toKelvin(view.maxMireds) : DEFAULT_KELVIN[0];
+    let high = view.minMireds ? toKelvin(view.minMireds) : DEFAULT_KELVIN[1];
+    if (view.colorTemp) {
+      const k = toKelvin(view.colorTemp);
+      low = Math.min(low, k);
+      high = Math.max(high, k);
+    }
+    return [low, high];
+  }
+  function kelvinToRgb(kelvin) {
+    const t = clamp(kelvin, 1e3, 4e4) / 100;
+    const r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332;
+    const g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -0.0755;
+    const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
+    return [r, g, b].map(channel);
+  }
   function channelHex(value) {
     return channel(value).toString(16).padStart(2, "0");
   }
@@ -379,11 +415,19 @@
     }
     return params;
   }
+  function paintColorTemp(card, kelvin, preview = true) {
+    const input = card.querySelector(".light-color-temp");
+    paintRangeControl(input, card.querySelector(".light-color-temp-value"), { value: kelvin, formatValue: (value) => `${Math.round(value)} K` });
+    if (!preview || !(kelvin > 0)) return;
+    const rgb = kelvinToRgb(kelvin).join(" ");
+    card.querySelector(".light-preview").style.backgroundColor = `rgb(${rgb})`;
+    card.style.setProperty("--tint", rgb);
+  }
   function createLightCard(entity, onCommand) {
     const card = document.createElement("article");
     card.className = "card light-card actuator-card";
     card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><label class="brightness-control light-white-control" hidden><span>Canal blanco</span><input class="range-slider light-white" type="range" min="0" max="255" step="1" value="0"><output class="white-value">0 %</output></label><label class="light-setting-control light-color-temp-control" hidden><span>Temperatura de color (mired)</span><input class="light-color-temp" type="number" min="1" max="65535" step="1" inputmode="numeric" aria-label="Temperatura de color en mireds"></label><section class="climate-option-field light-effect-field" hidden><button type="button" class="climate-selector-toggle light-effect-toggle" aria-expanded="false"><span class="climate-field-title">Efecto</span><span class="climate-selector-current"><span class="climate-selector-current-label">Ninguno</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips light-effects" hidden></div></section><label class="light-setting-control light-transition-control"><span>Transición</span><select class="light-transition" aria-label="Duración de transición"><option value="0">Instantánea</option><option value="0.1">0,1 s</option><option value="0.3" selected>0,3 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+    card.innerHTML = '<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><label class="brightness-control light-white-control" hidden><span>Canal blanco</span><input class="range-slider light-white" type="range" min="0" max="255" step="1" value="0"><output class="white-value">0 %</output></label><label class="light-setting-control light-color-temp-control" hidden><span>Temperatura</span><input class="range-slider light-color-temp" type="range" min="2000" max="6500" step="50" value="2700" aria-label="Temperatura de color en kelvin"><output class="light-color-temp-value">—</output></label><section class="climate-option-field light-effect-field" hidden><button type="button" class="climate-selector-toggle light-effect-toggle" aria-expanded="false"><span class="climate-field-title">Efecto</span><span class="climate-selector-current"><span class="climate-selector-current-label">Ninguno</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips light-effects" hidden></div></section><label class="light-setting-control light-transition-control"><span>Transición</span><select class="light-transition" aria-label="Duración de transición"><option value="0">Instantánea</option><option value="0.1">0,1 s</option><option value="0.3" selected>0,3 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
     const colorInput = card.querySelector(".light-color");
     const brightnessInput = card.querySelector(".light-brightness");
     const whiteInput = card.querySelector(".light-white");
@@ -399,7 +443,7 @@
       color: colorInput.value,
       brightness: Number(brightnessInput.value),
       whiteValue: Number(whiteInput.value),
-      colorTemp: numeric(colorTempInput.value),
+      colorTemp: card.querySelector(".light-color-temp-control").hidden ? null : toKelvinMireds(colorTempInput.value),
       transition: Number(transitionInput.value),
       supportsColor: !card.querySelector(".light-color-control").hidden,
       supportsBrightness: !card.querySelector(".brightness-control").hidden,
@@ -452,6 +496,7 @@
       card.querySelector(".light-preview").style.backgroundColor = colorInput.value;
     });
     colorInput.addEventListener("change", () => scheduleSettings(80));
+    colorTempInput.addEventListener("input", () => paintColorTemp(card, Number(colorTempInput.value), !card._lightView?.supportsColor || card._lightView.colorMode === "color_temperature"));
     colorTempInput.addEventListener("change", () => {
       const value = numeric(colorTempInput.value);
       if (value === null || value <= 0) return;
@@ -530,13 +575,12 @@
     }
     if (view.supportsColorTemperature) {
       const input = card.querySelector(".light-color-temp");
-      const value = draft?.supportsColorTemperature ? draft.colorTemp : view.colorTemp;
-      if (!draft && document.activeElement !== input && value !== null) input.value = String(value);
-      if (draft && draft.supportsColorTemperature) input.value = String(value ?? "");
-      if (view.minMireds !== null) input.min = String(view.minMireds);
-      else input.removeAttribute("min");
-      if (view.maxMireds !== null) input.max = String(view.maxMireds);
-      else input.max = "65535";
+      const [low, high] = getKelvinRange(view);
+      input.min = String(low);
+      input.max = String(high);
+      const mireds = draft?.supportsColorTemperature ? draft.colorTemp : view.colorTemp;
+      if (mireds && (draft || document.activeElement !== input)) input.value = String(toKelvin(mireds));
+      paintColorTemp(card, Number(input.value), !view.supportsColor || view.colorMode === "color_temperature");
     }
     const selectedEffect = typeof draft?.effect === "string" ? draft.effect : view.effect;
     const effectCurrent = card.querySelector(".climate-selector-current-label");
@@ -544,19 +588,6 @@
     card._effectSelector.update(view.effects, selectedEffect, { buttonClass: "climate-chip", decorate(button, value) {
       button.textContent = value === "None" ? "Ninguno" : value;
     }, onSelect: (value) => card._sendLightEffect(value) });
-  }
-
-  // web/src/range-control.js
-  function getRangeProgress(value, min, max) {
-    const low = Number(min), high = Number(max), current = Number(value);
-    if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(current) || high <= low) return 100;
-    return Math.max(0, Math.min(100, (current - low) / (high - low) * 100));
-  }
-  function paintRangeControl(input, output, { value = input.value, min = input.min, max = input.max, formatValue = (v) => String(v) } = {}) {
-    const current = Number(value), progress = getRangeProgress(current, min, max);
-    input.style.setProperty("--range-progress", progress + "%");
-    if (output) output.textContent = formatValue(current);
-    return progress;
   }
 
   // web/src/fan-component.js
@@ -926,7 +957,7 @@
     const card = document.createElement("article");
     card.className = "card actuator-card cover-card";
     card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button primary cover-stop" type="button" hidden>Detener</button><button class="button secondary cover-stop-tilt" type="button" hidden>Detener inclinación</button></div>';
+    card.innerHTML = '<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button secondary cover-stop" type="button">Detener</button><button class="button secondary cover-stop-tilt" type="button" hidden>Detener inclinación</button></div>';
     const position = card.querySelector(".cover-position");
     const tilt = card.querySelector(".cover-tilt");
     const sendSlider = (kind) => {
@@ -970,10 +1001,13 @@
     positionControl.hidden = !view.supportsPosition;
     tiltControl.hidden = !view.supportsTilt;
     card.classList.toggle("has-extra-controls", view.supportsPosition || view.supportsTilt);
-    configureButtonControl(card.querySelector(".cover-stop"), { hidden: !view.isMoving, variant: "primary" });
+    const settled = !view.assumedState && !view.isMoving;
+    const fullyOpen = view.supportsPosition ? view.position >= 1 : view.state === "OPEN";
+    const fullyClosed = view.supportsPosition ? view.position <= 0 : view.state === "CLOSED";
+    configureButtonControl(card.querySelector(".cover-stop"), { hidden: false, variant: view.isMoving ? "primary" : "secondary" });
     configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
-    configureButtonControl(card.querySelector(".cover-open"), { disabled: !view.assumedState && view.state === "OPEN" && !view.isMoving, variant: "secondary" });
-    configureButtonControl(card.querySelector(".cover-close"), { disabled: !view.assumedState && view.state === "CLOSED" && !view.isMoving, variant: "secondary" });
+    configureButtonControl(card.querySelector(".cover-open"), { disabled: settled && fullyOpen, variant: "secondary" });
+    configureButtonControl(card.querySelector(".cover-close"), { disabled: settled && fullyClosed, variant: "secondary" });
     let draft = card._coverDraft;
     if (draft && Date.now() >= draft.expiresAt) {
       card._coverDraft = null;
@@ -1895,7 +1929,7 @@
           </details>
         </section>
         <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.28.0</span> · Sin servicios externos</footer>
+        <footer>ESPHome Web UI · <span id="app-version">v0.29.0</span> · Sin servicios externos</footer>
       </main>
     `;
       this._editor = this.querySelector("dashboard-editor");
@@ -1922,6 +1956,9 @@
           this._renderEditor();
         }
       });
+      this.addEventListener("click", (event) => {
+        this._lastTrigger = { el: event.target?.closest?.("button,[role=switch],input,select") || null, at: Date.now() };
+      }, true);
       this._bindControls();
       this._bindTheme();
       this._connectClient();
@@ -2204,12 +2241,33 @@
       });
     }
     async _sendEntity(entityId, action, params = new URLSearchParams()) {
+      const card = this._entityCards.get(entityId)?.instance || null;
+      const recent = this._lastTrigger && Date.now() - this._lastTrigger.at < 1500 ? this._lastTrigger.el : null;
+      const trigger = card && recent && card.contains(recent) ? recent : null;
+      this._lastTrigger = null;
+      this._markCommand(card, trigger, "pending");
       this._showFeedback("Enviando orden…");
       try {
         await this._adapter.executeEntityCommand(entityId, action, params);
+        this._markCommand(card, trigger, "ok");
         this._showFeedback("Orden enviada correctamente.");
       } catch (error) {
+        this._markCommand(card, trigger, "error");
         this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);
+      }
+    }
+    // Visual command feedback on the card and on the control that triggered it:
+    // pending while the request is in flight, then ok/error for a short moment.
+    _markCommand(card, trigger, state) {
+      for (const el2 of [card, trigger]) {
+        if (!el2) continue;
+        clearTimeout(el2._commandTimer);
+        el2.dataset.command = state;
+        if (state === "pending") el2.setAttribute("aria-busy", "true");
+        else el2.removeAttribute("aria-busy");
+        if (state !== "pending") el2._commandTimer = setTimeout(() => {
+          delete el2.dataset.command;
+        }, state === "error" ? 2400 : 1200);
       }
     }
     _setConnection(connected, label2) {

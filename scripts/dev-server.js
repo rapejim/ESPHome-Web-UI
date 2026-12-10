@@ -59,10 +59,38 @@ function applyCommand(entity, action, params) {
   return `[D][${domain}]: '${entity.name}' ${action} ${params.toString()}`.trim();
 }
 
+// Live (non-frozen) servers move covers gradually, like a real motor, so the
+// UI can show OPENING/CLOSING and the Stop button. Returns the target position
+// (0..1) for a movement command, or null when the command is not a movement.
+const COVER_STEP = 0.1;
+function coverMotionTarget(action, params) {
+  if (action === "open") return 1;
+  if (action === "close") return 0;
+  const position = Number(params.get("position"));
+  return action === "set" && params.has("position") && Number.isFinite(position) ? Math.max(0, Math.min(1, position)) : null;
+}
+
+// Advances one movement step. `motion` keeps the progress of covers without
+// position support, which only report their final state. Returns true when done.
+function stepCover(entity, motion) {
+  const current = "position" in entity ? entity.position : motion.current;
+  const next = motion.target > current ? Math.min(motion.target, current + COVER_STEP) : Math.max(motion.target, current - COVER_STEP);
+  const rounded = Math.round(next * 100) / 100;
+  const done = rounded === motion.target;
+  motion.current = rounded;
+  entity.current_operation = done ? "IDLE" : motion.target > current ? "OPENING" : "CLOSING";
+  if ("position" in entity) entity.position = entity.value = rounded;
+  if ("position" in entity || done) {
+    if (!("position" in entity)) entity.value = rounded > 0 ? 1 : 0;
+    entity.state = rounded > 0 ? "OPEN" : "CLOSED";
+  }
+  return done;
+}
+
 // Every browser context gets its own simulated device (keyed by a cookie), so
 // parallel tests and several open browsers do not interfere with each other.
 function createSession() {
-  return { demo: createDemoDevice(), clients: new Set(), dashboardConfig: null };
+  return { demo: createDemoDevice(), clients: new Set(), dashboardConfig: null, motions: new Map() };
 }
 
 function createDevServer({ readable = false, frozen = false } = {}) {
@@ -136,7 +164,16 @@ function createDevServer({ readable = false, frozen = false } = {}) {
       return res.end(JSON.stringify({ ...entity, ...(url.searchParams.get("detail") === "all" ? demo.details[id] : {}) }));
     }
     if (entity && req.method === "POST" && parts.length === 3) {
-      const log = applyCommand(entity, parts[2], url.searchParams);
+      const target = !frozen && parts[0] === "cover" ? coverMotionTarget(parts[2], url.searchParams) : null;
+      if (parts[0] === "cover" && (target !== null || parts[2] === "stop") && session.motions.has(id)) {
+        session.motions.delete(id);
+        entity.current_operation = "IDLE";
+      }
+      let log;
+      if (target !== null) {
+        session.motions.set(id, { target, current: "position" in entity ? entity.position : entity.value || 0 });
+        log = `[D][cover]: '${entity.name}' moving to ${Math.round(target * 100)}%`;
+      } else log = applyCommand(entity, parts[2], url.searchParams);
       broadcast(session, "state", entity);
       broadcast(session, "log", log);
       res.writeHead(200);
@@ -148,6 +185,15 @@ function createDevServer({ readable = false, frozen = false } = {}) {
 
   const timers = [setInterval(() => { for (const session of sessions.values()) broadcast(session, "ping", session.demo.device); }, 10000)];
   if (!frozen) {
+    timers.push(setInterval(() => {
+      for (const session of sessions.values()) {
+        for (const [id, motion] of session.motions) {
+          const entity = session.demo.state.get(id);
+          if (stepCover(entity, motion)) session.motions.delete(id);
+          broadcast(session, "state", entity);
+        }
+      }
+    }, 400));
     timers.push(setInterval(() => {
       for (const session of sessions.values()) {
         const temperature = session.demo.state.get("sensor/Temperatura salón");
@@ -171,4 +217,4 @@ if (require.main === module) {
   server.listen(port, "127.0.0.1", () => console.log(`ESPHome Web UI dev server: http://localhost:${port}/`));
 }
 
-module.exports = { createDevServer, applyCommand };
+module.exports = { createDevServer, applyCommand, coverMotionTarget, stepCover };

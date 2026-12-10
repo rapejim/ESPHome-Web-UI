@@ -91,6 +91,7 @@ class ESPHomeWebUI extends HTMLElement {
         this._renderEditor();
       }
     });
+    this.addEventListener("click",event=>{this._lastTrigger={el:event.target?.closest?.("button,[role=switch],input,select")||null,at:Date.now()};},true);
     this._bindControls();
     this._bindTheme();
     this._connectClient();
@@ -390,12 +391,31 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   async _sendEntity(entityId,action,params=new URLSearchParams()) {
+    const card=this._entityCards.get(entityId)?.instance||null;
+    const recent=this._lastTrigger&&Date.now()-this._lastTrigger.at<1500?this._lastTrigger.el:null;
+    const trigger=card&&recent&&card.contains(recent)?recent:null;
+    this._lastTrigger=null;
+    this._markCommand(card,trigger,"pending");
     this._showFeedback("Enviando orden…");
     try {
       await this._adapter.executeEntityCommand(entityId, action, params);
+      this._markCommand(card,trigger,"ok");
       this._showFeedback("Orden enviada correctamente.");
     } catch (error) {
+      this._markCommand(card,trigger,"error");
       this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);
+    }
+  }
+
+  // Visual command feedback on the card and on the control that triggered it:
+  // pending while the request is in flight, then ok/error for a short moment.
+  _markCommand(card,trigger,state) {
+    for(const el of [card,trigger]){
+      if(!el)continue;
+      clearTimeout(el._commandTimer);
+      el.dataset.command=state;
+      if(state==="pending")el.setAttribute("aria-busy","true");else el.removeAttribute("aria-busy");
+      if(state!=="pending")el._commandTimer=setTimeout(()=>{delete el.dataset.command;},state==="error"?2400:1200);
     }
   }
 

@@ -173,3 +173,14 @@ test("light card renders detail capabilities and sends a selected effect",async(
     clearTimeout(card._lightDraftTimer);
   }finally{global.document=previous;}
 });
+
+test("colour temperature is shown in kelvin with a matching preview tone",()=>{
+  const {kelvinToRgb,getKelvinRange}=require("../web/src/light-component.js");
+  assert.deepEqual(getKelvinRange({minMireds:153,maxMireds:500,colorTemp:370}),[2000,6536]);
+  assert.deepEqual(getKelvinRange({minMireds:null,maxMireds:null,colorTemp:null}),[2000,6500]);
+  assert.deepEqual(getKelvinRange({minMireds:null,maxMireds:null,colorTemp:1000}),[1000,6500]);
+  const warm=kelvinToRgb(2200),neutral=kelvinToRgb(4000),cool=kelvinToRgb(6500);
+  assert.equal(warm[0],255);
+  assert.ok(warm[2]<neutral[2]&&neutral[2]<cool[2],"blue grows with kelvin");
+  assert.ok(cool.every(value=>value>=240),"6500 K is close to white");
+});

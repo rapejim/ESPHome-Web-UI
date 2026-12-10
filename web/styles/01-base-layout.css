@@ -90,7 +90,6 @@ h3 {
 
 .subtitle,
 .muted,
-.section-note,
 .sensor-unit {
   color: var(--fg-4);
 }
@@ -129,10 +128,6 @@ h3 {
 
 .section-heading {
   margin-bottom: 16px;
-}
-
-.section-note {
-  font-size: 0.75rem;
 }
 
 .sensor-grid {
@@ -244,6 +239,14 @@ h3 {
   color: var(--fg);
 }
 
+.button { position: relative; }
+.button:active:not(:disabled) { transform: scale(.96); filter: brightness(.92); transition-duration: 60ms; }
+[data-command=pending].button { cursor: progress; color: transparent; }
+[data-command=pending].button::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border: 2px solid var(--fg-3); border-top-color: transparent; border-radius: 50%; animation: fan-spin .7s linear infinite; }
+[data-command=ok].button { box-shadow: 0 0 0 2px var(--ok); }
+[data-command=error].button, .card[data-command=error] { box-shadow: 0 0 0 2px var(--err); }
+.card[data-command=pending] { box-shadow: 0 0 0 1px var(--ac); }
+
 .light-heading {
   margin-bottom: 18px;
 }
@@ -317,11 +320,6 @@ footer {
   .sensor-card {
     min-height: 136px;
     padding: 15px;
-  }
-
-  .section-note {
-    max-width: 115px;
-    text-align: right;
   }
 
   .control-card,
