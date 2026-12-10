@@ -1,4 +1,15 @@
+import { createDefaultESPHomeComponentRegistry } from "./component-registry.js";
+import { DASHBOARD_CONFIG, getDashboardEntityConfig, mergeDashboardConfig } from "./dashboard-config.js";
+import "./dashboard-editor.js";
+import { ESPHomeEntityRegistry } from "./entity-registry.js";
+import { ESPHomeAdapter } from "./esphome-adapter.js";
+import { createThemeController } from "./theme-control.js";
+
 class ESPHomeWebUI extends HTMLElement {
+  // Collaborators are static so tests can replace them without a browser.
+  static Adapter = ESPHomeAdapter;
+  static createComponentRegistry = createDefaultESPHomeComponentRegistry;
+
   connectedCallback() {
     // Ensure mobile browsers use the device-width layout viewport.
     let viewport = document.querySelector('meta[name="viewport"]');
@@ -63,7 +74,7 @@ class ESPHomeWebUI extends HTMLElement {
     this._logCount = this.querySelector("#log-count");
     this._logStatus = this.querySelector("#log-status");
     this._entityCards = new Map();
-    this._componentRegistry = createDefaultESPHomeComponentRegistry();
+    this._componentRegistry = this.constructor.createComponentRegistry();
     this._groupContainers = new Map();
     this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
@@ -116,7 +127,7 @@ class ESPHomeWebUI extends HTMLElement {
 
   _connectClient() {
     if (this._adapter) return;
-    this._adapter = new ESPHomeAdapter();
+    this._adapter = new this.constructor.Adapter();
     this._adapterUnsubscribers = [
       this._adapter.on("connection", ({ connected, label }) => this._setConnection(connected, label)),
       this._adapter.on("state", (data) => this._registry.update(data)),
@@ -401,3 +412,5 @@ class ESPHomeWebUI extends HTMLElement {
 }
 
 if(typeof customElements!=="undefined"&&!customElements.get("esp-app"))customElements.define("esp-app",ESPHomeWebUI);
+
+export { ESPHomeWebUI };

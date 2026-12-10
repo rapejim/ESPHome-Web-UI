@@ -1,14 +1,6 @@
-(function (root, factory) {
-  const clientApi = typeof module === "object" && module.exports
-    ? require("./esphome-client.js")
-    : root;
-  const api = factory(clientApi?.ESPHomeClient);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  if (root) Object.assign(root, api);
-})(typeof globalThis !== "undefined" ? globalThis : this, function (ESPHomeClient) {
-  "use strict";
+import { ESPHomeClient } from "./esphome-client.js";
 
-  class ESPHomeRequestError extends Error {
+class ESPHomeRequestError extends Error {
     constructor(operation, status) {
       super(`${operation}: HTTP ${status}`);
       this.name = "ESPHomeRequestError";
@@ -134,5 +126,4 @@
     }
   }
 
-  return { ESPHomeAdapter, ESPHomeRequestError };
-});
+  export { ESPHomeAdapter, ESPHomeRequestError };

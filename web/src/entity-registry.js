@@ -1,11 +1,4 @@
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
-  if (root) root.ESPHomeEntityRegistry = api.ESPHomeEntityRegistry;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  "use strict";
-
-  class ESPHomeEntityRegistry {
+class ESPHomeEntityRegistry {
     constructor() {
       this.entities = new Map();
       this.listeners = new Set();
@@ -80,5 +73,4 @@
     }
   }
 
-  return { ESPHomeEntityRegistry };
-});
+  export { ESPHomeEntityRegistry };

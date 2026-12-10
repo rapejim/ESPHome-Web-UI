@@ -1,10 +1,6 @@
-(function(root,factory){
-  const api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.DashboardEditor=api.DashboardEditor;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
-  "use strict";
-  const BASE_DOMAINS=["sensor","text_sensor","binary_sensor","switch","button","light","fan","climate","number","select","cover"];
+import { serializeDashboardConfig } from "./dashboard-config.js";
+
+const BASE_DOMAINS=["sensor","text_sensor","binary_sensor","switch","button","light","fan","climate","number","select","cover"];
   const el=(tag,attrs={},text)=>{const node=document.createElement(tag);for(const [key,value] of Object.entries(attrs)){if(key==="class")node.className=value;else if(key==="checked")node.checked=value;else node.setAttribute(key,value);}if(text!==undefined)node.textContent=text;return node;};
   const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
   const domainChip=(domain,checked,onChange)=>{
@@ -158,5 +154,4 @@
     }
   }
   if(typeof customElements!=="undefined"&&!customElements.get("dashboard-editor"))customElements.define("dashboard-editor",DashboardEditor);
-  return {DashboardEditor};
-});
+  export { DashboardEditor };

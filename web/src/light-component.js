@@ -1,13 +1,7 @@
-(function(root,factory){
-  const buttons=root?.ESPHomeButtonControl||(typeof require==="function"?require("./button-control.js"):null);
-  const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);
-  const api=factory(buttons,options);
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(buttonControl,optionControl){
-  "use strict";
+import { configureButtonControl } from "./button-control.js";
+import { createDropdownSelector } from "./option-control.js";
 
-  const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&Number.isFinite(Number(value));
+const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&Number.isFinite(Number(value));
   const numeric=value=>finite(value)?Number(value):null;
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const channel=value=>{const parsed=numeric(value);return parsed===null?0:clamp(Math.round(parsed),0,255);};
@@ -99,7 +93,7 @@
     const effectToggle=card.querySelector(".light-effect-toggle");
     const effectsContainer=card.querySelector(".light-effects");
     const effectCurrent=effectField.querySelector(".climate-selector-current-label");
-    const effectSelector=optionControl.createDropdownSelector({field:effectField,toggle:effectToggle,container:effectsContainer,scope:card});
+    const effectSelector=createDropdownSelector({field:effectField,toggle:effectToggle,container:effectsContainer,scope:card});
     card._effectSelector=effectSelector;
 
     const currentSettings=()=>({
@@ -168,11 +162,11 @@
       scheduleSettings(100);
     });
 
-    buttonControl.configureButtonControl(card.querySelector(".light-on"),{label:"Encender",variant:"secondary",onClick:async()=>{
+    configureButtonControl(card.querySelector(".light-on"),{label:"Encender",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
       else await onCommand(entity.id,"turn_on",buildLightCommandParams(currentSettings()));
     }});
-    buttonControl.configureButtonControl(card.querySelector(".light-off"),{label:"Apagar",variant:"secondary",onClick:async()=>{
+    configureButtonControl(card.querySelector(".light-off"),{label:"Apagar",variant:"secondary",onClick:async()=>{
       if(card._lightDirty)await sendSettings();
       await onCommand(entity.id,"turn_off",buildLightCommandParams({transition:Number(transitionInput.value)}));
     }});
@@ -188,8 +182,8 @@
     card._lightView=view;
     card.querySelector(".actuator-name").textContent=view.name;
     card.querySelector(".actuator-state").textContent=view.state;
-    buttonControl.configureButtonControl(card.querySelector(".light-on"),{disabled:view.isOn,variant:"secondary"});
-    buttonControl.configureButtonControl(card.querySelector(".light-off"),{disabled:!view.isOn,variant:"secondary"});
+    configureButtonControl(card.querySelector(".light-on"),{disabled:view.isOn,variant:"secondary"});
+    configureButtonControl(card.querySelector(".light-off"),{disabled:!view.isOn,variant:"secondary"});
     card.classList.toggle("entity-active",view.isOn);
 
     const colorControl=card.querySelector(".light-color-control");
@@ -261,5 +255,4 @@
     card._effectSelector.update(view.effects,selectedEffect,{buttonClass:"climate-chip",decorate(button,value){button.textContent=value==="None"?"Ninguno":value;},onSelect:value=>card._sendLightEffect(value)});
   }
 
-  return {getLightPresentation,buildLightCommandParams,createLightCard,updateLightCard};
-});
+  export { getLightPresentation, buildLightCommandParams, createLightCard, updateLightCard };

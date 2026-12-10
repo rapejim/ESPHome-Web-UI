@@ -1,11 +1,4 @@
-(function (root, factory) {
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
-  if (root) root.ESPHomeClient = api.ESPHomeClient;
-})(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  "use strict";
-
-  class ESPHomeClient {
+class ESPHomeClient {
     constructor(options = {}) {
       this.EventSourceClass = options.EventSourceClass || globalThis.EventSource;
       this.fetchImpl = options.fetchImpl || globalThis.fetch.bind(globalThis);
@@ -110,5 +103,4 @@
     }
   }
 
-  return { ESPHomeClient };
-});
+  export { ESPHomeClient };

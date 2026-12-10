@@ -1,12 +1,12 @@
-(function(root,factory){const options=root?.ESPHomeOptionControl||(typeof require==="function"?require("./option-control.js"):null);const api=factory(options);if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);})(typeof globalThis!=="undefined"?globalThis:this,function(options){
-"use strict";
+import { createDropdownSelector } from "./option-control.js";
+
 function getSelectPresentation(entity){const a=entity.attributes||{},options=Array.isArray(a.option)?[...new Set(a.option.filter(x=>typeof x==="string"))]:[];return{name:entity.name||entity.objectId||"Selector",value:typeof a.value==="string"?a.value:(typeof entity.state==="string"?entity.state:""),options};}
 function buildSelectCommandParams(option,options){const p=new URLSearchParams();if(typeof option==="string"&&options.includes(option))p.set("option",option);return p;}
 function createSelectCard(entity,onCommand,api){
  const card=document.createElement("article");card.className="card select-card";card.dataset.entityId=entity.id;
  card.innerHTML='<div class="select-heading"><h3 class="actuator-name"></h3></div><section class="climate-option-field select-field"><button class="climate-selector-toggle select-toggle" type="button" aria-expanded="false"><span class="climate-field-title">Opción</span><span class="climate-selector-current"><span class="climate-selector-current-icon select-current-icon" aria-hidden="true">☷</span><span class="climate-selector-current-label select-current-value">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips select-options" hidden></div></section>';
  const field=card.querySelector(".select-field"),toggle=card.querySelector(".select-toggle"),optionsBox=card.querySelector(".select-options");
- card._optionSelector=options.createDropdownSelector({field,toggle,container:optionsBox,scope:card,buttonClass:"climate-chip select-option"});
+ card._optionSelector=createDropdownSelector({field,toggle,container:optionsBox,scope:card,buttonClass:"climate-chip select-option"});
  card._choose=option=>{const params=buildSelectCommandParams(option,card._options||[]);if(!params.has("option"))return;card.querySelector(".select-current-value").textContent=option;card._draft=option;card._draftUntil=Date.now()+3000;if(card._draftTimer)clearTimeout(card._draftTimer);card._draftTimer=setTimeout(()=>{card._draft=null;if(card._lastEntity)updateSelectCard(card,card._lastEntity);},3100);onCommand(entity.id,"set",params);};
  updateSelectCard(card,entity);return card;
 }
@@ -22,5 +22,4 @@ function updateSelectCard(card,entity){
  card.hidden=v.options.length===0;
  if(card._draft&&v.value===card._draft){card._draft=null;if(card._draftTimer)clearTimeout(card._draftTimer);}
 }
-return{getSelectPresentation,buildSelectCommandParams,createSelectCard,updateSelectCard};
-});
+export { getSelectPresentation, buildSelectCommandParams, createSelectCard, updateSelectCard };

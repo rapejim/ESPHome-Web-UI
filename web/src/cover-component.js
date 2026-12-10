@@ -1,13 +1,7 @@
-(function (root, factory) {
-  const range = root?.ESPHomeRangeControl || (typeof require === "function" ? require("./range-control.js") : null);
-  const buttons = root?.ESPHomeButtonControl || (typeof require === "function" ? require("./button-control.js") : null);
-  const api = factory(range, buttons);
-  if (typeof module === "object" && module.exports) module.exports = api;
-  if (root) Object.assign(root, api);
-})(typeof globalThis !== "undefined" ? globalThis : this, function (range, buttonControl) {
-  "use strict";
+import { paintRangeControl } from "./range-control.js";
+import { configureButtonControl } from "./button-control.js";
 
-  const finite = value => value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value));
+const finite = value => value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value));
   const clamp = value => Math.max(0, Math.min(1, Number(value)));
 
   function getCoverPresentation(entity) {
@@ -82,16 +76,16 @@
         onCommand(entity.id, "set", params);
       }, 100);
     };
-    const paint = (input, output) => range.paintRangeControl(input, output, { formatValue: value => Math.round(value) + " %" });
+    const paint = (input, output) => paintRangeControl(input, output, { formatValue: value => Math.round(value) + " %" });
 
     position.addEventListener("input", () => paint(position, card.querySelector(".cover-position-value")));
     tilt.addEventListener("input", () => paint(tilt, card.querySelector(".cover-tilt-value")));
     position.addEventListener("change", () => sendSlider("position"));
     tilt.addEventListener("change", () => sendSlider("tilt"));
-    buttonControl.configureButtonControl(card.querySelector(".cover-open"), { label: "Abrir", variant: "secondary", onClick: () => onCommand(entity.id, "open") });
-    buttonControl.configureButtonControl(card.querySelector(".cover-close"), { label: "Cerrar", variant: "secondary", onClick: () => onCommand(entity.id, "close") });
-    buttonControl.configureButtonControl(card.querySelector(".cover-stop"), { label: "Detener", variant: "primary", onClick: () => onCommand(entity.id, "stop") });
-    buttonControl.configureButtonControl(card.querySelector(".cover-stop-tilt"), { label: "Detener inclinación", variant: "secondary", onClick: () => onCommand(entity.id, "stop_tilt") });
+    configureButtonControl(card.querySelector(".cover-open"), { label: "Abrir", variant: "secondary", onClick: () => onCommand(entity.id, "open") });
+    configureButtonControl(card.querySelector(".cover-close"), { label: "Cerrar", variant: "secondary", onClick: () => onCommand(entity.id, "close") });
+    configureButtonControl(card.querySelector(".cover-stop"), { label: "Detener", variant: "primary", onClick: () => onCommand(entity.id, "stop") });
+    configureButtonControl(card.querySelector(".cover-stop-tilt"), { label: "Detener inclinación", variant: "secondary", onClick: () => onCommand(entity.id, "stop_tilt") });
     updateCoverCard(card, entity);
     return card;
   }
@@ -110,10 +104,10 @@
     tiltControl.hidden = !view.supportsTilt;
     card.classList.toggle("has-extra-controls", view.supportsPosition || view.supportsTilt);
 
-    buttonControl.configureButtonControl(card.querySelector(".cover-stop"), { hidden: !view.isMoving, variant: "primary" });
-    buttonControl.configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
-    buttonControl.configureButtonControl(card.querySelector(".cover-open"), { disabled: !view.assumedState && view.state === "OPEN" && !view.isMoving, variant: "secondary" });
-    buttonControl.configureButtonControl(card.querySelector(".cover-close"), { disabled: !view.assumedState && view.state === "CLOSED" && !view.isMoving, variant: "secondary" });
+    configureButtonControl(card.querySelector(".cover-stop"), { hidden: !view.isMoving, variant: "primary" });
+    configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
+    configureButtonControl(card.querySelector(".cover-open"), { disabled: !view.assumedState && view.state === "OPEN" && !view.isMoving, variant: "secondary" });
+    configureButtonControl(card.querySelector(".cover-close"), { disabled: !view.assumedState && view.state === "CLOSED" && !view.isMoving, variant: "secondary" });
 
     let draft = card._coverDraft;
     if (draft && Date.now() >= draft.expiresAt) {
@@ -141,8 +135,7 @@
   }
 
   function paintRange(input, output) {
-    range.paintRangeControl(input, output, { formatValue: value => Math.round(value) + " %" });
+    paintRangeControl(input, output, { formatValue: value => Math.round(value) + " %" });
   }
 
-  return { getCoverPresentation, buildCoverCommandParams, createCoverCard, updateCoverCard };
-});
+  export { getCoverPresentation, buildCoverCommandParams, createCoverCard, updateCoverCard };

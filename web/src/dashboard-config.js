@@ -1,8 +1,4 @@
-(function(root,factory){
- const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root)Object.assign(root,api);
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
- "use strict";
- const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,groups:[
+const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,groups:[
   {id:"readings",title:"Estado ambiental",domains:["sensor","text_sensor"],layout:"sensors",order:10},
   {id:"binary",title:"Sensores binarios",domains:["binary_sensor"],layout:"sensors",order:20},
   {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate","number","select","cover"],layout:"controls",order:30}],entities:{}};
@@ -37,5 +33,4 @@
   }
   if(Object.keys(entities).length)saved.entities=entities;return saved;
  }
- return {DASHBOARD_CONFIG,mergeDashboardConfig,getDashboardEntityConfig,serializeDashboardConfig};
-});
+ export { DASHBOARD_CONFIG, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig };

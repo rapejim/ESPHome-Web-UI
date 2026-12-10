@@ -1,10 +1,4 @@
-(function(root,factory){
-  const api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.ESPHomeRangeControl=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
-  "use strict";
-  function getRangeProgress(value,min,max){
+function getRangeProgress(value,min,max){
     const low=Number(min),high=Number(max),current=Number(value);
     if(!Number.isFinite(low)||!Number.isFinite(high)||!Number.isFinite(current)||high<=low)return 100;
     return Math.max(0,Math.min(100,(current-low)/(high-low)*100));
@@ -20,5 +14,4 @@
     paintRangeControl(input,output,{formatValue});
     return input.value;
   }
-  return {getRangeProgress,paintRangeControl,setRangeControlValue};
-});
+  export { getRangeProgress, paintRangeControl, setRangeControlValue };

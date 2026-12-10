@@ -1,10 +1,4 @@
-(function(root,factory){
-  const api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.ESPHomeOptionControl=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
-  "use strict";
-  let selectorSequence=0;
+let selectorSequence=0;
   function renderOptionChips(container,options,selected,{buttonClass="option-chip",decorate,onSelect}={}){
     const values=Array.isArray(options)?[...new Set(options.filter(value=>typeof value==="string"))]:[];
     const signature=JSON.stringify(values);
@@ -70,5 +64,4 @@
     };
     return {update,open,close,isOpen:()=>toggle.getAttribute("aria-expanded")==="true"};
   }
-  return {renderOptionChips,createDropdownSelector};
-});
+  export { renderOptionChips, createDropdownSelector };
