@@ -109,7 +109,11 @@ test("an entity tile size can be changed in the editor", async ({ page }) => {
   await page.getByText("⚙ Configurar dashboard").click();
   await page.getByText("Entidades", { exact: true }).click();
   const row = page.locator(".editor-entity", { hasText: "sensor/Consumo" });
-  await row.getByLabel("Tamaño").selectOption("2x1");
+  const height = (await sensor.boundingBox()).height;
+  await row.getByLabel("Tamaño").selectOption("2x2");
   await page.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(sensor).toHaveAttribute("data-size", "2x1");
+  await expect(sensor).toHaveAttribute("data-size", "2x2");
+  const box = await sensor.boundingBox();
+  expect(box.height, "a 2x2 tile spans two rows").toBeGreaterThan(2 * height);
+  await expect(sensor.locator(".tile-value strong")).toHaveText("905");
 });

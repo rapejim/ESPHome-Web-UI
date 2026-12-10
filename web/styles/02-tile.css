@@ -2,7 +2,9 @@
    optional body of controls. Active tiles take the tint of their domain or
    state (--tint is an "R G B" triplet). */
 .card { min-width: 0; border: 1px solid var(--bd); border-radius: var(--r-xl); background: var(--sf); box-shadow: var(--shadow); }
-.tile { --tint: var(--t-ac); display: flex; flex-direction: column; gap: 3px; padding: 14px; text-align: center; }
+/* --accent is the tint used for controls: in the light theme it is mixed with
+   --tint-ink so near-white tints (cool white lights) stay visible. */
+.tile { --tint: var(--t-ac); --accent: color-mix(in srgb, rgb(var(--tint)) 72%, var(--tint-ink)); display: flex; flex-direction: column; gap: 3px; padding: 14px; text-align: center; }
 .tile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 6px; }
 .tile-icon { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: var(--r-md); background: var(--ac-bg); color: var(--ac-2); font-size: 1.3rem; }
 .tile-icon svg { width: 24px; height: 24px; }
@@ -10,7 +12,10 @@
 .tile-value small { margin-left: 4px; color: var(--fg-4); font-size: .8rem; font-weight: 500; letter-spacing: 0; }
 .tile-name { font-size: .9rem; font-weight: 650; overflow-wrap: anywhere; }
 .tile-state { color: var(--fg-4); font-size: .78rem; overflow-wrap: anywhere; }
-.tile-body { display: grid; gap: 10px; margin-top: 12px; text-align: left; }
+.tile-body { display: grid; gap: 10px; margin-top: 8px; text-align: left; }
+/* When the row is taller than the content, the value and name stay centred. */
+.tile-head + *, .tile::after { margin-top: auto; }
+.tile::after { content: ""; }
 .text-card .tile-value, .binary-card .tile-value, .generic-card .tile-value { font-size: 1.2rem; letter-spacing: -.01em; }
 
 .light-card { --tint: var(--t-light); }

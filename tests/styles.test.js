@@ -30,3 +30,15 @@ test("focus is visible and motion can be reduced", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[^{]*\{[^}]*animation-duration:\s*\.01ms/);
   assert.equal(count("@keyframes spin"), 1);
 });
+
+test("tile sizes span columns and rows of a shared row height", () => {
+  assert.match(css, /\.grid\s*\{[^}]*grid-auto-rows:\s*minmax\(170px, auto\)/);
+  assert.match(css, /\.tile\[data-size\$="2"\]\s*\{\s*grid-row:\s*span 2/);
+  assert.match(css, /\.tile\[data-size\$="3"\]\s*\{\s*grid-row:\s*span 3/);
+});
+
+test("controls use an accent that stays visible with near-white tints", () => {
+  assert.match(css, /--accent:\s*color-mix\(in srgb, rgb\(var\(--tint\)\) 72%, var\(--tint-ink\)\)/);
+  assert.match(css, /\.toggle\[aria-checked="true"\]::before\s*\{[^}]*background:\s*var\(--accent\)/);
+  assert.doesNotMatch(css, /\.range[^{]*\{[^}]*rgb\(var\(--tint\)\)/, "sliders use --accent");
+});

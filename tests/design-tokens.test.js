@@ -57,7 +57,7 @@ test("colors are only written literally in the design tokens", () => {
 test("every token used by the stylesheets is defined for both themes", () => {
   const css = styleFiles.map((file) => fs.readFileSync(path.join(stylesDir, file), "utf8")).join("\n");
   const used = new Set([...css.matchAll(/var\(--([\w-]+)/g)].map((match) => match[1]));
-  const local = new Set(["tint", "p", "track", "cmd"]);
+  const local = new Set(["tint", "accent", "p", "track", "cmd"]);
   for (const name of used) {
     if (local.has(name)) continue;
     assert.ok(name in themes.dark, `--${name} is not defined`);

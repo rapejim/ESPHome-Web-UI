@@ -518,7 +518,7 @@
   function updateFanCard(card, e) {
     const v = card._view = getFanPresentation(e);
     card._entity = e;
-    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x1" : "1x1" });
+    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x2" : "1x1" });
     setToggle(card._power, v.isOn);
     card._speed.hidden = !v.supportsSpeed;
     card._oscRow.hidden = !v.supportsOscillation;
