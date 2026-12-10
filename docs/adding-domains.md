@@ -75,6 +75,12 @@ El tercer elemento es opcional y activa la carga de detalles. Omítelo si no se 
 
 El registro admite un componente `*` como fallback para dominios sin implementación específica. No reemplaces ni alteres ese comportamiento al añadir un dominio.
 
+### Iconos
+
+Cada tile muestra un icono SVG del conjunto `web/src/icons.js` (trazados de 24×24 con `currentColor`; los nombres siguen Material Design Icons). `web/src/icon-map.js` elige el icono, de más a menos específico: el atributo `icon` de ESPHome (`mdi:<nombre>`) si el dibujo está en el conjunto, la `device_class` (con variante «abierto» para puertas, ventanas, garajes y cerraduras), el modo del clima, el dominio y, por último, un icono genérico. Para un dominio nuevo basta con añadirlo a `DOMAINS`.
+
+Para añadir un icono, dibújalo en `icons.js` y añade su nombre al mapeo (`DOMAINS`, la lista de `device_class` de `CLASSES`, `OPTIONS` o `ALIASES`). El conjunto y el mapeo no pueden superar 6 KB minificados; lo comprueba `tests/icons.test.js` en CI.
+
 ### 5. Integrar el bundle
 
 No hay que tocar `scripts/build.js`: esbuild empaqueta desde `web/src/poc-app.js` siguiendo los `import`, así que basta con que el registro importe el componente. El build genera `web/poc.js` y `web/dist/ui.min.js`; no edites esos ficheros a mano. Si añades estilos, hazlo en `web/styles/` usando solo las variables de `00-tokens.css` (sin colores literales) y mantén los estilos específicos del dominio acotados. Si el dominio tiene un color propio, añade un tinte `--t-*` en los tokens y asígnalo en `13-theme-tints.css`.

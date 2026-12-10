@@ -59,6 +59,7 @@ Los componentes no abren SSE, no construyen rutas REST y no dependen de la placa
 Todos los dominios se construyen con las mismas piezas:
 
 - `dom.js`: `h(tag, props, ...children)` crea elementos (el texto siempre entra como nodo de texto, nunca como HTML) y `svg(paths)` dibuja iconos con `currentColor`. Ningún módulo usa `innerHTML`.
+- `icons.js` e `icon-map.js`: conjunto de iconos SVG (nombres de Material Design Icons, ≤ 6 KB con el mapeo) y elección del icono por atributo `icon`, `device_class`, estado, modo y dominio. `tile.js` lo redibuja solo cuando cambia.
 - `tile.js`: anatomía común. `createTile()` crea la cabecera (icono arriba a la izquierda y acción principal a la derecha), el valor grande con unidad pequeña, el nombre, el estado secundario y el cuerpo de controles; `setTile()` los actualiza, marca la tile como activa (`.on`, tinte `--tint`) y fija su tamaño en `data-size` (`1x1`, `2x1`, `2x2` o `2x3`).
 - `controls.js`: botón, toggle grande (`role="switch"`), slider con burbujas de valor, mínimo y máximo, campo numérico y utilidades numéricas.
 - `option-control.js`: selector desplegable accesible con chips.

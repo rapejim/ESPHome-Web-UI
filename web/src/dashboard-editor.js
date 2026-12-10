@@ -1,5 +1,6 @@
 import { SIZES, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
 
 const BASE_DOMAINS=["sensor","text_sensor","binary_sensor","switch","button","light","fan","climate","number","select","cover"];
   const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
@@ -18,7 +19,7 @@ const BASE_DOMAINS=["sensor","text_sensor","binary_sensor","switch","button","li
       const groups=cloneGroups(this.config.groups||[]);
       const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,"es"));
       const details=h("details",{className:"dashboard-editor"});
-      details.append(h("summary",null,"⚙ Configurar dashboard"));
+      details.append(h("summary",null,icon("tune")," Configurar dashboard"));
       const body=h("div",{className:"editor-body"});
       body.append(h("p",{className:"editor-help"},"Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
       const name=h("input",{type:"text",maxLength:"48",className:"input",value:this.config.deviceName||""});

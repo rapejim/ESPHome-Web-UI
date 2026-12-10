@@ -67,7 +67,7 @@ test("climate tile uses the shared slider and drop-down primitives",()=>{
  const {setupDom}=require("./fixtures/dom.js");setupDom();
  const {createClimateCard,updateClimateCard}=require("../web/src/climate-component.js");
  const calls=[];
- const entity={id:"climate/test",name:"Climatización",attributes:{mode:"HEAT",action:"HEATING",current_temperature:20.5,target_temperature:21.5,step:0.5,min_temp:16,max_temp:30,modes:["OFF","HEAT","COOL"]}};
+ const entity={id:"climate/test",domain:"climate",name:"Climatización",attributes:{mode:"HEAT",action:"HEATING",current_temperature:20.5,target_temperature:21.5,step:0.5,min_temp:16,max_temp:30,modes:["OFF","HEAT","COOL"]}};
  const card=createClimateCard(entity,(...args)=>calls.push(args));
  const sliders=[...card.querySelectorAll(".slider")].filter(field=>!field.hidden);
  assert.equal(sliders.length,1);
@@ -79,7 +79,9 @@ test("climate tile uses the shared slider and drop-down primitives",()=>{
  assert.equal(card.dataset.size,"2x3");
  const modes=[...card.querySelectorAll(".dd")][0];
  assert.equal(modes.hidden,false);
- assert.equal(modes.querySelector(".dd-current").textContent.trim(),"☀ Calor");
+ assert.equal(modes.querySelector(".dd-current").textContent.trim(),"Calor");
+ assert.ok(modes.querySelector(".dd-current svg"),"the current mode shows its icon");
+ assert.equal(card.querySelector(".tile-icon path").getAttribute("d"),require("../web/src/icons.js").ICONS.fire,"the tile icon follows the mode");
  [...modes.querySelectorAll(".chip")].find(chip=>chip.dataset.value==="COOL").click();
  assert.equal(calls[0][2].get("mode"),"COOL");
  assert.equal([...card.querySelectorAll(".dd")][1].hidden,true,"fan modes are hidden when not advertised");

@@ -1,4 +1,5 @@
-import { h, svg } from "./dom.js";
+import { h } from "./dom.js";
+import { icon } from "./icons.js";
 
 // Theme choice: "auto" follows prefers-color-scheme; "light"/"dark" are kept in
 // localStorage. The resolved theme is written to <html data-theme>, which is
@@ -7,12 +8,8 @@ const THEME_STORAGE_KEY="esphome-web-ui.theme";
 const THEME_CHOICES=["auto","light","dark"];
 const THEME_LABELS={auto:"Auto",light:"Claro",dark:"Oscuro"};
 const THEME_NAMES={auto:"automático",light:"claro",dark:"oscuro"};
-// Icons are drawn with currentColor so they follow the theme.
-const THEME_ICONS={
- auto:["M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0","*M12 3.5a8.5 8.5 0 0 1 0 17z"],
- light:["M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"],
- dark:["M20 14.5A8.5 8.5 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"]
-};
+// Icons of the shared set, drawn with currentColor so they follow the theme.
+const THEME_ICONS={auto:"theme-light-dark",light:"weather-sunny",dark:"weather-night"};
 function readThemeChoice(storage){try{const value=storage?.getItem(THEME_STORAGE_KEY);return THEME_CHOICES.includes(value)?value:"auto";}catch{return"auto";}}
 function resolveTheme(choice,prefersLight){return choice==="auto"?(prefersLight?"light":"dark"):choice;}
 function createThemeController({target,button=null,storage=null,media=null}={}){
@@ -20,7 +17,7 @@ function createThemeController({target,button=null,storage=null,media=null}={}){
  const apply=()=>{
   const theme=resolveTheme(choice,!!media?.matches);
   if(target)target.dataset.theme=theme;
-  if(button){button.replaceChildren(svg(THEME_ICONS[choice]),h("span",{className:"theme-label"},THEME_LABELS[choice]));button.setAttribute("aria-label",`Tema ${THEME_NAMES[choice]}. Cambiar tema`);button.title=`Tema: ${THEME_NAMES[choice]}`;}
+  if(button){button.replaceChildren(icon(THEME_ICONS[choice]),h("span",{className:"theme-label"},THEME_LABELS[choice]));button.setAttribute("aria-label",`Tema ${THEME_NAMES[choice]}. Cambiar tema`);button.title=`Tema: ${THEME_NAMES[choice]}`;}
   return theme;
  };
  const onMediaChange=()=>{if(choice==="auto")apply();};

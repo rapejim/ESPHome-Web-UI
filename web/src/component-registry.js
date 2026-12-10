@@ -11,6 +11,7 @@ import { createNumberCard, updateNumberCard } from "./number-component.js";
 import { createSelectCard, updateSelectCard } from "./select-component.js";
 import { createGenericCard, updateGenericCard } from "./generic-component.js";
 import { clearTimers } from "./draft.js";
+import { setIcon } from "./tile.js";
 
 // Pending timers (debounced commands, drafts) are cancelled with the card.
 function disposeComponentCard(card) {
@@ -59,7 +60,7 @@ function createDefaultESPHomeComponentRegistry(cards = DEFAULT_CARDS) {
   for (const [domain, [create, update, loadDetails = false]] of Object.entries(cards)) {
     components[domain] = {
       create: (entity, context) => create(entity, context.command, context.api),
-      update: (instance, entity, context) => update(instance, entity, context.command, context.api),
+      update: (instance, entity, context) => { update(instance, entity, context.command, context.api); setIcon(instance, entity); },
       dispose: disposeComponentCard,
       loadDetails,
     };

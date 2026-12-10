@@ -2,7 +2,7 @@ import { createTile, setTile } from "./tile.js";
 
 // Read-only tile for domains without a dedicated component.
 function createGenericCard(entity) {
-  const card = createTile(entity, "generic-card", { icon: "•", value: true });
+  const card = createTile(entity, "generic-card", { value: true });
   updateGenericCard(card, entity);
   return card;
 }

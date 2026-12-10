@@ -1,15 +1,17 @@
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
+import { iconFor } from "./icon-map.js";
 
 // Common anatomy of every entity tile:
-//   head   icon (top left) and the main action (top right)
+//   head   icon (top left, chosen by icon-map.js) and the main action (top right)
 //   value  big value with a small unit (optional)
 //   name   entity name and a secondary state line
 //   body   detail controls (optional)
 // data-size (1x1, 2x1, 2x2, 2x3) is chosen by the domain from its capabilities
 // and can be overridden per entity in the dashboard editor.
-function createTile(entity, kind, { icon = "", value = false, body = false } = {}) {
+function createTile(entity, kind, { value = false, body = false } = {}) {
   const t = {
-    icon: h("span", { className: "tile-icon", "aria-hidden": "true" }, icon),
+    icon: h("span", { className: "tile-icon", "aria-hidden": "true" }),
     name: h("h3", { className: "tile-name" }),
     state: h("p", { className: "tile-state" }),
   };
@@ -19,7 +21,15 @@ function createTile(entity, kind, { icon = "", value = false, body = false } = {
   card.append(t.name, t.state);
   if (body) card.append(t.body = h("div", { className: "tile-body" }));
   card._tile = t;
+  setIcon(card, entity);
   return card;
+}
+
+// Redraws the icon only when the entity now maps to another one (a door that
+// opens, a climate that changes mode…).
+function setIcon(card, entity) {
+  const t = card._tile, name = iconFor(entity);
+  if (t && t.iconName !== name) t.icon.replaceChildren(icon(t.iconName = name));
 }
 
 const text = (value) => value == null ? "" : String(value);
@@ -36,4 +46,4 @@ function setTile(card, { name, state, value, unit, active, size }) {
   if (size) card.dataset.size = size;
 }
 
-export { createTile, setTile };
+export { createTile, setTile, setIcon };

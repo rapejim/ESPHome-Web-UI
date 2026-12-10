@@ -75,6 +75,12 @@ The third item is optional and enables detail loading. Omit it when `detail=all`
 
 The registry supports a `*` component as fallback for domains without a dedicated implementation. Do not replace or alter this behavior when adding a domain.
 
+### Icons
+
+Every tile shows an SVG icon from `web/src/icons.js` (24×24 paths drawn with `currentColor`; names follow Material Design Icons). `web/src/icon-map.js` picks it, from the most to the least specific: the ESPHome `icon` attribute (`mdi:<name>`) when the drawing is in the set, the `device_class` (with an "open" variant for doors, windows, garages and locks), the climate mode, the domain and finally a generic icon. A new domain only needs an entry in `DOMAINS`.
+
+To add an icon, draw it in `icons.js` and add its name to the mapping (`DOMAINS`, a `device_class` list in `CLASSES`, `OPTIONS` or `ALIASES`). The set and its mapping must stay within 6 KB minified; `tests/icons.test.js` checks it in CI.
+
 ### 5. Integrate the bundle
 
 There is nothing to change in `scripts/build.js`: esbuild bundles from `web/src/poc-app.js` following the `import` statements, so it is enough for the registry to import the component. The build generates `web/poc.js` and `web/dist/ui.min.js`; do not edit those files by hand. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `13-theme-tints.css`.

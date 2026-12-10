@@ -28,8 +28,8 @@ test("h() never interprets text as HTML", () => {
 
 test("svg() draws stroked paths and filled paths marked with *", () => {
   setupDom();
-  const icon = svg(["M0 0h1", "*M1 1h1"], 32);
-  assert.equal(icon.getAttribute("viewBox"), "0 0 32 32");
+  const icon = svg("M0 0h1|*M1 1h1");
+  assert.equal(icon.getAttribute("viewBox"), "0 0 24 24");
   assert.equal(icon.getAttribute("aria-hidden"), "true");
   const paths = [...icon.querySelectorAll("path")];
   assert.deepEqual(paths.map((p) => p.getAttribute("d")), ["M0 0h1", "M1 1h1"]);

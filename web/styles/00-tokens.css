@@ -52,7 +52,6 @@
   --line: #52647d;
   --log-bg: rgba(255, 255, 255, .025);
   --thumb-bd: #dceaff;
-  --preview-bd: rgba(255, 255, 255, .35);
   --shadow: 0 12px 32px rgba(0, 0, 0, .12);
   --shadow-thumb: 0 1px 5px rgba(0, 0, 0, .53);
 
@@ -105,7 +104,6 @@
   --line: #b0bccb;
   --log-bg: rgba(15, 23, 42, .035);
   --thumb-bd: #fff;
-  --preview-bd: rgba(15, 23, 42, .2);
   --shadow: 0 8px 24px rgba(15, 23, 42, .08);
   --shadow-thumb: 0 1px 4px rgba(15, 23, 42, .35);
   --tint-a: .24;

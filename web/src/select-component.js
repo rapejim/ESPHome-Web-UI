@@ -12,7 +12,7 @@ function buildSelectCommandParams(option, options) {
   return p;
 }
 function createSelectCard(entity, onCommand) {
-  const card = createTile(entity, "select-card", { icon: "☷", body: true });
+  const card = createTile(entity, "select-card", { body: true });
   card._dropdown = dropdown("Opción");
   card._choose = (option) => {
     const params = buildSelectCommandParams(option, card._options || []);
