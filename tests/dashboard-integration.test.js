@@ -4,9 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const vm = require("node:vm");
 const { ESPHomeEntityRegistry } = require("../web/src/entity-registry.js");
-const { DASHBOARD_CONFIG, getDashboardEntityConfig, mergeDashboardConfig } = require("../web/src/dashboard-config.js");
+const { DASHBOARD_CONFIG, mergeDashboardConfig } = require("../web/src/dashboard-config.js");
 
 class FakeElement {
   constructor(tagName = "div") {
@@ -56,49 +55,40 @@ class FakeElement {
 }
 
 function loadApplication({ AdapterClass = class {} } = {}) {
+  // The app module extends HTMLElement and registers custom elements, so it is
+  // loaded once with minimal browser globals; collaborators are replaced
+  // through its static hooks.
+  globalThis.HTMLElement ??= FakeElement;
+  globalThis.document ??= { createElement: (tag) => new FakeElement(tag) };
+  globalThis.customElements ??= {
+    definitions: new Map(),
+    get(name) { return this.definitions.get(name); },
+    define(name, value) { this.definitions.set(name, value); },
+  };
+  const { ESPHomeWebUI } = require("../web/src/poc-app.js");
+  const { createDefaultESPHomeComponentRegistry, DEFAULT_CARDS } = require("../web/src/component-registry.js");
   const componentCalls = new Map();
-  const componentNames = {
-    sensor: "Sensor", text_sensor: "TextSensor", binary_sensor: "BinarySensor",
-    switch: "Switch", button: "Button", light: "Light", fan: "Fan",
-    climate: "Climate", cover: "Cover", number: "Number", select: "Select",
-  };
-  const globals = {
-    HTMLElement: FakeElement,
-    document: { createElement: (tag) => new FakeElement(tag) },
-    customElements: {
-      definitions: new Map(),
-      get(name) { return this.definitions.get(name); },
-      define(name, value) { this.definitions.set(name, value); },
-    },
-    DASHBOARD_CONFIG,
-    getDashboardEntityConfig,
-    mergeDashboardConfig,
-    ESPHomeEntityRegistry,
-    ESPHomeAdapter: AdapterClass,
-    clearTimeout,
-    clearInterval,
-  };
-  for (const [domain, suffix] of Object.entries(componentNames)) {
+  const cards = {};
+  for (const [domain, [, , loadDetails]] of Object.entries(DEFAULT_CARDS)) {
     componentCalls.set(domain, { creates: 0, updates: 0, disposals: 0 });
-    globals["create" + suffix + "Card"] = (entity) => {
-      componentCalls.get(domain).creates++;
-      const card = new FakeElement("article");
-      card.entityId = entity.id;
-      return card;
-    };
-    globals["update" + suffix + "Card"] = (card, entity) => {
-      componentCalls.get(domain).updates++;
-      card.lastEntity = entity;
-    };
+    cards[domain] = [
+      (entity) => {
+        componentCalls.get(domain).creates++;
+        const card = new FakeElement("article");
+        card.entityId = entity.id;
+        return card;
+      },
+      (card, entity) => {
+        componentCalls.get(domain).updates++;
+        card.lastEntity = entity;
+      },
+      loadDetails,
+    ];
   }
-  const context = vm.createContext(globals);
-  const componentSource = fs.readFileSync(path.join(__dirname, "../web/src/component-registry.js"), "utf8");
-  const appSource = fs.readFileSync(path.join(__dirname, "../web/src/poc-app.js"), "utf8");
-  vm.runInContext(componentSource, context, { filename: "component-registry.js" });
-  vm.runInContext(appSource, context, { filename: "poc-app.js" });
+  ESPHomeWebUI.Adapter = AdapterClass;
   return {
-    App: globals.customElements.get("esp-app"),
-    createComponents: globals.createDefaultESPHomeComponentRegistry,
+    App: ESPHomeWebUI,
+    createComponents: () => createDefaultESPHomeComponentRegistry(cards),
     componentCalls,
   };
 }

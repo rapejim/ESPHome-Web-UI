@@ -23,10 +23,11 @@ function loadGlobals(file) {
   return { names: names.sort(), elements: [...defined.keys()].sort() };
 }
 
-test("minified bundle exposes the same globals and custom elements as the readable bundle", () => {
+test("bundles run in their own scope and only register the custom elements", () => {
   const readable = loadGlobals("web/poc.js");
   const minified = loadGlobals("web/dist/ui.min.js");
-  assert.deepEqual(minified.names, readable.names);
+  assert.deepEqual(readable.names, [], "no module leaks into the global scope");
+  assert.deepEqual(minified.names, []);
   assert.deepEqual(minified.elements, ["dashboard-editor", "esp-app"]);
   assert.deepEqual(minified.elements, readable.elements);
 });

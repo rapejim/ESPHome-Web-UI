@@ -99,19 +99,12 @@ test("light command omits unsupported and invalid parameters",()=>{
   assert.equal(params.get("transition"),"0.3");
 });
 
-test("browser bundle exposes light helpers and loads option control before light component",()=>{
+test("light component uses the shared option control and loads capabilities",()=>{
   const source=fs.readFileSync(path.join(__dirname,"../web/src/light-component.js"),"utf8");
-  assert.match(source,/ESPHomeOptionControl/);
-  assert.match(source,/factory\(buttons,options\)/);
-  const build=fs.readFileSync(path.join(__dirname,"../scripts/build.js"),"utf8");
-  assert.ok(build.indexOf('"web/src/option-control.js"')<build.indexOf('"web/src/light-component.js"'));
-  const context={ESPHomeButtonControl:{},ESPHomeOptionControl:{},URLSearchParams,Number,String,Array,Set,Math,Object};
-  context.globalThis=context;
-  vm.runInNewContext(source,context);
-  assert.equal(typeof context.getLightPresentation,"function");
-  assert.equal(typeof context.buildLightCommandParams,"function");
-  const registry=fs.readFileSync(path.join(__dirname,"../web/src/component-registry.js"),"utf8");
-  assert.match(registry,/light: adapt\(createLightCard, updateLightCard, true\)/);
+  assert.match(source,/import \{[^}]*createDropdownSelector[^}]*\} from "\.\/option-control\.js"/);
+  const {DEFAULT_CARDS}=require("../web/src/component-registry.js");
+  const light=require("../web/src/light-component.js");
+  assert.deepEqual(DEFAULT_CARDS.light,[light.createLightCard,light.updateLightCard,true]);
 });
 
 class FakeElement{
