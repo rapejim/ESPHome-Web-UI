@@ -25,9 +25,9 @@ web_server:
   version: 2
   log: true
   css_url: ""
-  css_include: "../web/poc.css"
+  css_include: "../web/dist/ui.min.css"
   js_url: ""
-  js_include: "../web/poc.js"
+  js_include: "../web/dist/ui.min.js"
   auth:
     type: digest
     username: admin
