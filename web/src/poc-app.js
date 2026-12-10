@@ -10,6 +10,7 @@ class ESPHomeWebUI extends HTMLElement {
     viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
 
     if (this.dataset.initialized === "true") {
+      this._bindTheme();
       if (!this._adapter) this._connectClient();
       return;
     }
@@ -23,9 +24,12 @@ class ESPHomeWebUI extends HTMLElement {
             <h1 id="device-title">Mi dispositivo</h1>
             <p id="device-subtitle" class="subtitle">Panel de control independiente</p>
           </div>
-          <div id="connection-status" class="connection offline">
-            <span class="connection-dot"></span>
-            <span>Conectando…</span>
+          <div class="topbar-actions">
+            <button id="theme-toggle" class="theme-toggle" type="button"></button>
+            <div id="connection-status" class="connection offline">
+              <span class="connection-dot"></span>
+              <span>Conectando…</span>
+            </div>
           </div>
         </header>
 
@@ -77,11 +81,26 @@ class ESPHomeWebUI extends HTMLElement {
       }
     });
     this._bindControls();
+    this._bindTheme();
     this._connectClient();
   }
 
   disconnectedCallback() {
     this._disconnectClient();
+    this._theme?.dispose();
+    this._theme = null;
+  }
+
+  _bindTheme() {
+    if (this._theme) return;
+    let storage = null;
+    try { storage = globalThis.localStorage || null; } catch { storage = null; }
+    this._theme = createThemeController({
+      target: document.documentElement,
+      button: this.querySelector("#theme-toggle"),
+      storage,
+      media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null,
+    });
   }
 
   _bindControls() {

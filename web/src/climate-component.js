@@ -81,7 +81,7 @@
     const draft=card._climateDraft;for(const input of target.querySelectorAll("input")){const key=input.dataset.key,server=key==="target_temperature"?v.targetTemperature:key==="target_temperature_low"?v.targetLow:v.targetHigh,pending=draft?number(draft[key]):null,desired=pending!==null?pending:server,output=input.parentElement.querySelector(".climate-temperature-value");numeric.setNumericInputValue(input,desired,{step:v.step,output,formatValue:value=>value===null?"—":Number(value).toFixed(1)+" "+v.unit});if(pending!==null&&server!==null&&Math.abs(server-pending)<0.001)delete draft[key];}
     if(draft&&!Object.keys(draft).length){card._climateDraft=null;if(card._climateDraftTimer)clearTimeout(card._climateDraftTimer);}
     makeChips(card.querySelector(".climate-fan-field"),v.fanModes,v.fanMode,"fan_mode",send);makeChips(card.querySelector(".climate-swing-field"),v.swingModes,v.swingMode,"swing_mode",send);makeChips(card.querySelector(".climate-preset-field"),v.presets,v.preset,"preset",send);
-card.classList.toggle("climate-active",v.mode!=="OFF");card.classList.toggle("entity-active",v.mode!=="OFF");
+card.classList.toggle("climate-active",v.mode!=="OFF");card.dataset.climateMode=String(v.mode||"off").toLowerCase();card.classList.toggle("entity-active",v.mode!=="OFF");
   }
   return {getClimatePresentation,buildClimateCommandParams,createClimateCard,updateClimateCard};
 });
