@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createDevServer, applyCommand } = require("../scripts/dev-server.js");
+const { createDevServer, applyCommand, coverMotionTarget, stepCover } = require("../scripts/dev-server.js");
 const { createDemoDevice } = require("./fixtures/demo-device.js");
 
 async function withServer(run) {
@@ -86,4 +86,33 @@ test("simulated commands update entity state", () => {
   const climate = state.get("climate/Climatización");
   applyCommand(climate, "set", new URLSearchParams("mode=COOL"));
   assert.equal(climate.action, "COOLING");
+});
+
+test("simulated covers move step by step and report the operation", () => {
+  const { state } = createDemoDevice();
+  const cover = state.get("cover/Persiana salón");
+  const target = coverMotionTarget("open", new URLSearchParams());
+  assert.equal(target, 1);
+  assert.equal(coverMotionTarget("set", new URLSearchParams("position=0.25")), 0.25);
+  assert.equal(coverMotionTarget("set", new URLSearchParams("tilt=0.5")), null);
+  assert.equal(coverMotionTarget("stop", new URLSearchParams()), null);
+  const motion = { target, current: cover.position };
+  assert.equal(stepCover(cover, motion), false);
+  assert.equal(cover.current_operation, "OPENING");
+  assert.equal(cover.position, 0.7);
+  let steps = 1;
+  do steps += 1; while (!stepCover(cover, motion));
+  assert.equal(steps, 4, "0.6 → 1 takes four steps of 10 %");
+  assert.equal(cover.position, 1);
+  assert.equal(cover.state, "OPEN");
+  assert.equal(cover.current_operation, "IDLE");
+
+  const garage = state.get("cover/Puerta garaje");
+  const garageMotion = { target: 1, current: 0 };
+  stepCover(garage, garageMotion);
+  assert.equal(garage.current_operation, "OPENING");
+  assert.equal(garage.state, "CLOSED", "covers without position keep their state while moving");
+  while (!stepCover(garage, garageMotion));
+  assert.equal(garage.state, "OPEN");
+  assert.equal("position" in garage, false);
 });

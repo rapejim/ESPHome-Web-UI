@@ -1,5 +1,6 @@
 import { configureButtonControl } from "./button-control.js";
 import { createDropdownSelector } from "./option-control.js";
+import { paintRangeControl } from "./range-control.js";
 
 const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&Number.isFinite(Number(value));
   const numeric=value=>finite(value)?Number(value):null;
@@ -42,6 +43,25 @@ const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&
     };
   }
 
+  // Colour temperature: ESPHome speaks mireds, people read kelvin (warm on the left).
+  const DEFAULT_KELVIN=[2000,6500];
+  const toKelvin=mireds=>Math.round(1e6/mireds);
+  const toKelvinMireds=kelvin=>{const value=numeric(kelvin);return value>0?Math.round(1e6/value):null;};
+  function getKelvinRange(view){
+    let low=view.maxMireds?toKelvin(view.maxMireds):DEFAULT_KELVIN[0];
+    let high=view.minMireds?toKelvin(view.minMireds):DEFAULT_KELVIN[1];
+    if(view.colorTemp){const k=toKelvin(view.colorTemp);low=Math.min(low,k);high=Math.max(high,k);}
+    return [low,high];
+  }
+  // Approximate RGB of a black body at `kelvin` (Tanner Helland's fit).
+  function kelvinToRgb(kelvin){
+    const t=clamp(kelvin,1000,40000)/100;
+    const r=t<=66?255:329.7*(t-60)**-0.1332;
+    const g=t<=66?99.47*Math.log(t)-161.12:288.12*(t-60)**-0.0755;
+    const b=t>=66?255:t<=19?0:138.52*Math.log(t-10)-305.04;
+    return [r,g,b].map(channel);
+  }
+
   function channelHex(value){
     return channel(value).toString(16).padStart(2,"0");
   }
@@ -78,11 +98,20 @@ const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&
     return params;
   }
 
+  function paintColorTemp(card,kelvin,preview=true){
+    const input=card.querySelector(".light-color-temp");
+    paintRangeControl(input,card.querySelector(".light-color-temp-value"),{value:kelvin,formatValue:value=>`${Math.round(value)} K`});
+    if(!preview||!(kelvin>0))return;
+    const rgb=kelvinToRgb(kelvin).join(" ");
+    card.querySelector(".light-preview").style.backgroundColor=`rgb(${rgb})`;
+    card.style.setProperty("--tint",rgb);
+  }
+
   function createLightCard(entity,onCommand){
     const card=document.createElement("article");
     card.className="card light-card actuator-card";
     card.dataset.entityId=entity.id;
-    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><label class="brightness-control light-white-control" hidden><span>Canal blanco</span><input class="range-slider light-white" type="range" min="0" max="255" step="1" value="0"><output class="white-value">0 %</output></label><label class="light-setting-control light-color-temp-control" hidden><span>Temperatura de color (mired)</span><input class="light-color-temp" type="number" min="1" max="65535" step="1" inputmode="numeric" aria-label="Temperatura de color en mireds"></label><section class="climate-option-field light-effect-field" hidden><button type="button" class="climate-selector-toggle light-effect-toggle" aria-expanded="false"><span class="climate-field-title">Efecto</span><span class="climate-selector-current"><span class="climate-selector-current-label">Ninguno</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips light-effects" hidden></div></section><label class="light-setting-control light-transition-control"><span>Transición</span><select class="light-transition" aria-label="Duración de transición"><option value="0">Instantánea</option><option value="0.1">0,1 s</option><option value="0.3" selected>0,3 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
+    card.innerHTML='<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><label class="brightness-control light-white-control" hidden><span>Canal blanco</span><input class="range-slider light-white" type="range" min="0" max="255" step="1" value="0"><output class="white-value">0 %</output></label><label class="light-setting-control light-color-temp-control" hidden><span>Temperatura</span><input class="range-slider light-color-temp" type="range" min="2000" max="6500" step="50" value="2700" aria-label="Temperatura de color en kelvin"><output class="light-color-temp-value">—</output></label><section class="climate-option-field light-effect-field" hidden><button type="button" class="climate-selector-toggle light-effect-toggle" aria-expanded="false"><span class="climate-field-title">Efecto</span><span class="climate-selector-current"><span class="climate-selector-current-label">Ninguno</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips light-effects" hidden></div></section><label class="light-setting-control light-transition-control"><span>Transición</span><select class="light-transition" aria-label="Duración de transición"><option value="0">Instantánea</option><option value="0.1">0,1 s</option><option value="0.3" selected>0,3 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
 
     const colorInput=card.querySelector(".light-color");
     const brightnessInput=card.querySelector(".light-brightness");
@@ -100,7 +129,7 @@ const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&
       color:colorInput.value,
       brightness:Number(brightnessInput.value),
       whiteValue:Number(whiteInput.value),
-      colorTemp:numeric(colorTempInput.value),
+      colorTemp:card.querySelector(".light-color-temp-control").hidden?null:toKelvinMireds(colorTempInput.value),
       transition:Number(transitionInput.value),
       supportsColor:!card.querySelector(".light-color-control").hidden,
       supportsBrightness:!card.querySelector(".brightness-control").hidden,
@@ -156,6 +185,7 @@ const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&
       card.querySelector(".light-preview").style.backgroundColor=colorInput.value;
     });
     colorInput.addEventListener("change",()=>scheduleSettings(80));
+    colorTempInput.addEventListener("input",()=>paintColorTemp(card,Number(colorTempInput.value),!card._lightView?.supportsColor||card._lightView.colorMode==="color_temperature"));
     colorTempInput.addEventListener("change",()=>{
       const value=numeric(colorTempInput.value);
       if(value===null||value<=0)return;
@@ -241,13 +271,13 @@ const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&
     }
     if(view.supportsColorTemperature){
       const input=card.querySelector(".light-color-temp");
-      const value=draft?.supportsColorTemperature?draft.colorTemp:view.colorTemp;
-      if(!draft&&document.activeElement!==input&&value!==null)input.value=String(value);
-      if(draft&&draft.supportsColorTemperature)input.value=String(value??"");
-      if(view.minMireds!==null)input.min=String(view.minMireds);
-      else input.removeAttribute("min");
-      if(view.maxMireds!==null)input.max=String(view.maxMireds);
-      else input.max="65535";
+      const [low,high]=getKelvinRange(view);
+      input.min=String(low);
+      input.max=String(high);
+      const mireds=draft?.supportsColorTemperature?draft.colorTemp:view.colorTemp;
+      if(mireds&&(draft||document.activeElement!==input))input.value=String(toKelvin(mireds));
+      // The preview and tint follow the white tone unless the light shows a colour.
+      paintColorTemp(card,Number(input.value),!view.supportsColor||view.colorMode==="color_temperature");
     }
     const selectedEffect=typeof draft?.effect==="string"?draft.effect:view.effect;
     const effectCurrent=card.querySelector(".climate-selector-current-label");
@@ -255,4 +285,4 @@ const finite=value=>value!==undefined&&value!==null&&!(typeof value==="string"&&
     card._effectSelector.update(view.effects,selectedEffect,{buttonClass:"climate-chip",decorate(button,value){button.textContent=value==="None"?"Ninguno":value;},onSelect:value=>card._sendLightEffect(value)});
   }
 
-  export { getLightPresentation, buildLightCommandParams, createLightCard, updateLightCard };
+  export { getLightPresentation, buildLightCommandParams, createLightCard, updateLightCard, kelvinToRgb, getKelvinRange };

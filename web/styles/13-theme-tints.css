@@ -12,7 +12,9 @@
 .climate-card[data-climate-mode="fan_only"] { --tint: var(--t-fan); }
 
 .card.entity-active {
-  border: 1px solid rgb(var(--tint) / .6);
+  /* --tint-ink darkens the edge in the light theme so near-white tints
+     (cool white lights) still read as "on". */
+  border: 1px solid color-mix(in srgb, rgb(var(--tint)) 60%, var(--tint-ink));
   background: linear-gradient(135deg, rgb(var(--tint) / var(--tint-a)), rgb(var(--tint) / .04) 70%), var(--sf);
 }
 .entity-active .control-icon,
@@ -21,6 +23,13 @@
   background: rgb(var(--tint) / .2);
   color: rgb(var(--tint));
 }
+
+/* A light that is off shows its tone dimmed and without glow. */
+.light-preview { opacity: .4; }
+.entity-active .light-preview { opacity: 1; box-shadow: 0 0 2px 3px color-mix(in srgb, rgb(var(--tint)) 50%, var(--tint-ink)), 0 0 18px rgb(var(--tint) / .7); }
+
+/* Colour-independent "on" cue: works even for white lights on the light theme. */
+.entity-active .actuator-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--ok); }
 
 /* Theme selector in the top bar. */
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
@@ -40,6 +49,5 @@
   font-size: .75rem;
   cursor: pointer;
 }
-.theme-toggle:focus-visible { outline: 2px solid var(--ac-2); outline-offset: 3px; }
 .theme-icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 520px) { .theme-label { display: none; } .theme-toggle { padding: 0; } }

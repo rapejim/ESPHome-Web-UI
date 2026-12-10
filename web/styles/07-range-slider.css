@@ -6,9 +6,9 @@
 }
 .range-slider::-webkit-slider-runnable-track{
   height:6px;border:0;border-radius:var(--r-pill);
-  background:linear-gradient(to right,var(--ac) 0%,var(--ac) var(--range-progress,0%),var(--bd-2) var(--range-progress,0%),var(--bd-2) 100%);
+  background:var(--range-track,linear-gradient(to right,var(--ac) var(--range-progress,0%),var(--bd-2) 0));
 }
-.range-slider::-moz-range-track{height:6px;border:0;border-radius:var(--r-pill);background:var(--bd-2)}
+.range-slider::-moz-range-track{height:6px;border:0;border-radius:var(--r-pill);background:var(--range-track,var(--bd-2))}
 .range-slider::-moz-range-progress{height:6px;border-radius:var(--r-pill);background:var(--ac)}
 .range-slider::-webkit-slider-thumb{
   width:22px;height:22px;margin-top:-8px;border:3px solid var(--thumb-bd);border-radius:50%;

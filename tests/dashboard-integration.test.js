@@ -319,3 +319,38 @@ test("application disconnect disposes cards and unsubscribes adapter listeners; 
   await Promise.resolve();
   await Promise.resolve();
 });
+
+test("commands mark the triggering button and its card as pending, then ok or error", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1000 });
+  const removed = [];
+  const element = () => ({ dataset: {}, setAttribute(name, value) { this[name] = value; }, removeAttribute(name) { removed.push(name); delete this[name]; } });
+  const card = { ...element(), contains: (node) => node === button };
+  const button = element();
+  let fail = false;
+  let resolveCommand;
+  const { app } = createAppHarness({ adapter: { executeEntityCommand: () => new Promise((resolve, reject) => { resolveCommand = () => fail ? reject(new Error("timeout")) : resolve(); }) } });
+  app._feedback = { dataset: {} };
+  app._entityCards.set("switch/Bomba", { instance: card });
+
+  app._lastTrigger = { el: button, at: Date.now() };
+  const sent = app._sendEntity("switch/Bomba", "turn_on");
+  assert.equal(button.dataset.command, "pending");
+  assert.equal(card.dataset.command, "pending");
+  assert.equal(button["aria-busy"], "true");
+  resolveCommand();
+  await sent;
+  assert.equal(button.dataset.command, "ok");
+  assert.equal(card.dataset.command, "ok");
+  assert.equal(button["aria-busy"], undefined);
+  t.mock.timers.tick(1200);
+  assert.equal(button.dataset.command, undefined, "the ok mark fades away");
+
+  fail = true;
+  const failed = app._sendEntity("switch/Bomba", "turn_on");
+  assert.equal(button.dataset.command, undefined, "without a recent click only the card is marked");
+  assert.equal(card.dataset.command, "pending");
+  resolveCommand();
+  await failed;
+  assert.equal(card.dataset.command, "error");
+  assert.match(app._feedback.textContent, /timeout/);
+});

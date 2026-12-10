@@ -54,13 +54,15 @@
   --thumb-bd: #dceaff;
   --preview: #fff;
   --preview-bd: rgba(255, 255, 255, .35);
-  --preview-glow: rgba(255, 255, 255, .2);
   --shadow: 0 12px 32px rgba(0, 0, 0, .12);
   --shadow-thumb: 0 1px 5px rgba(0, 0, 0, .53);
 
   --tint-a: .2;
+  --tint-ink: transparent;
   --t-ac: 139 184 244;
   --t-light: 245 190 70;
+  --ct-warm: 255 147 44;
+  --ct-cool: 204 224 255;
   --t-fan: 45 212 191;
   --t-cover: 167 139 250;
   --t-alert: 244 114 182;
@@ -105,8 +107,8 @@
   --log-bg: rgba(15, 23, 42, .035);
   --thumb-bd: #fff;
   --preview-bd: rgba(15, 23, 42, .2);
-  --preview-glow: rgba(15, 23, 42, .1);
   --shadow: 0 8px 24px rgba(15, 23, 42, .08);
   --shadow-thumb: 0 1px 4px rgba(15, 23, 42, .35);
   --tint-a: .24;
+  --tint-ink: var(--fg-3);
 }
