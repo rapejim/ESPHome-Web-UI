@@ -106,9 +106,11 @@ If behavior affects composition or lifecycle, also extend `tests/dashboard-integ
 From the repository root:
 
 ```bash
+npm ci
 npm test
 npm run build
 npm run build:check
+npm run size:check
 node --check web/poc.js
 esphome config examples/esp32-basic.yaml
 esphome config examples/esp32-c6-mini.yaml

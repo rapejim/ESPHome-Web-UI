@@ -223,12 +223,19 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
+          cache: npm
+
+      - name: Install build dependencies
+        run: npm ci
 
       - name: Run frontend unit tests
         run: npm test
 
       - name: Verify generated frontend bundle
         run: npm run build:check
+
+      - name: Check frontend size budget
+        run: npm run size:check
 
       - name: Check JavaScript syntax
         if: ${{ hashFiles('web/**/*.js') != '' }}

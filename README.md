@@ -30,14 +30,27 @@ Actualmente hay dos configuraciones, ambas con el mismo frontend:
 - ESP32 DevKit clásico: [examples/esp32-basic.yaml](examples/esp32-basic.yaml)
 - ESP32-C6 Mini: [examples/esp32-c6-mini.yaml](examples/esp32-c6-mini.yaml)
 - Instrucciones de configuración y flasheo: [examples/README.md](examples/README.md)
-- Módulo JavaScript: [web/poc.js](web/poc.js)
+- Módulo JavaScript: [web/poc.js](web/poc.js) (bundle legible generado desde `web/src/`)
 - Hoja de estilos: [web/poc.css](web/poc.css)
+- Recursos que se embeben en el firmware: `web/dist/ui.min.js` y `web/dist/ui.min.css` (versiones minificadas generadas por `npm run build`)
 
 La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
 
 ## Configuración del dashboard
 
 El dashboard incluye un editor visual accesible desde «Configurar dashboard». Permite cambiar el nombre y subtítulo, decidir si se muestran automáticamente las entidades nuevas, ajustar visibilidad, etiquetas, descripciones, grupos y orden, crear grupos con dominios seleccionados, renombrarlos, ordenarlos, eliminarlos y reasignar sus entidades. También permite restablecer los valores de fábrica guardando una configuración vacía (`{}`). Los cambios se guardan mediante `POST /dashboard-config` en las preferencias NVS del ESP32 y sobreviven a reinicios. El límite actual de almacenamiento es de 768 bytes; el editor muestra el tamaño antes de guardar. La configuración inicial del firmware sigue disponible en `web/src/dashboard-config.js`.
+
+## Build y tamaño
+
+ESPHome guarda en la flash los ficheros de `js_include` y `css_include` tal cual, sin comprimir. Por eso los ejemplos incluyen las versiones minificadas de `web/dist/`.
+
+```bash
+npm ci              # instala las herramientas de build (solo desarrollo)
+npm run build       # genera web/poc.js y web/dist/ui.min.{js,css} y muestra sus tamaños
+npm run size:check  # comprueba los límites de size-budget.json
+```
+
+`size-budget.json` fija el tamaño máximo de cada recurso embebido y CI falla si se supera. Al reducir el bundle, baja también el límite. Subirlo requiere justificarlo en la PR. La interfaz no tiene dependencias en tiempo de ejecución: esbuild solo se usa durante el build.
 
 ## Versionado
 

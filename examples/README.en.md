@@ -1,6 +1,6 @@
 # ESP32 proof of concept
 
-The PoC includes two board-specific configurations that share the same local frontend (`web/poc.js` and `web/poc.css`). Both examples use virtual numeric and text sensors, a switch, an RGB light, a fan, a climate entity and a virtual cover, so no external peripherals are required.
+The PoC includes two board-specific configurations that share the same local frontend, minified into `web/dist/ui.min.js` and `web/dist/ui.min.css`. Both examples use virtual numeric and text sensors, a switch, an RGB light, a fan, a climate entity and a virtual cover, so no external peripherals are required.
 
 [Versión en español](README.md)
 

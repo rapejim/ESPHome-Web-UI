@@ -1,6 +1,6 @@
 # Prueba de concepto para ESP32
 
-La PoC incluye dos configuraciones de placa que comparten el mismo frontend local (`web/poc.js` y `web/poc.css`). Ambos ejemplos utilizan sensores numéricos y de texto virtuales, un interruptor, una luz RGB, un ventilador, una entidad de climatización y una persiana virtuales, por lo que no necesitan periféricos externos.
+La PoC incluye dos configuraciones de placa que comparten el mismo frontend local, minificado en `web/dist/ui.min.js` y `web/dist/ui.min.css`. Ambos ejemplos utilizan sensores numéricos y de texto virtuales, un interruptor, una luz RGB, un ventilador, una entidad de climatización y una persiana virtuales, por lo que no necesitan periféricos externos.
 
 [English version](README.en.md)
 

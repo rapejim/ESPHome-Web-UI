@@ -1,0 +1,63 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { checkBudget, formatReport, measureAssets } = require("../scripts/size.js");
+
+const root = path.join(__dirname, "..");
+
+function loadGlobals(file) {
+  const defined = new Map();
+  class HTMLElement {}
+  const context = {
+    HTMLElement,
+    customElements: { get: (name) => defined.get(name), define: (name, ctor) => defined.set(name, ctor) },
+    console,
+  };
+  context.globalThis = context;
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
+  const names = Object.keys(context).filter((name) => !["HTMLElement", "customElements", "console", "globalThis"].includes(name));
+  return { names: names.sort(), elements: [...defined.keys()].sort() };
+}
+
+test("minified bundle exposes the same globals and custom elements as the readable bundle", () => {
+  const readable = loadGlobals("web/poc.js");
+  const minified = loadGlobals("web/dist/ui.min.js");
+  assert.deepEqual(minified.names, readable.names);
+  assert.deepEqual(minified.elements, ["dashboard-editor", "esp-app"]);
+  assert.deepEqual(minified.elements, readable.elements);
+});
+
+test("minified bundle keeps the application version", () => {
+  const version = require("../package.json").version;
+  assert.match(fs.readFileSync(path.join(root, "web/dist/ui.min.js"), "utf8"), new RegExp(`v${version.replaceAll(".", "\\.")}`));
+});
+
+test("ESPHome examples embed the minified frontend", () => {
+  for (const example of ["esp32-basic.yaml", "esp32-c6-mini.yaml"]) {
+    const yaml = fs.readFileSync(path.join(root, "examples", example), "utf8");
+    assert.match(yaml, /js_include:\s*"\.\.\/web\/dist\/ui\.min\.js"/);
+    assert.match(yaml, /css_include:\s*"\.\.\/web\/dist\/ui\.min\.css"/);
+  }
+});
+
+test("size budget reports files over the limit", () => {
+  const failures = checkBudget([
+    { file: "a.js", raw: 120, gzip: 40, budget: { raw: 100, gzip: 50 } },
+    { file: "b.css", raw: 10, gzip: 5, budget: { raw: 100, gzip: 50 } },
+    { file: "c.js", raw: null, gzip: null, budget: { raw: 100, gzip: 50 } },
+    { file: "d.js", raw: 999, gzip: 999, budget: null },
+  ]);
+  assert.equal(failures.length, 2);
+  assert.match(failures[0], /a\.js raw size 120 B exceeds the budget of 100 B by 20 B/);
+  assert.match(failures[1], /c\.js is missing/);
+});
+
+test("current frontend files are within the size budget", () => {
+  const measurements = measureAssets(root);
+  assert.deepEqual(checkBudget(measurements), []);
+  assert.match(formatReport(measurements), /web\/dist\/ui\.min\.js/);
+});

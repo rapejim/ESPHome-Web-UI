@@ -1,11 +1,16 @@
 {
   "name": "esphome-web-ui",
   "private": true,
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Self-hosted web UI for ESPHome devices",
   "scripts": {
     "build": "node scripts/build.js",
     "build:check": "node scripts/build.js --check",
+    "size": "node scripts/size.js",
+    "size:check": "node scripts/size.js --check",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }
