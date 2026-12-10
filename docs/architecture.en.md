@@ -78,17 +78,19 @@ Sharing a primitive does not mean sharing domain semantics: each component retai
 
 Declarative configuration and the visual editor live in `dashboard-config.js` and `dashboard-editor.js`. Persisted settings are stored in NVS through the `/dashboard-config` endpoint.
 
-### 6. Presentation — `web/poc.css`
+### 6. Presentation — `web/styles/`
 
-CSS provides shared styling for cards, fields, buttons, selectors and sliders, alongside domain-specific styles and responsive breakpoints. Presentation must not introduce external dependencies.
+Styles are written in `web/styles/*.css` and the build concatenates them by file name into `web/poc.css` (readable, generated) and `web/dist/ui.min.css`. The numeric prefix sets the cascade order: `00-tokens.css` defines the design variables (colors, radii, fonts and tints) for the dark and light themes (`html[data-theme="light"]`); the following files contain base, layout, shared controls and domains; `13-theme-tints.css` applies each domain or state tint to active cards through `--tint`.
+
+No literal colors are written outside `00-tokens.css`. `web/src/theme-control.js` resolves the theme (automatic, light or dark), stores it in `localStorage` and applies it through `data-theme`. Presentation must not introduce external dependencies.
 
 ## Bundle and load order
 
 `scripts/build.js` concatenates modules from `web/src/` into `web/poc.js` and injects the version from `package.json`. The order in `sourceFiles` is functional: shared primitives must load before their consumers; components before the registry; and the registry before the application.
 
-From that bundle, the build uses esbuild to generate `web/dist/ui.min.js` and minifies `web/poc.css` into `web/dist/ui.min.css`. These are the files the examples embed through `js_include` and `css_include`. Every module keeps its UMD wrapper and the global contract between modules, so minification removes whitespace, comments and local names without changing behavior.
+From that bundle, the build uses esbuild to generate `web/dist/ui.min.js` and, from `web/styles/`, `web/poc.css` and `web/dist/ui.min.css`. These are the files the examples embed through `js_include` and `css_include`. Every module keeps its UMD wrapper and the global contract between modules, so minification removes whitespace, comments and local names without changing behavior.
 
-Do not edit `web/poc.js` or `web/dist/` directly. Run `npm run build` and verify the result with `npm run build:check`. `npm run size:check` compares the embedded files against `size-budget.json`.
+Do not edit `web/poc.js`, `web/poc.css` or `web/dist/` directly. Run `npm run build` and verify the result with `npm run build:check`. `npm run size:check` compares the embedded files against `size-budget.json`.
 
 ## Tests and validation
 
