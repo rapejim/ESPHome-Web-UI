@@ -8,9 +8,13 @@
     "build:check": "node scripts/build.js --check",
     "size": "node scripts/size.js",
     "size:check": "node scripts/size.js --check",
-    "test": "node --test"
+    "test": "node --test",
+    "dev": "node scripts/dev-server.js",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots=all"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "esbuild": "0.28.2"
   }
 }
