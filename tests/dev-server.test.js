@@ -78,4 +78,12 @@ test("simulated commands update entity state", () => {
   applyCommand(select, "set", new URLSearchParams("option=Eco"));
   assert.equal(select.state, "Eco");
   assert.match(applyCommand(state.get("button/Reiniciar"), "press", new URLSearchParams()), /pressed/);
+  const garage = state.get("cover/Puerta garaje");
+  applyCommand(garage, "open", new URLSearchParams());
+  assert.equal(garage.state, "OPEN");
+  assert.equal(garage.value, 1);
+  assert.equal("position" in garage, false, "covers without position support never gain one");
+  const climate = state.get("climate/Climatización");
+  applyCommand(climate, "set", new URLSearchParams("mode=COOL"));
+  assert.equal(climate.action, "COOLING");
 });
