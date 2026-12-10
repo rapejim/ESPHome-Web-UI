@@ -1,5 +1,3 @@
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;if(root){root.ESPHomeCardPresentation=api;Object.assign(root,api);}})(typeof globalThis!=="undefined"?globalThis:this,function(){
-"use strict";
 function createCardHeader({title="",className="card-header",titleClass="card-header-title",icon=null,iconClass="card-header-icon"}={}){
  const header=document.createElement("header");header.className=className;
  if(icon!==null&&icon!==""){const slot=document.createElement("span");slot.className=iconClass;slot.dataset.cardHeaderIcon="";slot.setAttribute("aria-hidden","true");slot.textContent=String(icon);header.append(slot);}
@@ -30,5 +28,4 @@ function updateValuePresentation(parts,{title,value,unit="",description=""}={}){
  if(parts.unit){parts.unit.textContent=unit===null||unit===undefined?"":String(unit);parts.unit.hidden=parts.unit.textContent==="";}
  if(parts.description){parts.description.textContent=description===null||description===undefined?"":String(description);parts.description.hidden=parts.description.textContent==="";}
 }
-return{createCardHeader,updateCardHeader,createValuePresentation,updateValuePresentation,normalizeEntityStatus,setEntityStatus};
-});
+export { createCardHeader, updateCardHeader, createValuePresentation, updateValuePresentation, normalizeEntityStatus, setEntityStatus };

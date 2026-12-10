@@ -1,11 +1,4 @@
-(function(root,factory){
-  const api=factory();
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.ESPHomeButtonControl=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
-  "use strict";
-
-  const VARIANTS=["primary","secondary","danger"];
+const VARIANTS=["primary","secondary","danger"];
 
   function configureButtonControl(button,options={}){
     if(!button)throw new TypeError("Se necesita un elemento button.");
@@ -39,5 +32,4 @@
     return configureButtonControl(button,options);
   }
 
-  return {createButtonControl,configureButtonControl};
-});
+  export { createButtonControl, configureButtonControl };

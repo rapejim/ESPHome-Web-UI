@@ -41,9 +41,8 @@ test("numeric formatting respects decimal precision and unit",()=>{
   assert.equal(formatNumericValue(null,0.5),"—");
 });
 
-test("numeric module publishes its browser namespace as well as CommonJS exports",()=>{
-  const context={};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../web/src/numeric-control.js"),"utf8"),context);
-  assert.equal(typeof context.ESPHomeNumericControl.createNumericInput,"function");
-  assert.equal(typeof context.ESPHomeNumericControl.setNumericInputValue,"function");
+test("numeric module exports the shared input API",()=>{
+  const numeric=require("../web/src/numeric-control.js");
+  assert.equal(typeof numeric.createNumericInput,"function");
+  assert.equal(typeof numeric.setNumericInputValue,"function");
 });

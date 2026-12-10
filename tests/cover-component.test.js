@@ -62,9 +62,9 @@ test("cover command parameters are clamped and omit invalid values", () => {
   assert.equal(buildCoverCommandParams({ position: "invalid", tilt: null }).toString(), "");
 });
 
-test("cover component exports its view model to the browser global", () => {
-  assert.equal(globalThis.getCoverPresentation, getCoverPresentation);
-  assert.equal(globalThis.buildCoverCommandParams, buildCoverCommandParams);
+test("cover component exports its view model as module functions", () => {
+  assert.equal(typeof getCoverPresentation, "function");
+  assert.equal(typeof buildCoverCommandParams, "function");
 });
 
 function createFakeElement(className = "") {

@@ -1,11 +1,6 @@
-(function(root,factory){
-  const range=root?.ESPHomeRangeControl||(typeof require==="function"?require("./range-control.js"):null);
-  const api=factory(range);
-  if(typeof module==="object"&&module.exports)module.exports=api;
-  if(root)root.ESPHomeNumericControl=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(range){
-  "use strict";
-  function toFiniteNumber(value){
+import { paintRangeControl } from "./range-control.js";
+
+function toFiniteNumber(value){
     return value!==undefined&&value!==null&&!(typeof value==="string"&&value.trim()==="")&&value!=="NA"&&Number.isFinite(Number(value))?Number(value):null;
   }
   function clampNumericValue(value,min=null,max=null){
@@ -50,10 +45,9 @@
     const displayed=focused?readNumericInputValue(input):next;
     const formatter=typeof formatValue==="function"?formatValue:number=>formatNumericValue(number,step,unit);
     if(output)output.textContent=formatter(displayed);
-    if(input.type==="range"&&displayed!==null&&range?.paintRangeControl){
-      range.paintRangeControl(input,null,{formatValue:()=>""});
+    if(input.type==="range"&&displayed!==null&&paintRangeControl){
+      paintRangeControl(input,null,{formatValue:()=>""});
     }
     return displayed;
   }
-  return {toFiniteNumber,clampNumericValue,getNumericControlConfig,formatNumericValue,configureNumericInput,createNumericInput,readNumericInputValue,setNumericInputValue};
-});
+  export { toFiniteNumber, clampNumericValue, getNumericControlConfig, formatNumericValue, configureNumericInput, createNumericInput, readNumericInputValue, setNumericInputValue };

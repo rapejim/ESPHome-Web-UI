@@ -43,12 +43,12 @@ The request may fail or return late. The component must tolerate missing, partia
 
 ### 1. Create the module
 
-Add `web/src/<domain>-component.js`. Follow the existing UMD pattern so it can be used both from Node tests and from the browser bundle:
+Add `web/src/<domain>-component.js` as an **ES module**:
 
-- Export the public functions through `module.exports` when available.
-- Expose the same API on `globalThis` for the browser.
+- Import shared primitives with `import { … } from "./<module>.js"`, only with the names you use (so the bundle can drop unused code and shorten names).
+- Export the public functions with `export { … }`. Do not publish anything on `globalThis`.
 - Do not use dynamic imports or external runtime dependencies.
-- Resolve shared primitives from the browser global or through `require` in Node.
+- Node tests load the module with `require()` (`web/src/package.json` declares `"type": "module"`).
 
 ### 2. Implement presentation, creation and updates
 
@@ -66,25 +66,19 @@ Do not keep global references to cards or entities. After an entity is removed o
 
 ### 4. Register the domain
 
-In `web/src/component-registry.js`, add the domain to `createDefaultESPHomeComponentRegistry()`. The local `adapt` helper connects the component functions to the registry contract:
+In `web/src/component-registry.js`, import the component functions and add the domain to `DEFAULT_CARDS` as `[create, update, loadDetails]`:
 
 ```js
-my_domain: adapt(createMyDomainCard, updateMyDomainCard, true),
+my_domain: [createMyDomainCard, updateMyDomainCard, true],
 ```
 
-The third argument is optional and enables detail loading. Omit it (or use `false`) when `detail=all` is not required.
+The third item is optional and enables detail loading. Omit it when `detail=all` is not required.
 
 The registry supports a `*` component as fallback for domains without a dedicated implementation. Do not replace or alter this behavior when adding a domain.
 
 ### 5. Integrate the bundle
 
-In `scripts/build.js`, add the new module to `sourceFiles`. Ordering matters:
-
-- Shared modules must appear before the components that consume them.
-- Domain components must appear before `component-registry.js`.
-- `component-registry.js` and its dependencies must precede `poc-app.js`.
-
-The source list generates `web/poc.js`; do not edit the bundle manually. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `13-theme-tints.css`.
+There is nothing to change in `scripts/build.js`: esbuild bundles from `web/src/poc-app.js` following the `import` statements, so it is enough for the registry to import the component. The build generates `web/poc.js` and `web/dist/ui.min.js`; do not edit those files by hand. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `13-theme-tints.css`.
 
 ## Tests
 
@@ -96,7 +90,7 @@ Add tests in `tests/<domain>-component.test.js`:
 - Correct actions, including expected method/action/parameters.
 - SSE updates while the user is editing a control, where applicable.
 - Cleanup of timers, listeners and other resources in `dispose`.
-- API exports in both Node and the browser global.
+- API exports as an ES module (loaded with `require()` in tests).
 - Integration with the registry and mocked adapter where required.
 
 If behavior affects composition or lifecycle, also extend `tests/dashboard-integration.test.js`. Do not test isolated functions only: cover at least one complete create, update and remove path.
