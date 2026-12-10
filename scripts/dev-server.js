@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+"use strict";
+// Local development server that imitates an ESPHome web_server (version 2):
+// it serves the page, the embedded /0.js and /0.css, the /events SSE stream,
+// the REST entity endpoints and /dashboard-config. Nothing here is shipped to
+// the device.
+//
+//   npm run dev                  # minified files from web/dist, live updates
+//   npm run dev -- --readable    # readable web/poc.js and web/poc.css
+//   npm run dev -- --frozen      # no periodic updates (used by visual tests)
+//   npm run dev -- --port 9000
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const { createDemoDevice } = require("../tests/fixtures/demo-device.js");
+
+const root = path.resolve(__dirname, "..");
+const PAGE = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><link rel="stylesheet" href="/0.css"><script type="module" src="/0.js"></script></head><body><esp-app></esp-app></body></html>';
+
+const MAX_SESSIONS = 50;
+const numericKeys = new Set(["brightness", "r", "g", "b", "white_value", "color_temp", "speed_level", "position", "tilt", "value", "target_temperature", "target_temperature_low", "target_temperature_high", "target_humidity"]);
+const ON_STATES = { turn_on: "ON", turn_off: "OFF", lock: "LOCKED", unlock: "UNLOCKED", open: "OPEN", close: "CLOSED" };
+
+function applyCommand(entity, action, params) {
+  const domain = entity.name_id.split("/")[0];
+  const values = {};
+  for (const [key, raw] of params) values[key] = numericKeys.has(key) && raw !== "" && Number.isFinite(Number(raw)) ? Number(raw) : raw;
+  if (action === "toggle") action = entity.state === "ON" ? "turn_off" : "turn_on";
+  if (action === "press") return `[I][button]: '${entity.name}' pressed`;
+  if (ON_STATES[action]) {
+    entity.state = ON_STATES[action];
+    if (domain === "switch" || domain === "fan") entity.value = entity.state === "ON";
+    if (domain === "cover") entity.value = entity.position = action === "open" ? 1 : 0;
+  }
+  if (domain === "light" && ["r", "g", "b"].some((key) => key in values)) {
+    entity.color = { ...entity.color, ...Object.fromEntries(["r", "g", "b"].filter((key) => key in values).map((key) => [key, values[key]])) };
+    for (const key of ["r", "g", "b"]) delete values[key];
+  }
+  if (domain === "fan" && "oscillation" in values) values.oscillation = values.oscillation === "ON" || values.oscillation === "true";
+  Object.assign(entity, values);
+  if (domain === "cover" && "position" in values) {
+    entity.value = values.position;
+    entity.state = values.position > 0 ? "OPEN" : "CLOSED";
+  }
+  if (domain === "climate" && values.mode) entity.state = values.mode;
+  if ((domain === "number" || domain === "select") && ("value" in values || "option" in values)) {
+    entity.value = values.option ?? values.value;
+    entity.state = String(entity.value);
+  }
+  return `[D][${domain}]: '${entity.name}' ${action} ${params.toString()}`.trim();
+}
+
+// Every browser context gets its own simulated device (keyed by a cookie), so
+// parallel tests and several open browsers do not interfere with each other.
+function createSession() {
+  return { demo: createDemoDevice(), clients: new Set(), dashboardConfig: null };
+}
+
+function createDevServer({ readable = false, frozen = false } = {}) {
+  const sessions = new Map();
+  let sessionCounter = 0;
+  const assets = readable
+    ? { "/0.js": "web/poc.js", "/0.css": "web/poc.css" }
+    : { "/0.js": "web/dist/ui.min.js", "/0.css": "web/dist/ui.min.css" };
+
+  const send = (res, event, data) => res.write(`event: ${event}\ndata: ${typeof data === "string" ? data : JSON.stringify(data)}\n\n`);
+  const broadcast = (session, event, data) => { for (const res of session.clients) send(res, event, data); };
+
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    const pathname = decodeURIComponent(url.pathname);
+    let sid = /(?:^|;\s*)demo-session=(\w+)/.exec(req.headers.cookie || "")?.[1];
+    const headers = {};
+    if (!sid || !sessions.has(sid)) {
+      sid = `s${++sessionCounter}`;
+      sessions.set(sid, createSession());
+      // Keep memory bounded when the server runs for a long time.
+      if (sessions.size > MAX_SESSIONS) {
+        const [oldest, stale] = sessions.entries().next().value;
+        for (const res of stale.clients) res.end();
+        sessions.delete(oldest);
+      }
+      headers["Set-Cookie"] = `demo-session=${sid}; Path=/; SameSite=Strict`;
+    }
+    const session = sessions.get(sid);
+    const { demo } = session;
+    if (req.method === "GET" && pathname === "/") {
+      res.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" });
+      return res.end(PAGE);
+    }
+    if (req.method === "GET" && assets[pathname]) {
+      res.writeHead(200, { "Content-Type": pathname.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(fs.readFileSync(path.join(root, assets[pathname])));
+    }
+    if (req.method === "GET" && pathname === "/events") {
+      res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
+      session.clients.add(res);
+      req.on("close", () => session.clients.delete(res));
+      send(res, "ping", demo.device);
+      for (const entity of demo.state.values()) send(res, "state", entity);
+      for (const line of demo.logs) send(res, "log", line);
+      return;
+    }
+    if (pathname === "/dashboard-config") {
+      if (req.method === "GET") {
+        if (!session.dashboardConfig) { res.writeHead(404); return res.end(); }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(session.dashboardConfig);
+      }
+      if (req.method === "POST") {
+        let body = "";
+        req.on("data", (chunk) => { body += chunk; });
+        req.on("end", () => {
+          const changed = body !== session.dashboardConfig;
+          session.dashboardConfig = body;
+          res.writeHead(changed ? 202 : 204);
+          res.end();
+        });
+        return;
+      }
+    }
+    const parts = pathname.split("/").filter(Boolean);
+    const id = parts.length >= 2 ? `${parts[0]}/${parts[1]}` : "";
+    const entity = demo.state.get(id);
+    if (entity && req.method === "GET" && parts.length === 2) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ ...entity, ...(url.searchParams.get("detail") === "all" ? demo.details[id] : {}) }));
+    }
+    if (entity && req.method === "POST" && parts.length === 3) {
+      const log = applyCommand(entity, parts[2], url.searchParams);
+      broadcast(session, "state", entity);
+      broadcast(session, "log", log);
+      res.writeHead(200);
+      return res.end();
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  const timers = [setInterval(() => { for (const session of sessions.values()) broadcast(session, "ping", session.demo.device); }, 10000)];
+  if (!frozen) {
+    timers.push(setInterval(() => {
+      for (const session of sessions.values()) {
+        const temperature = session.demo.state.get("sensor/Temperatura salón");
+        temperature.value = Math.round((21 + Math.random() * 3) * 10) / 10;
+        temperature.state = `${temperature.value} °C`;
+        broadcast(session, "state", temperature);
+        broadcast(session, "log", `[D][sensor]: 'Temperatura salón': Sending state ${temperature.value} °C`);
+      }
+    }, 5000));
+  }
+  server.on("close", () => { for (const timer of timers) clearInterval(timer); });
+  for (const timer of timers) timer.unref();
+  return server;
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const portIndex = args.indexOf("--port");
+  const port = portIndex >= 0 ? Number(args[portIndex + 1]) : Number(process.env.PORT) || 8080;
+  const server = createDevServer({ readable: args.includes("--readable"), frozen: args.includes("--frozen") });
+  server.listen(port, "127.0.0.1", () => console.log(`ESPHome Web UI dev server: http://localhost:${port}/`));
+}
+
+module.exports = { createDevServer, applyCommand };
