@@ -16,7 +16,7 @@ async function openDashboard(page, colorScheme) {
   await page.clock.setFixedTime(FIXED_TIME);
   await page.goto("/");
   await expect(page.locator("#connection-status")).toHaveClass(/online/);
-  await expect(page.locator("#dashboard-sections [data-entity-id], #dashboard-sections .card")).not.toHaveCount(0);
+  await expect(page.locator("#dashboard-sections .tile")).not.toHaveCount(0);
   await expect(page.locator("#log-count")).toHaveText("3");
   return errors;
 }
@@ -37,9 +37,10 @@ for (const colorScheme of ["dark", "light"]) {
 test("commands sent from the UI reach the simulated device", async ({ page }) => {
   await openDashboard(page, "dark");
   const card = page.locator('[data-entity-id="switch/Relé riego"]');
-  await expect(card.locator(".actuator-state")).toHaveText("Apagado");
-  await card.getByRole("button", { name: "Encender" }).click();
-  await expect(card.locator(".actuator-state")).toHaveText("Encendido");
+  await expect(card.locator(".tile-state")).toHaveText("Apagado");
+  await card.getByRole("switch").click();
+  await expect(card.locator(".tile-state")).toHaveText("Encendido");
+  await expect(card.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("#log-count")).toHaveText("4");
 });
 
@@ -67,14 +68,52 @@ test("theme follows the system and can be chosen manually", async ({ page }) => 
 test("a cover without position support never shows the position slider", async ({ page }) => {
   await openDashboard(page, "dark");
   const garage = page.locator('[data-entity-id="cover/Puerta garaje"]');
-  await expect(garage.locator(".cover-position-control")).toBeHidden();
+  const position = garage.getByRole("slider", { name: "Posición", includeHidden: true });
+  await expect(position).toBeHidden();
   await garage.getByRole("button", { name: "Abrir" }).click();
-  await expect(garage.locator(".cover-state")).toHaveText("Abierta");
-  await expect(garage.locator(".cover-position-control")).toBeHidden();
+  await expect(garage.locator(".tile-state")).toHaveText("Abierta");
+  await expect(position).toBeHidden();
 });
 
 test("climate action follows the mode and is translated", async ({ page }) => {
   await openDashboard(page, "dark");
   const climate = page.locator('[data-entity-id="climate/Climatización"]');
-  await expect(climate.locator(".climate-status")).toHaveText("Calor · Calentando");
+  await expect(climate.locator(".tile-state")).toHaveText("Calor · Calentando");
+});
+
+test("tile controls send commands: drop-down, slider and light toggle", async ({ page }) => {
+  await openDashboard(page, "dark");
+  const select = page.locator('[data-entity-id="select/Modo"]');
+  await select.getByRole("button", { name: /Opción/ }).click();
+  await select.getByRole("button", { name: "Eco" }).click();
+  await expect(select.locator(".dd-current")).toHaveText("Eco");
+  await expect(page.locator("#log-count")).toHaveText("4");
+
+  const number = page.locator('[data-entity-id="number/Brillo pantalla"]');
+  const slider = number.getByRole("slider", { name: "Valor" });
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(number.locator("output")).toHaveText("65 %");
+  await expect(page.locator("#log-count")).toHaveText("5");
+
+  const light = page.locator('[data-entity-id="light/Luz cálida"]');
+  await light.getByRole("switch").click();
+  await expect(light).toHaveClass(/\bon\b/);
+  await expect(light.locator(".tile-state")).toHaveText("Encendida");
+});
+
+test("an entity tile size can be changed in the editor", async ({ page }) => {
+  await openDashboard(page, "dark");
+  const sensor = page.locator('[data-entity-id="sensor/Consumo"]');
+  await expect(sensor).toHaveAttribute("data-size", "1x1");
+  await page.getByText("⚙ Configurar dashboard").click();
+  await page.getByText("Entidades", { exact: true }).click();
+  const row = page.locator(".editor-entity", { hasText: "sensor/Consumo" });
+  const height = (await sensor.boundingBox()).height;
+  await row.getByLabel("Tamaño").selectOption("2x2");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(sensor).toHaveAttribute("data-size", "2x2");
+  const box = await sensor.boundingBox();
+  expect(box.height, "a 2x2 tile spans two rows").toBeGreaterThan(2 * height);
+  await expect(sensor.locator(".tile-value strong")).toHaveText("905");
 });

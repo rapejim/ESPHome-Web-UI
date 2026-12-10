@@ -1,20 +1,55 @@
-import { getRangeProgress, paintRangeControl } from "./range-control.js";
-import { configureButtonControl } from "./button-control.js";
+import { svg } from "./dom.js";
+import { toggle, setToggle, toggleRow, slider, setSlider, sliderValue } from "./controls.js";
+import { later, hold, pick } from "./draft.js";
+import { createTile, setTile } from "./tile.js";
 
-function isFanOn(s){return s===true||s===1||s==="ON"||s==="on"||s==="true";}
-function getFanPresentation(e){const a=e.attributes||{},speed=Number(a.speed_level),count=Number(a.speed_count),ss=Number.isFinite(speed)&&Number.isFinite(count)&&count>=1,so=Object.prototype.hasOwnProperty.call(a,"oscillation");return{name:e.name||e.objectId||"Ventilador",isOn:isFanOn(e.state),state:isFanOn(e.state)?"Encendido":"Apagado",speedLevel:ss?Math.max(1,Math.min(count,Math.floor(speed)||1)):1,speedCount:ss?Math.floor(count):1,supportsSpeed:ss,oscillation:a.oscillation===true||a.oscillation===1||a.oscillation==="ON"||a.oscillation==="on"||a.oscillation==="true",supportsOscillation:so};}
-function getFanSpeedProgress(value,min=1,max=1){return getRangeProgress(value,min,max);}
-function buildFanCommandParams(o){const p=new URLSearchParams();if(o.supportsSpeed){const max=Math.max(1,Math.floor(Number(o.speedCount)||1)),n=Math.floor(Number(o.speedLevel));if(Number.isFinite(n))p.set("speed_level",String(Math.max(1,Math.min(max,n))));}if(o.supportsOscillation)p.set("oscillation",o.oscillation?"ON":"OFF");return p;}
-function createFanCard(e,send,api){const c=document.createElement("article");c.className="card actuator-card fan-card";c.dataset.entityId=e.id;c.innerHTML='<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
-const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");
-const updateSpeedPresentation=()=>paintRangeControl(speed,c.querySelector(".fan-speed-value"));
-const sendSettings=async()=>{if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=null;if(!c._fanDirty)return;c._fanDirty=false;const params=buildFanCommandParams({speedLevel:speed.value,speedCount:Number(speed.max),oscillation:osc.checked,supportsSpeed:!c.querySelector(".fan-speed-control").hidden,supportsOscillation:!c.querySelector(".fan-oscillation-control").hidden});if(params.toString()){c._fanDraft={speedLevel:Number(speed.value),oscillation:osc.checked,expiresAt:Date.now()+3000};if(c._fanDraftTimer)clearTimeout(c._fanDraftTimer);c._fanDraftTimer=setTimeout(()=>{c._fanDraft=null;if(c._lastEntity)updateFanCard(c,c._lastEntity);},3100);await send(e.id,"turn_on",params);}};
-const schedule=()=>{c._fanDirty=true;if(c._fanTimer)clearTimeout(c._fanTimer);c._fanTimer=setTimeout(sendSettings,100);};
-speed.addEventListener("input",updateSpeedPresentation);
-speed.addEventListener("change",schedule);
-osc.addEventListener("change",schedule);
-configureButtonControl(c.querySelector(".fan-on"),{label:"Encender",variant:"primary",onClick:()=>send(e.id,"turn_on")});
-configureButtonControl(c.querySelector(".fan-off"),{label:"Apagar",variant:"secondary",onClick:()=>send(e.id,"turn_off")});
-updateFanCard(c,e);return c;}
-function updateFanCard(c,e){c._lastEntity=e;const v=getFanPresentation(e);c.classList.toggle("entity-active",v.isOn);c.querySelector(".actuator-name").textContent=v.name;c.querySelector(".actuator-state").textContent=v.state;configureButtonControl(c.querySelector(".fan-on"),{disabled:v.isOn,variant:"primary"});configureButtonControl(c.querySelector(".fan-off"),{disabled:!v.isOn,variant:"secondary"});c.querySelector(".fan-icon").classList.toggle("fan-running",v.isOn);const sc=c.querySelector(".fan-speed-control"),oc=c.querySelector(".fan-oscillation-control");sc.hidden=!v.supportsSpeed;oc.hidden=!v.supportsOscillation;c.classList.toggle("has-extra-controls",v.supportsSpeed||v.supportsOscillation);const speed=c.querySelector(".fan-speed"),osc=c.querySelector(".fan-oscillation");speed.max=String(v.speedCount);let draft=c._fanDraft;if(draft&&Date.now()>=draft.expiresAt){c._fanDraft=null;draft=null;}if(draft){speed.value=String(Math.min(v.speedCount,draft.speedLevel));osc.checked=draft.oscillation;}else{if(document.activeElement!==speed)speed.value=String(v.speedLevel);if(document.activeElement!==osc)osc.checked=v.oscillation;}paintRangeControl(speed,c.querySelector(".fan-speed-value"));}
-export { isFanOn, getFanPresentation, getFanSpeedProgress, buildFanCommandParams, createFanCard, updateFanCard };
+const isFanOn = (s) => s === true || s === 1 || s === "ON" || s === "on" || s === "true";
+function getFanPresentation(e) {
+  const a = e.attributes || {}, speed = Number(a.speed_level), count = Number(a.speed_count);
+  const supportsSpeed = Number.isFinite(speed) && Number.isFinite(count) && count >= 1;
+  return {
+    name: e.name || e.objectId || "Ventilador", isOn: isFanOn(e.state), state: isFanOn(e.state) ? "Encendido" : "Apagado",
+    speedLevel: supportsSpeed ? Math.max(1, Math.min(count, Math.floor(speed) || 1)) : 1, speedCount: supportsSpeed ? Math.floor(count) : 1,
+    supportsSpeed, oscillation: isFanOn(a.oscillation), supportsOscillation: "oscillation" in a,
+  };
+}
+function buildFanCommandParams(o) {
+  const p = new URLSearchParams();
+  if (o.supportsSpeed) {
+    const max = Math.max(1, Math.floor(Number(o.speedCount) || 1)), n = Math.floor(Number(o.speedLevel));
+    if (Number.isFinite(n)) p.set("speed_level", String(Math.max(1, Math.min(max, n))));
+  }
+  if (o.supportsOscillation) p.set("oscillation", o.oscillation ? "ON" : "OFF");
+  return p;
+}
+const ICON = ["M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7", "*M18.4 16a2.4 2.4 0 1 1-4.8 0a2.4 2.4 0 1 1 4.8 0"];
+
+function createFanCard(e, send) {
+  const card = createTile(e, "fan-card", { icon: svg(ICON, 32), body: true });
+  const schedule = () => later(card, "send", () => {
+    const o = { ...card._view, speedLevel: sliderValue(card._speed), oscillation: card._osc.getAttribute("aria-checked") === "true" };
+    hold(card, { speed: o.speedLevel, osc: o.oscillation });
+    send(e.id, "turn_on", buildFanCommandParams(o));
+  }, 100);
+  const power = toggle(e.name, () => send(e.id, card._view.isOn ? "turn_off" : "turn_on"));
+  card._speed = slider("Velocidad", { onChange: schedule });
+  const [row, osc] = toggleRow("Oscilación", () => { setToggle(osc, osc.getAttribute("aria-checked") !== "true"); schedule(); });
+  Object.assign(card, { _power: power, _osc: osc, _oscRow: row, _refresh: () => updateFanCard(card, card._entity) });
+  card._tile.head.append(power);
+  card._tile.body.append(card._speed, row);
+  updateFanCard(card, e);
+  return card;
+}
+function updateFanCard(card, e) {
+  const v = card._view = getFanPresentation(e);
+  card._entity = e;
+  setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x2" : "1x1" });
+  setToggle(card._power, v.isOn);
+  card._speed.hidden = !v.supportsSpeed;
+  card._oscRow.hidden = !v.supportsOscillation;
+  card._tile.body.hidden = !v.supportsSpeed && !v.supportsOscillation;
+  const drafted = card._draft && "speed" in card._draft;
+  setSlider(card._speed, pick(card, "speed", v.speedLevel), { min: 1, max: v.speedCount, step: 1, force: drafted });
+  setToggle(card._osc, pick(card, "osc", v.oscillation));
+}
+export { isFanOn, getFanPresentation, buildFanCommandParams, createFanCard, updateFanCard };

@@ -1,0 +1,26 @@
+/* Dashboard editor. */
+.dashboard-editor { margin: 28px 0 18px; border-color: var(--bd-2); }
+.dashboard-editor > summary { padding: 13px 16px; color: var(--ac-2); font-size: .86rem; font-weight: 650; cursor: pointer; }
+.editor-body { display: grid; gap: 12px; padding: 12px 14px 16px; border-top: 1px solid var(--bd); }
+.editor-help, .editor-size, .editor-status { color: var(--fg-4); font-size: .72rem; }
+.editor-field { display: grid; min-width: 0; gap: 5px; color: var(--fg-3); font-size: .72rem; }
+.editor-field .input { width: 100%; }
+.editor-order { max-width: 76px; }
+.editor-subsection, .editor-entity, .editor-group, .editor-group-create { border: 1px solid var(--bd); border-radius: var(--r-sm); background: var(--sf-2); }
+.editor-subsection > summary { padding: 11px 12px; color: var(--fg-2); font-size: .82rem; font-weight: 650; cursor: pointer; }
+.editor-subsection-content, .editor-entities, .editor-groups { display: grid; gap: 9px; }
+.editor-subsection-content { padding: 10px; border-top: 1px solid var(--bd); }
+.editor-entity { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(100px, 1fr); align-items: center; gap: 8px; padding: 10px; }
+.editor-entity-copy { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; font-size: .78rem; }
+.editor-entity-copy small { color: var(--fg-4); font-size: .62rem; }
+.editor-group, .editor-group-create { display: grid; gap: 8px; padding: 10px; }
+.editor-group-heading, .editor-domain-options, .editor-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.editor-group-heading strong { flex: 1; font-size: .8rem; }
+.editor-group-heading .editor-field { display: flex; align-items: center; gap: 6px; }
+.editor-footer { padding-top: 8px; border-top: 1px solid var(--bd); }
+.editor-size.over-limit { color: var(--err-2); }
+.editor-domain-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.editor-domain-chip span { display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); color: var(--fg-3); font-size: .72rem; font-weight: 600; cursor: pointer; }
+.editor-domain-chip input:checked + span { border-color: var(--ac); background: var(--ac-bg); color: var(--fg-2); }
+.editor-domain-chip input:focus-visible + span { outline: 2px solid var(--ac-2); outline-offset: 2px; }
+@media (max-width: 520px) { .editor-entity { grid-template-columns: auto minmax(0, 1fr); } .editor-entity .editor-field { grid-column: 1 / -1; } }

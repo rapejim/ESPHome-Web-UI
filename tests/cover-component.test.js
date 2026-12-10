@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { getCoverPresentation, buildCoverCommandParams, updateCoverCard } = require("../web/src/cover-component.js");
+const { createCoverCard, getCoverPresentation, buildCoverCommandParams, updateCoverCard } = require("../web/src/cover-component.js");
 
 test("cover detects real position, tilt and movement capabilities", () => {
   const view = getCoverPresentation({ name: "Persiana", state: "OPEN", attributes: { position: 0.6, tilt: 0.25, current_operation: "OPENING" } });
@@ -67,120 +67,73 @@ test("cover component exports its view model as module functions", () => {
   assert.equal(typeof buildCoverCommandParams, "function");
 });
 
-function createFakeElement(className = "") {
-  const listeners = new Map();
-  const classes = new Set(className.split(/\\s+/).filter(Boolean));
-  return {
-    className,
-    textContent: "",
-    hidden: false,
-    disabled: false,
-    value: "0",
-    min: "0",
-    max: "100",
-    type: "button",
-    style: { setProperty() {} },
-    attributes: {},
-    addEventListener(name, callback) { listeners.set(name, callback); },
-    setAttribute(name, value) { this.attributes[name] = value; },
-    removeAttribute(name) { delete this.attributes[name]; },
-    classList: {
-      toggle(name, force) {
-        const enabled = force === undefined ? !classes.has(name) : !!force;
-        if (enabled) classes.add(name);
-        else classes.delete(name);
-        return enabled;
-      },
-      contains(name) { return classes.has(name); },
-    },
-  };
-}
+const { setupDom } = require("./fixtures/dom.js");
 
-function createFakeCoverCard() {
-  const elements = new Map([
-    [".actuator-name", createFakeElement()],
-    [".cover-state", createFakeElement()],
-    [".cover-position-control", createFakeElement()],
-    [".cover-tilt-control", createFakeElement()],
-    [".cover-position", createFakeElement()],
-    [".cover-tilt", createFakeElement()],
-    [".cover-position-value", createFakeElement()],
-    [".cover-tilt-value", createFakeElement()],
-    [".cover-open", createFakeElement("button secondary")],
-    [".cover-close", createFakeElement("button secondary")],
-    [".cover-stop", createFakeElement("button primary")],
-    [".cover-stop-tilt", createFakeElement("button secondary")],
-  ]);
-  return {
-    classList: { toggle() {} },
-    querySelector(selector) { return elements.get(selector); },
-    elements,
-  };
+function coverCard(entity) {
+  setupDom();
+  const card = createCoverCard({ id: "cover/test", name: "Persiana", ...entity }, () => {});
+  const button = (label) => [...card.querySelectorAll("button")].find((node) => node.textContent === label);
+  const slider = (label) => card.querySelector(`input[aria-label="${label}"]`).closest(".field");
+  return { card, button, slider, state: () => card.querySelector(".tile-state").textContent };
 }
 
 test("DOM update hides assumed position and leaves explicit open/close actions enabled", () => {
-  const previousDocument = globalThis.document;
-  globalThis.document = { activeElement: null };
-  try {
-    const card = createFakeCoverCard();
-    updateCoverCard(card, { state: "OPEN", attributes: { position: 0.7, assumed_state: true, current_operation: "OPENING" } });
-    assert.equal(card.elements.get(".cover-position-control").hidden, true);
-    assert.equal(card.elements.get(".cover-state").textContent, "Abriendo");
-    assert.equal(card.elements.get(".cover-stop").hidden, false);
-    assert.equal(card.elements.get(".cover-open").disabled, false);
-    assert.equal(card.elements.get(".cover-close").disabled, false);
-    assert.equal(card.elements.get(".cover-stop-tilt").hidden, true);
-  } finally {
-    if (previousDocument === undefined) delete globalThis.document;
-    else globalThis.document = previousDocument;
-  }
+  const { button, slider, state } = coverCard({ state: "OPEN", attributes: { position: 0.7, assumed_state: true, current_operation: "OPENING" } });
+  assert.equal(slider("Posición").hidden, true);
+  assert.equal(state(), "Abriendo");
+  assert.equal(button("Detener").hidden, false);
+  assert.equal(button("Abrir").disabled, false);
+  assert.equal(button("Cerrar").disabled, false);
+  assert.equal(button("Detener inclinación").hidden, true);
 });
 
 test("DOM update exposes stop-tilt only for an explicitly advertised capability", () => {
-  const previousDocument = globalThis.document;
-  globalThis.document = { activeElement: null };
-  try {
-    const card = createFakeCoverCard();
-    updateCoverCard(card, { state: "OPEN", attributes: { tilt: 0.4, supports_stop_tilt: true, current_operation: "OPENING" } });
-    assert.equal(card.elements.get(".cover-tilt-control").hidden, false);
-    assert.equal(card.elements.get(".cover-stop-tilt").hidden, false);
-  } finally {
-    if (previousDocument === undefined) delete globalThis.document;
-    else globalThis.document = previousDocument;
-  }
+  const { button, slider } = coverCard({ state: "OPEN", attributes: { tilt: 0.4, supports_stop_tilt: true, current_operation: "OPENING" } });
+  assert.equal(slider("Inclinación").hidden, false);
+  assert.equal(button("Detener inclinación").hidden, false);
 });
 
 test("open and close follow the real position and stop is always available", () => {
-  const previousDocument = globalThis.document;
-  globalThis.document = { activeElement: null };
-  try {
-    const card = createFakeCoverCard();
-    const button = selector => card.elements.get(selector);
-    updateCoverCard(card, { state: "OPEN", attributes: { position: 0.5, current_operation: "IDLE" } });
-    assert.equal(button(".cover-open").disabled, false, "a half-open cover can still be opened");
-    assert.equal(button(".cover-close").disabled, false);
-    assert.equal(button(".cover-stop").hidden, false);
-    assert.match(button(".cover-stop").className, /\bsecondary\b/);
-    assert.equal(button(".cover-stop").disabled, true, "nothing to stop while the cover is idle");
+  const { card, button } = coverCard({ state: "OPEN", attributes: { position: 0.5, current_operation: "IDLE" } });
+  const update = (entity) => updateCoverCard(card, { id: "cover/test", ...entity });
+  assert.equal(button("Abrir").disabled, false, "a half-open cover can still be opened");
+  assert.equal(button("Cerrar").disabled, false);
+  assert.equal(button("Detener").hidden, false);
+  assert.match(button("Detener").className, /\bsecondary\b/);
+  assert.equal(button("Detener").disabled, true, "nothing to stop while the cover is idle");
+  assert.equal(card.dataset.size, "2x2");
 
-    updateCoverCard(card, { state: "OPEN", attributes: { position: 1, current_operation: "IDLE" } });
-    assert.equal(button(".cover-open").disabled, true);
-    assert.equal(button(".cover-close").disabled, false);
+  update({ state: "OPEN", attributes: { position: 1, current_operation: "IDLE" } });
+  assert.equal(button("Abrir").disabled, true);
+  assert.equal(button("Cerrar").disabled, false);
 
-    updateCoverCard(card, { state: "CLOSED", attributes: { position: 0, current_operation: "IDLE" } });
-    assert.equal(button(".cover-open").disabled, false);
-    assert.equal(button(".cover-close").disabled, true);
+  update({ state: "CLOSED", attributes: { position: 0, current_operation: "IDLE" } });
+  assert.equal(button("Abrir").disabled, false);
+  assert.equal(button("Cerrar").disabled, true);
 
-    updateCoverCard(card, { state: "OPEN", attributes: { position: 0.4, current_operation: "CLOSING" } });
-    assert.equal(button(".cover-close").disabled, false);
-    assert.match(button(".cover-stop").className, /\bprimary\b/, "stop is highlighted while moving");
-    assert.equal(button(".cover-stop").disabled, false);
+  update({ state: "OPEN", attributes: { position: 0.4, current_operation: "CLOSING" } });
+  assert.equal(button("Cerrar").disabled, false);
+  assert.match(button("Detener").className, /\bprimary\b/, "stop is highlighted while moving");
+  assert.equal(button("Detener").disabled, false);
 
-    updateCoverCard(card, { state: "OPEN", attributes: { current_operation: "IDLE" } });
-    assert.equal(button(".cover-open").disabled, true, "without position, OPEN means fully open");
-    assert.equal(button(".cover-close").disabled, false);
-  } finally {
-    if (previousDocument === undefined) delete globalThis.document;
-    else globalThis.document = previousDocument;
-  }
+  update({ state: "OPEN", attributes: { current_operation: "IDLE" } });
+  assert.equal(button("Abrir").disabled, true, "without position, OPEN means fully open");
+  assert.equal(button("Cerrar").disabled, false);
+  assert.equal(card.dataset.size, "2x1", "without sliders the cover takes a wide, short tile");
+});
+
+test("moving the position slider sends a normalized position after a short debounce", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  setupDom();
+  const calls = [];
+  const card = createCoverCard({ id: "cover/test", state: "OPEN", attributes: { position: 0.2, current_operation: "IDLE" } }, (...args) => calls.push(args));
+  const input = card.querySelector('input[aria-label="Posición"]');
+  input.value = "70";
+  input.dispatchEvent(new window.Event("change"));
+  t.mock.timers.tick(100);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1], "set");
+  assert.equal(calls[0][2].get("position"), "0.7");
+  updateCoverCard(card, { id: "cover/test", state: "OPEN", attributes: { position: 0.2, current_operation: "IDLE" } });
+  assert.equal(input.value, "70", "the sent position is kept until the device confirms it");
 });

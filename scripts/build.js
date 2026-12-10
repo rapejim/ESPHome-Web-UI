@@ -29,6 +29,9 @@ function buildOutputs() {
       format: "iife",
       target,
       minify,
+      // Internal properties (this._x, card._x) are private to the bundle, so
+      // the minifier may shorten them too.
+      mangleProps: minify ? /^_[a-z]/ : undefined,
       charset: "utf8",
       legalComments: "none",
       write: false,

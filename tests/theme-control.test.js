@@ -13,9 +13,16 @@ function fakeMedia(matches) {
   return { matches, addEventListener: (type, fn) => listeners.add(fn), removeEventListener: (type, fn) => listeners.delete(fn), fire(next) { this.matches = next; for (const fn of listeners) fn(); }, listeners };
 }
 
+const { setupDom } = require("./fixtures/dom.js");
+
 function fakeButton() {
+  const button = setupDom().createElement("button");
   const listeners = new Set();
-  return { textContent: "", innerHTML: "", attributes: {}, title: "", setAttribute(name, value) { this.attributes[name] = value; }, addEventListener: (type, fn) => listeners.add(fn), removeEventListener: (type, fn) => listeners.delete(fn), click() { for (const fn of listeners) fn(); }, listeners };
+  button.addEventListener = (type, fn) => listeners.add(fn);
+  button.removeEventListener = (type, fn) => listeners.delete(fn);
+  button.click = () => { for (const fn of listeners) fn(); };
+  button.listeners = listeners;
+  return button;
 }
 
 test("theme resolves from the system preference in auto mode", () => {
@@ -33,8 +40,8 @@ test("theme controller follows system changes and cycles the saved choice", () =
   const button = fakeButton();
   const controller = createThemeController({ target, button, storage, media });
   assert.equal(target.dataset.theme, "dark");
-  assert.match(button.innerHTML, /<svg class="theme-icon"[^>]*aria-hidden="true"/);
-  assert.match(button.innerHTML, /<span class="theme-label">Auto<\/span>/);
+  assert.equal(button.querySelector("svg").getAttribute("aria-hidden"), "true");
+  assert.equal(button.querySelector(".theme-label").textContent, "Auto");
   media.fire(true);
   assert.equal(target.dataset.theme, "light");
 
@@ -43,13 +50,13 @@ test("theme controller follows system changes and cycles the saved choice", () =
   assert.equal(storage.data.get(THEME_STORAGE_KEY), "light");
   button.click();
   assert.equal(target.dataset.theme, "dark");
-  assert.match(button.innerHTML, />Oscuro</);
+  assert.equal(button.textContent, "Oscuro");
   media.fire(true);
   assert.equal(target.dataset.theme, "dark", "an explicit choice ignores the system preference");
   button.click();
   assert.equal(controller.choice, "auto");
   assert.equal(storage.data.has(THEME_STORAGE_KEY), false);
-  assert.match(button.attributes["aria-label"], /Tema automático/);
+  assert.match(button.getAttribute("aria-label"), /Tema automático/);
 
   controller.dispose();
   assert.equal(media.listeners.size, 0);

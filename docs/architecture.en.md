@@ -59,11 +59,11 @@ Components do not open SSE connections, build REST routes or depend on the board
 
 Shared modules decouple interaction patterns from domains:
 
-- `button-control.js`: common button configuration and behavior.
-- `range-control.js`: shared range-slider progress and presentation.
-- `numeric-control.js`: normalization, limits, formatting and synchronization of numeric inputs.
-- `option-control.js`: accessible option chips and dropdown selectors.
-- `card-presentation.js`: card headers, entity states and value presentation.
+- `dom.js`: `h(tag, props, ...children)` builds elements (text always becomes a text node, never HTML) and `svg(paths)` draws `currentColor` icons. No module uses `innerHTML`.
+- `tile.js`: common anatomy. `createTile()` builds the head (icon top left, main action top right), the big value with a small unit, the name, the secondary state and the controls body; `setTile()` updates them, marks the tile active (`.on`, `--tint`) and sets its size in `data-size` (`1x1`, `2x1`, `2x2` or `2x3`, overridable per entity in the editor).
+- `controls.js`: button, large toggle (`role="switch"`), slider with value/min/max bubbles, number field and numeric helpers.
+- `draft.js`: per-tile timers (`later`) and drafts (`hold`/`pick`) that keep what the user just sent on screen until the device confirms it.
+- `option-control.js`: accessible drop-down selector with chips.
 
 Sharing a primitive does not mean sharing domain semantics: each component retains its own actions, capabilities, structure, drafts and update rules.
 

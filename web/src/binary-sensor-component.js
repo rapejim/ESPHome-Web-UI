@@ -1,6 +1,17 @@
-import { createValuePresentation, updateValuePresentation, setEntityStatus } from "./card-presentation.js";
+import { createTile, setTile } from "./tile.js";
 
-function getBinarySensorPresentation(entity){const raw=entity.state;let active=null;if(raw===true||raw===1||["ON","on","true","True"].includes(raw))active=true;if(raw===false||raw===0||["OFF","off","false","False"].includes(raw))active=false;return{title:entity.name||entity.objectId||"Binary sensor",active,value:active===null?"Desconocido":active?"Activo":"Inactivo",description:(entity.attributes||{}).device_class||"Sensor binario"};}
-function createBinarySensorCard(entity){const card=document.createElement("article");card.className="card sensor-card binary-sensor-card";card.dataset.entityId=entity.id;const parts=createValuePresentation({unitClass:"sensor-unit",includeDescription:false});card.append(parts.title,parts.value,parts.unit);card._valuePresentation=parts;updateBinarySensorCard(card,entity);return card;}
-function updateBinarySensorCard(card,entity){const v=getBinarySensorPresentation(entity);updateValuePresentation(card._valuePresentation,{...v,unit:v.description});setEntityStatus(card,v.active===null?"unknown":v.active?"active":"inactive",{label:v.value,statusElement:card._valuePresentation.value,activeClass:"entity-active",inactiveClass:"binary-inactive"});card.classList.toggle("binary-active",v.active===true);}
+const ON = [true, 1, "ON", "on", "true", "True"], OFF = [false, 0, "OFF", "off", "false", "False"];
+function getBinarySensorPresentation(entity) {
+  const active = ON.includes(entity.state) ? true : OFF.includes(entity.state) ? false : null;
+  return { title: entity.name || entity.objectId || "Sensor binario", active, value: active === null ? "Desconocido" : active ? "Activo" : "Inactivo", description: entity.attributes?.device_class || entity.description || "" };
+}
+function createBinarySensorCard(entity) {
+  const card = createTile(entity, "binary-card", { icon: "◉", value: true });
+  updateBinarySensorCard(card, entity);
+  return card;
+}
+function updateBinarySensorCard(card, entity) {
+  const v = getBinarySensorPresentation(entity);
+  setTile(card, { name: v.title, value: v.value, state: v.description, active: v.active, size: "1x1" });
+}
 export { getBinarySensorPresentation, createBinarySensorCard, updateBinarySensorCard };

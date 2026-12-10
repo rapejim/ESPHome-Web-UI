@@ -29,7 +29,6 @@ El contexto que proporciona la aplicación contiene:
 - `context.api.executeCommand(entityId, action, params)`: API de comandos del adaptador.
 - `context.api.getCapabilities(entityId)`: devuelve las capacidades ya almacenadas o `null`.
 - `context.api.loadCapabilities(entityId)`: consulta `detail=all` y deduplica solicitudes concurrentes.
-- `context.createFallbackCard(entity)` y `context.updateFallbackCard(card, entity)`: utilidades de la tarjeta genérica, si fueran necesarias.
 
 Para los controles de un dominio, utiliza normalmente `context.command`, que es el punto de entrada usado por los componentes actuales. No construyas URLs, no uses `fetch` ni abras un `EventSource` desde el componente.
 
@@ -52,15 +51,15 @@ Añade el archivo en `web/src/<dominio>-component.js` como **módulo ES**:
 
 ### 2. Implementar presentación, creación y actualización
 
-Separa la interpretación de atributos de la manipulación DOM cuando mejore la claridad. Normaliza valores defensivamente y no conviertas valores no confiables en HTML: utiliza `textContent`, propiedades DOM y atributos.
+Separa la interpretación de atributos de la manipulación DOM cuando mejore la claridad. Normaliza valores defensivamente y construye la tile con `createTile()`/`setTile()` (`tile.js`), `h()` (`dom.js`) y las primitivas de `controls.js` y `option-control.js`; no uses `innerHTML`. Elige el tamaño por defecto (`size` en `setTile`) según las capacidades.
 
-La función `create` debe construir la estructura una sola vez, enlazar los listeners y devolver la tarjeta. `update` debe actualizar textos, estados, capacidades y controles sin duplicar listeners ni reemplazar innecesariamente elementos que el usuario esté editando. Conserva los patrones de draft/debounce cuando sean necesarios para que las actualizaciones SSE no pisen una edición en curso.
+La función `create` debe construir la estructura una sola vez, enlazar los listeners y devolver la tarjeta. `update` debe actualizar textos, estados, capacidades y controles sin duplicar listeners ni reemplazar innecesariamente elementos que el usuario esté editando. Usa `later()`, `hold()` y `pick()` de `draft.js` para el debounce y los borradores, de modo que las actualizaciones SSE no pisen una edición en curso.
 
 Las acciones deben usar los nombres y parámetros REST documentados por ESPHome. No envíes parámetros que la entidad no admita.
 
 ### 3. Gestionar recursos
 
-Si el componente crea temporizadores, intervalos, observadores o listeners externos, debe liberarlos en `dispose`. La utilidad común `disposeComponentCard` cancela propiedades de la tarjeta cuyo nombre contiene `timer` y retira el nodo, pero no sustituye la limpieza de recursos externos o suscripciones propias.
+Si el componente crea temporizadores, intervalos, observadores o listeners externos, debe liberarlos en `dispose`. La utilidad común `disposeComponentCard` cancela los temporizadores creados con `later()` y retira el nodo, pero no sustituye la limpieza de recursos externos o suscripciones propias.
 
 No mantengas referencias globales a tarjetas o entidades. Tras eliminar una entidad o desconectar `esp-app`, el componente no debe seguir ejecutando trabajo.
 

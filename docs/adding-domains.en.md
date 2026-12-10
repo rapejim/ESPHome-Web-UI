@@ -29,7 +29,6 @@ The application-provided context contains:
 - `context.api.executeCommand(entityId, action, params)`: adapter command API.
 - `context.api.getCapabilities(entityId)`: returns cached capabilities or `null`.
 - `context.api.loadCapabilities(entityId)`: requests `detail=all` and deduplicates concurrent requests.
-- `context.createFallbackCard(entity)` and `context.updateFallbackCard(card, entity)`: generic-card helpers, if needed.
 
 For domain controls, normally use `context.command`, the entry point used by current components. Do not build URLs, call `fetch`, or open an `EventSource` from a component.
 
@@ -52,15 +51,15 @@ Add `web/src/<domain>-component.js` as an **ES module**:
 
 ### 2. Implement presentation, creation and updates
 
-Separate attribute interpretation from DOM manipulation when it improves clarity. Normalize values defensively and never turn untrusted values into HTML: use `textContent`, DOM properties and attributes.
+Separate attribute interpretation from DOM manipulation when it improves clarity. Normalize values defensively and build the tile with `createTile()`/`setTile()` (`tile.js`), `h()` (`dom.js`) and the primitives in `controls.js` and `option-control.js`; never use `innerHTML`. Pick the default size (`size` in `setTile`) from the capabilities.
 
-The `create` function should build the structure once, attach listeners and return the card. `update` should update text, state, capabilities and controls without duplicating listeners or unnecessarily replacing elements the user may be editing. Preserve draft/debounce patterns where needed so SSE updates do not overwrite an in-progress edit.
+The `create` function should build the structure once, attach listeners and return the card. `update` should update text, state, capabilities and controls without duplicating listeners or unnecessarily replacing elements the user may be editing. Use `later()`, `hold()` and `pick()` from `draft.js` for debouncing and drafts, so SSE updates do not overwrite an in-progress edit.
 
 Actions must use ESPHome-documented REST action names and parameters. Do not send parameters the entity does not support.
 
 ### 3. Manage resources
 
-If the component creates timers, intervals, observers or external listeners, release them in `dispose`. The shared `disposeComponentCard` helper cancels card properties whose names contain `timer` and removes the node, but it does not replace cleanup of external resources or component-owned subscriptions.
+If the component creates timers, intervals, observers or external listeners, release them in `dispose`. The shared `disposeComponentCard` helper cancels the timers created with `later()` and removes the node, but it does not replace cleanup of external resources or component-owned subscriptions.
 
 Do not keep global references to cards or entities. After an entity is removed or `esp-app` disconnects, the component must not continue background work.
 

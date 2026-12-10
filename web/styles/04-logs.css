@@ -1,0 +1,19 @@
+/* Device log panel. */
+.logs-section { margin: 8px 0 24px; }
+.logs-panel, .dashboard-editor { overflow: hidden; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--sf-ov); }
+.logs-panel summary { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; color: var(--fg-2); font-size: .88rem; font-weight: 650; cursor: pointer; }
+.log-count { min-width: 28px; padding: 3px 8px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); color: var(--ac-2); font-size: .72rem; text-align: center; }
+.logs-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 8px 14px; border-block: 1px solid var(--bd); }
+.logs-status { flex: 1 1 150px; color: var(--fg-4); font-size: .72rem; }
+.logs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.logs-toolbar .button { min-height: 36px; font-size: .72rem; }
+.device-logs { display: flex; max-height: 280px; min-height: 76px; flex-direction: column; gap: 5px; overflow: auto; padding: 12px 14px; color: var(--fg-2); font-family: var(--font-mono); font-size: .7rem; line-height: 1.5; }
+.log-line { display: flex; align-items: baseline; gap: 9px; padding: 3px 7px; border-left: 2px solid var(--line); border-radius: 3px; background: var(--log-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-timestamp { flex: none; color: var(--fg-4); }
+.timestamps-hidden .log-timestamp { display: none; }
+.log-message { min-width: 0; }
+.log-line[data-level="E"] { border-left-color: var(--err); color: var(--err-2); }
+.log-line[data-level="W"] { border-left-color: var(--warn); color: var(--warn-2); }
+.log-line[data-level="I"] { border-left-color: var(--ok); }
+.log-line[data-level="D"], .log-line[data-level="V"] { border-left-color: var(--ac); }
+.logs-empty { color: var(--fg-5); font-family: var(--font); }

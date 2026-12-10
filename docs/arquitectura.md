@@ -45,25 +45,26 @@ El registro notifica `added`, `updated`, `removed` y `cleared`; la aplicación t
 
 ### 4. Componentes por dominio y registro — `web/src/component-registry.js`
 
-Cada dominio soportado proporciona `create`, `update` y `dispose`. `ESPHomeComponentRegistry` valida esos métodos y mantiene el mapeo dominio/componente. La implementación predeterminada incluye `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` y `select`. El registro `*` presenta dominios sin componente específico mediante una tarjeta fallback segura.
+Cada dominio soportado proporciona `create`, `update` y `dispose`. `ESPHomeComponentRegistry` valida esos métodos y mantiene el mapeo dominio/componente. La implementación predeterminada incluye `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` y `select`. El registro `*` presenta dominios sin componente específico con un tile genérico de solo lectura (`generic-component.js`).
 
 El contexto que la aplicación entrega a cada componente incluye:
 
 - `command(entityId, action, params)` para enviar acciones.
 - `api.executeCommand`, `api.getCapabilities` y `api.loadCapabilities`.
-- Utilidades para crear y actualizar la tarjeta fallback.
 
 Los componentes no abren SSE, no construyen rutas REST y no dependen de la placa. Los dominios que necesitan capacidades adicionales declaran `loadDetails: true`; la aplicación carga `detail=all` una vez al crear la tarjeta y fusiona el resultado en el registro.
 
-#### Primitivas visuales compartidas
+#### Anatomía de tile y primitivas compartidas
 
-Los módulos compartidos desacoplan patrones de interacción de los dominios:
+Todos los dominios se construyen con las mismas piezas:
 
-- `button-control.js`: configuración y comportamiento común de botones.
-- `range-control.js`: progreso y presentación común de controles deslizantes.
-- `numeric-control.js`: normalización, límites, formato y sincronización de entradas numéricas.
-- `option-control.js`: opciones tipo chips y selectores desplegables accesibles.
-- `card-presentation.js`: encabezados, estados y presentación de valores.
+- `dom.js`: `h(tag, props, ...children)` crea elementos (el texto siempre entra como nodo de texto, nunca como HTML) y `svg(paths)` dibuja iconos con `currentColor`. Ningún módulo usa `innerHTML`.
+- `tile.js`: anatomía común. `createTile()` crea la cabecera (icono arriba a la izquierda y acción principal a la derecha), el valor grande con unidad pequeña, el nombre, el estado secundario y el cuerpo de controles; `setTile()` los actualiza, marca la tile como activa (`.on`, tinte `--tint`) y fija su tamaño en `data-size` (`1x1`, `2x1`, `2x2` o `2x3`).
+- `controls.js`: botón, toggle grande (`role="switch"`), slider con burbujas de valor, mínimo y máximo, campo numérico y utilidades numéricas.
+- `option-control.js`: selector desplegable accesible con chips.
+- `draft.js`: temporizadores por tile (`later`) y borradores (`hold`/`pick`) que mantienen en pantalla lo que el usuario acaba de enviar hasta que el dispositivo lo confirma.
+
+El tamaño de la tile lo elige el dominio según sus capacidades y se puede cambiar por entidad en el editor («Tamaño»).
 
 Compartir una primitiva no implica compartir semántica de dominio: cada componente conserva sus acciones, capacidades, estructura, drafts y reglas de actualización.
 
@@ -80,13 +81,13 @@ La configuración declarativa y el editor visual se encuentran en `dashboard-con
 
 ### 6. Presentación — `web/styles/`
 
-Los estilos se escriben en `web/styles/*.css` y el build los concatena por orden de nombre en `web/poc.css` (legible y generado) y `web/dist/ui.min.css`. El prefijo numérico fija el orden de la cascada: `00-tokens.css` define las variables de diseño (colores, radios, fuentes y tintes) para el tema oscuro y el claro (`html[data-theme="light"]`); los siguientes ficheros contienen la base, el layout, los controles compartidos y los dominios; `13-theme-tints.css` aplica el tinte de cada dominio o estado a las tarjetas activas mediante `--tint`.
+Los estilos se escriben en `web/styles/*.css` y el build los concatena por orden de nombre en `web/poc.css` (legible y generado) y `web/dist/ui.min.css`. El prefijo numérico fija el orden de la cascada: `00-tokens.css` define las variables de diseño (colores, radios, fuentes y tintes) para el tema oscuro y el claro (`html[data-theme="light"]`); después vienen la base y la rejilla (`01-base.css`), la anatomía de tile con los tintes por dominio y estado (`02-tile.css`), las primitivas (`03-controls.css`), el registro, el editor y la accesibilidad. No hay estilos de botones, sliders o chips por dominio.
 
 Fuera de `00-tokens.css` no se escriben colores literales. `web/src/theme-control.js` resuelve el tema (automático, claro u oscuro), lo guarda en `localStorage` y lo aplica en `data-theme`. La presentación no debe introducir dependencias externas.
 
 ## Bundle y orden de carga
 
-`web/src/` contiene módulos ES. `scripts/build.js` los empaqueta con esbuild desde `web/src/poc-app.js` en un único ámbito (IIFE), siguiendo los `import`, y sustituye la versión de `package.json`. Genera `web/poc.js` (legible) y `web/dist/ui.min.js` (minificado). El orden de carga lo deciden las dependencias, no una lista manual, y ningún módulo publica nada en `globalThis`: solo se registran los custom elements `esp-app` y `dashboard-editor`.
+`web/src/` contiene módulos ES. `scripts/build.js` los empaqueta con esbuild desde `web/src/poc-app.js` en un único ámbito (IIFE), siguiendo los `import`, y sustituye la versión de `package.json`. En el fichero minificado también se acortan las propiedades internas que empiezan por `_` (`mangleProps`). Genera `web/poc.js` (legible) y `web/dist/ui.min.js` (minificado). El orden de carga lo deciden las dependencias, no una lista manual, y ningún módulo publica nada en `globalThis`: solo se registran los custom elements `esp-app` y `dashboard-editor`.
 
 A partir de `web/styles/`, el build genera también `web/poc.css` y `web/dist/ui.min.css`. Los ficheros de `web/dist/` son los que los ejemplos embeben con `js_include` y `css_include`. `ESPHomeWebUI.Adapter` y `ESPHomeWebUI.createComponentRegistry` son puntos de sustitución estáticos que usan las pruebas de integración.
 
@@ -102,7 +103,7 @@ No edites `web/poc.js`, `web/poc.css` ni `web/dist/` directamente. Ejecuta `npm 
 - `npm run test:visual`: pruebas visuales en móvil, tablet, portátil y escritorio, con esquema claro y oscuro.
 - `node --check web/poc.js`: comprueba sintaxis del bundle.
 - CI valida la configuración ESPHome y compila los ejemplos ESP32 y ESP32-C6.
-- Las pruebas DOM simuladas verifican composición y ciclo de vida, pero no sustituyen pruebas en navegador real ni validación física cuando una función depende del comportamiento real de ESPHome.
+- Las pruebas de componentes usan un DOM ligero real (`linkedom`, solo en desarrollo, `tests/fixtures/dom.js`). Verifican composición y ciclo de vida, pero no sustituyen pruebas en navegador real ni validación física cuando una función depende del comportamiento real de ESPHome.
 
 La guía [Incorporar un nuevo dominio](adding-domains.md) contiene el procedimiento detallado y la lista de comprobaciones.
 

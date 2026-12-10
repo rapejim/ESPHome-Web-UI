@@ -4,154 +4,175 @@
   var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // web/src/card-presentation.js
-  function updateCardHeader(root, { title, subtitle, value, unit, titleSelector = "[data-card-header-title]", subtitleSelector = "[data-card-header-subtitle]", valueSelector = "[data-card-header-value]", unitSelector = "[data-card-header-unit]" } = {}) {
-    if (!root) return;
-    const set = (selector, next, hideEmpty = false) => {
-      if (next === void 0) return;
-      const node = root.querySelector(selector);
-      if (!node) return;
-      node.textContent = next === null ? "" : String(next);
-      if (hideEmpty) node.hidden = next === null || next === void 0 || next === "";
+  // web/src/dom.js
+  function h(tag, props, ...children) {
+    const el = document.createElement(tag);
+    el.append(...children.flat().filter((child) => child != null && child !== false));
+    for (const key in props) {
+      const value = props[key];
+      if (value == null) continue;
+      if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+      else if (key.includes("-") || key === "role") el.setAttribute(key, value);
+      else el[key] = value;
+    }
+    return el;
+  }
+  function svg(paths, size = 24) {
+    const ns = "http://www.w3.org/2000/svg", icon = document.createElementNS(ns, "svg");
+    icon.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    icon.setAttribute("aria-hidden", "true");
+    for (const d of paths) {
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", d.replace("*", ""));
+      if (d[0] === "*") path.setAttribute("class", "fill");
+      icon.append(path);
+    }
+    return icon;
+  }
+
+  // web/src/tile.js
+  function createTile(entity, kind, { icon = "", value = false, body = false } = {}) {
+    const t = {
+      icon: h("span", { className: "tile-icon", "aria-hidden": "true" }, icon),
+      name: h("h3", { className: "tile-name" }),
+      state: h("p", { className: "tile-state" })
     };
-    set(titleSelector, title);
-    set(subtitleSelector, subtitle, true);
-    set(valueSelector, value);
-    set(unitSelector, unit, true);
+    t.head = h("div", { className: "tile-head" }, t.icon);
+    const card = h("article", { className: "card tile " + kind, "data-entity-id": entity.id }, t.head);
+    if (value) card.append(t.value = h("p", { className: "tile-value" }, t.num = h("strong"), t.unit = h("small")));
+    card.append(t.name, t.state);
+    if (body) card.append(t.body = h("div", { className: "tile-body" }));
+    card._tile = t;
+    return card;
   }
-  function normalizeEntityStatus(state) {
-    if (state === true || state === "active" || state === "on") return "active";
-    if (state === false || state === "inactive" || state === "off") return "inactive";
-    if (state === "moving") return "moving";
-    return "unknown";
-  }
-  function setEntityStatus(target, state, { label: label2, statusElement = null, activeClass = "entity-active", inactiveClass = "", movingClass = "entity-moving" } = {}) {
-    if (!target) return "unknown";
-    const normalized = normalizeEntityStatus(state);
-    if (activeClass) target.classList.toggle(activeClass, normalized === "active");
-    if (inactiveClass) target.classList.toggle(inactiveClass, normalized === "inactive");
-    if (movingClass) target.classList.toggle(movingClass, normalized === "moving");
-    target.dataset.entityState = normalized;
-    if (statusElement) {
-      if (label2 !== void 0) statusElement.textContent = String(label2);
-      statusElement.setAttribute("role", "status");
-      statusElement.setAttribute("aria-label", label2 === void 0 ? "Estado: " + normalized : "Estado: " + String(label2));
+  var text = (value) => value == null ? "" : String(value);
+  function setTile(card, { name, state, value, unit: unit2, active, size }) {
+    const t = card._tile;
+    if (name !== void 0) t.name.textContent = text(name);
+    if (state !== void 0) {
+      t.state.textContent = text(state);
+      t.state.hidden = !t.state.textContent;
     }
-    return normalized;
-  }
-  function createValuePresentation({ titleClass = "card-label", valueClass = "sensor-value", unitClass = "sensor-unit", descriptionClass = "sensor-description", includeUnit = true, includeDescription = true } = {}) {
-    const title = document.createElement("span");
-    title.className = titleClass;
-    const value = document.createElement("strong");
-    value.className = valueClass;
-    const unit = includeUnit ? document.createElement("span") : null;
-    if (unit) unit.className = unitClass;
-    const description = includeDescription ? document.createElement("span") : null;
-    if (description) description.className = descriptionClass;
-    return { title, value, unit, description };
-  }
-  function updateValuePresentation(parts, { title, value, unit = "", description = "" } = {}) {
-    if (!parts) return;
-    if (title !== void 0) parts.title.textContent = title === null ? "" : String(title);
-    if (value !== void 0) parts.value.textContent = value === null || value === void 0 || value === "" ? "—" : String(value);
-    if (parts.unit) {
-      parts.unit.textContent = unit === null || unit === void 0 ? "" : String(unit);
-      parts.unit.hidden = parts.unit.textContent === "";
+    if (value !== void 0 && t.num) t.num.textContent = text(value) || "—";
+    if (unit2 !== void 0 && t.unit) {
+      t.unit.textContent = text(unit2);
+      t.unit.hidden = !t.unit.textContent;
     }
-    if (parts.description) {
-      parts.description.textContent = description === null || description === void 0 ? "" : String(description);
-      parts.description.hidden = parts.description.textContent === "";
+    if (active !== void 0) {
+      card.classList.toggle("on", active === true);
+      card.dataset.state = active === true ? "on" : active === false ? "off" : "unknown";
     }
+    if (size) card.dataset.size = size;
   }
 
   // web/src/sensor-component.js
   function getSensorPresentation(entity) {
-    const a = entity.attributes || {};
-    return { title: entity.name || entity.objectId || "Sensor", value: entity.state == null ? "—" : String(entity.state), unit: a.unit_of_measurement || "", description: entity.description || "" };
+    const a = entity.attributes || {}, unit2 = a.unit_of_measurement || a.uom || "";
+    let value = entity.state == null || entity.state === "" ? "—" : String(entity.state);
+    if (unit2 && value.endsWith(unit2)) value = value.slice(0, -unit2.length).trim();
+    return { title: entity.name || entity.objectId || "Sensor", value, unit: unit2, description: entity.description || "" };
   }
   function createSensorCard(entity) {
-    const card = document.createElement("article");
-    card.className = "card sensor-card";
-    card.dataset.entityId = entity.id;
-    const parts = createValuePresentation();
-    card.append(parts.title, parts.value, parts.unit, parts.description);
-    card._valuePresentation = parts;
+    const card = createTile(entity, "sensor-card", { icon: "◔", value: true });
     updateSensorCard(card, entity);
     return card;
   }
   function updateSensorCard(card, entity) {
-    updateValuePresentation(card._valuePresentation, getSensorPresentation(entity));
+    const v = getSensorPresentation(entity);
+    setTile(card, { name: v.title, value: v.value, unit: v.unit, state: v.description, size: "1x1" });
   }
 
   // web/src/text-sensor-component.js
   function getTextSensorPresentation(entity) {
-    const attributes = entity.attributes || {}, raw = entity.state ?? attributes.value ?? attributes.state;
-    return { title: entity.name || entity.objectId || "Sensor de texto", value: raw === null || raw === void 0 || raw === "" ? "—" : String(raw), description: entity.description || "" };
+    const a = entity.attributes || {}, raw = entity.state ?? a.value ?? a.state;
+    return { title: entity.name || entity.objectId || "Sensor de texto", value: raw == null || raw === "" ? "—" : String(raw), description: entity.description || "" };
   }
   function createTextSensorCard(entity) {
-    const card = document.createElement("article");
-    card.className = "card sensor-card text-sensor-card";
-    card.dataset.entityId = entity.id;
-    const parts = createValuePresentation({ includeUnit: false });
-    card.append(parts.title, parts.value, parts.description);
-    card._valuePresentation = parts;
+    const card = createTile(entity, "text-card", { icon: "≡", value: true });
     updateTextSensorCard(card, entity);
     return card;
   }
   function updateTextSensorCard(card, entity) {
-    updateValuePresentation(card._valuePresentation, getTextSensorPresentation(entity));
+    const v = getTextSensorPresentation(entity);
+    setTile(card, { name: v.title, value: v.value, state: v.description, size: v.value.length > 14 ? "2x1" : "1x1" });
   }
 
   // web/src/binary-sensor-component.js
+  var ON = [true, 1, "ON", "on", "true", "True"];
+  var OFF = [false, 0, "OFF", "off", "false", "False"];
   function getBinarySensorPresentation(entity) {
-    const raw = entity.state;
-    let active = null;
-    if (raw === true || raw === 1 || ["ON", "on", "true", "True"].includes(raw)) active = true;
-    if (raw === false || raw === 0 || ["OFF", "off", "false", "False"].includes(raw)) active = false;
-    return { title: entity.name || entity.objectId || "Binary sensor", active, value: active === null ? "Desconocido" : active ? "Activo" : "Inactivo", description: (entity.attributes || {}).device_class || "Sensor binario" };
+    const active = ON.includes(entity.state) ? true : OFF.includes(entity.state) ? false : null;
+    return { title: entity.name || entity.objectId || "Sensor binario", active, value: active === null ? "Desconocido" : active ? "Activo" : "Inactivo", description: entity.attributes?.device_class || entity.description || "" };
   }
   function createBinarySensorCard(entity) {
-    const card = document.createElement("article");
-    card.className = "card sensor-card binary-sensor-card";
-    card.dataset.entityId = entity.id;
-    const parts = createValuePresentation({ unitClass: "sensor-unit", includeDescription: false });
-    card.append(parts.title, parts.value, parts.unit);
-    card._valuePresentation = parts;
+    const card = createTile(entity, "binary-card", { icon: "◉", value: true });
     updateBinarySensorCard(card, entity);
     return card;
   }
   function updateBinarySensorCard(card, entity) {
     const v = getBinarySensorPresentation(entity);
-    updateValuePresentation(card._valuePresentation, { ...v, unit: v.description });
-    setEntityStatus(card, v.active === null ? "unknown" : v.active ? "active" : "inactive", { label: v.value, statusElement: card._valuePresentation.value, activeClass: "entity-active", inactiveClass: "binary-inactive" });
-    card.classList.toggle("binary-active", v.active === true);
+    setTile(card, { name: v.title, value: v.value, state: v.description, active: v.active, size: "1x1" });
   }
 
-  // web/src/button-control.js
-  var VARIANTS = ["primary", "secondary", "danger"];
-  function configureButtonControl(button, options = {}) {
-    if (!button) throw new TypeError("Se necesita un elemento button.");
-    if (!button._buttonControlBound) {
-      button.addEventListener("click", (event) => button._buttonControlHandler?.(event));
-      button._buttonControlBound = true;
-    }
-    if (Object.prototype.hasOwnProperty.call(options, "onClick")) button._buttonControlHandler = typeof options.onClick === "function" ? options.onClick : null;
-    if (options.label !== void 0) button.textContent = String(options.label);
-    if (options.disabled !== void 0) button.disabled = !!options.disabled;
-    if (options.variant !== void 0) {
-      const classes = String(button.className || "").split(/\s+/).filter(Boolean).filter((name) => !VARIANTS.includes(name));
-      if (!classes.includes("button")) classes.unshift("button");
-      if (VARIANTS.includes(options.variant)) classes.push(options.variant);
-      button.className = [...new Set(classes)].join(" ");
-    }
-    if (options.ariaLabel !== void 0) {
-      if (options.ariaLabel === null || options.ariaLabel === "") button.removeAttribute("aria-label");
-      else button.setAttribute("aria-label", String(options.ariaLabel));
-    }
-    if (options.ariaPressed !== void 0) button.setAttribute("aria-pressed", String(!!options.ariaPressed));
-    if (options.hidden !== void 0) button.hidden = !!options.hidden;
-    if (!button.type) button.type = "button";
-    return button;
+  // web/src/controls.js
+  var num = (value) => value != null && value !== "NA" && String(value).trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
+  var clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  var focused = (el) => typeof document !== "undefined" && document.activeElement === el;
+  function formatNumber(value, step = 1, unit2 = "") {
+    const number2 = num(value);
+    if (number2 === null) return "—";
+    const decimals = Math.min(6, (String(num(step) ?? 1).split(".")[1] || "").length);
+    return number2.toFixed(decimals) + (unit2 ? " " + unit2 : "");
+  }
+  var button = (label2, onclick, variant = "secondary") => h("button", { type: "button", className: "button " + variant, onclick }, label2);
+  var toggle = (label2, onclick) => h("button", { type: "button", className: "toggle", role: "switch", "aria-checked": "false", "aria-label": label2, onclick });
+  var setToggle = (el, on) => el.setAttribute("aria-checked", String(!!on));
+  function toggleRow(label2, onclick) {
+    const control = toggle(label2, onclick);
+    return [h("div", { className: "field row" }, h("span", null, label2), control), control];
+  }
+  function slider(label2, { format = String, onInput, onChange, className = "" } = {}) {
+    const input = h("input", { type: "range", className: "range", "aria-label": label2 });
+    const parts = { input, out: h("output"), lo: h("span"), hi: h("span"), format };
+    const field = h(
+      "label",
+      { className: "field slider " + className },
+      h("span", { className: "field-head" }, label2, parts.out),
+      input,
+      h("span", { className: "field-scale" }, parts.lo, parts.hi)
+    );
+    field._slider = parts;
+    input.addEventListener("input", () => {
+      paintSlider(field);
+      onInput?.(Number(input.value));
+    });
+    if (onChange) input.addEventListener("change", () => onChange(Number(input.value)));
+    return field;
+  }
+  function paintSlider(field) {
+    const { input, out, lo, hi, format } = field._slider;
+    const min = Number(input.min), max = Number(input.max), value = Number(input.value);
+    input.style.setProperty("--p", (max > min ? (value - min) / (max - min) * 100 : 100) + "%");
+    out.textContent = format(value);
+    lo.textContent = format(min);
+    hi.textContent = format(max);
+  }
+  function setSlider(field, value, { min, max, step, format, force } = {}) {
+    const parts = field._slider, input = parts.input;
+    if (format) parts.format = format;
+    if (min != null) input.min = min;
+    if (max != null) input.max = max;
+    if (step != null) input.step = step;
+    if (value != null && (force || !focused(input))) input.value = value;
+    paintSlider(field);
+  }
+  var sliderValue = (field) => Number(field._slider.input.value);
+  var numberInput = (label2, onchange) => h("input", { type: "number", className: "input", "aria-label": label2, onchange });
+  function setNumberInput(input, value, { min, max, step } = {}) {
+    input.min = min ?? "";
+    input.max = max ?? "";
+    input.step = step ?? 1;
+    if (!focused(input)) input.value = value ?? "";
   }
 
   // web/src/switch-component.js
@@ -159,184 +180,156 @@
     const raw = entity.state;
     const isOn = raw === true || raw === 1 || raw === "ON" || raw === "on" || raw === "true";
     const isOff = raw === false || raw === 0 || raw === "OFF" || raw === "off" || raw === "false";
-    return {
-      name: entity.name || entity.objectId || "Interruptor",
-      isOn: isOn ? true : isOff ? false : null,
-      state: isOn ? "Encendido" : isOff ? "Apagado" : "Desconocido",
-      action: isOn ? "turn_off" : "turn_on",
-      actionLabel: isOn ? "Apagar" : "Encender"
-    };
+    return { name: entity.name || entity.objectId || "Interruptor", isOn: isOn ? true : isOff ? false : null, state: isOn ? "Encendido" : isOff ? "Apagado" : "Desconocido", action: isOn ? "turn_off" : "turn_on" };
   }
-  function createSwitchCard(entity, onCommand, api) {
-    const card = document.createElement("article");
-    card.className = "card control-card actuator-card";
-    card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="control-copy"><div class="control-icon" aria-hidden="true">◉</div><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div></div><button class="button secondary actuator-action" type="button"></button>';
-    configureButtonControl(card.querySelector(".actuator-action"), { variant: "secondary", onClick: () => onCommand(entity.id, card.dataset.action || "turn_on") });
+  function createSwitchCard(entity, onCommand) {
+    const card = createTile(entity, "switch-card", { icon: "⏻" });
+    card._toggle = toggle(entity.name, () => onCommand(entity.id, card._action || "turn_on"));
+    card._tile.head.append(card._toggle);
     updateSwitchCard(card, entity);
     return card;
   }
   function updateSwitchCard(card, entity) {
-    const view = getSwitchPresentation(entity);
-    updateCardHeader(card, { title: view.name, subtitle: view.state, titleSelector: ".actuator-name", subtitleSelector: ".actuator-state" });
-    setEntityStatus(card, view.isOn === null ? "unknown" : view.isOn ? "active" : "inactive", { label: view.state, statusElement: card.querySelector(".actuator-state") });
-    const button = card.querySelector(".actuator-action");
-    configureButtonControl(button, { label: view.actionLabel, variant: "secondary", disabled: false });
-    card.dataset.action = view.action;
-    card.classList.toggle("entity-active", view.isOn === true);
+    const v = getSwitchPresentation(entity);
+    card._action = v.action;
+    setToggle(card._toggle, v.isOn);
+    card._toggle.setAttribute("aria-label", v.name);
+    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: "1x1" });
   }
 
   // web/src/button-component.js
   function getButtonPresentation(entity) {
     return { name: entity.name || entity.objectId || "Botón", description: entity.attributes?.device_class || "Acción" };
   }
-  function createButtonCard(entity, onPress, api) {
-    const card = document.createElement("article");
-    card.className = "card control-card actuator-card";
-    card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="control-copy"><div class="control-icon" aria-hidden="true">↯</div><div><h3 class="actuator-name"></h3><p class="muted actuator-description"></p></div></div><button class="button primary actuator-action" type="button">Pulsar</button>';
-    configureButtonControl(card.querySelector(".actuator-action"), { label: "Pulsar", variant: "primary", onClick: () => onPress(entity.id, "press") });
+  function createButtonCard(entity, onPress) {
+    const card = createTile(entity, "button-card", { icon: "↯" });
+    card._tile.head.append(button("Pulsar", () => onPress(entity.id, "press"), "primary"));
     updateButtonCard(card, entity);
     return card;
   }
   function updateButtonCard(card, entity) {
-    const view = getButtonPresentation(entity);
-    updateCardHeader(card, { title: view.name, subtitle: view.description, titleSelector: ".actuator-name", subtitleSelector: ".actuator-description" });
+    const v = getButtonPresentation(entity);
+    setTile(card, { name: v.name, state: v.description, size: "1x1" });
   }
 
   // web/src/option-control.js
-  var selectorSequence = 0;
-  function renderOptionChips(container, options, selected, { buttonClass = "option-chip", decorate, onSelect } = {}) {
-    const values = Array.isArray(options) ? [...new Set(options.filter((value) => typeof value === "string"))] : [];
-    const signature = JSON.stringify(values);
-    container._optionOnSelect = onSelect;
-    if (container.dataset.options !== signature) {
-      container.replaceChildren();
-      container.dataset.options = signature;
-      for (const value of values) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = buttonClass;
-        button.dataset.value = value;
-        button.setAttribute("aria-pressed", "false");
-        if (typeof decorate === "function") decorate(button, value);
-        button.addEventListener("click", () => container._optionOnSelect?.(value, button));
-        container.append(button);
-      }
+  var sequence = 0;
+  function dropdown(title, decorate2 = (value) => [value]) {
+    const current = h("span", { className: "dd-current" });
+    const list3 = h("div", { className: "chips", role: "group", id: "dd" + ++sequence, hidden: true, onkeydown });
+    const toggle2 = h(
+      "button",
+      { type: "button", className: "dd-toggle", "aria-haspopup": "true", "aria-controls": list3.id, "aria-expanded": "false", onclick: () => isOpen() ? close() : open(), onkeydown: onToggleKey },
+      h("span", { className: "dd-title" }, title),
+      current,
+      h("span", { className: "dd-chevron", "aria-hidden": "true" }, "⌄")
+    );
+    const field = h("div", { className: "field dd" }, toggle2, list3);
+    let selected = null, signature = "", onSelect = null;
+    const isOpen = () => toggle2.getAttribute("aria-expanded") === "true";
+    const chips = () => [...list3.children];
+    function close(restoreFocus) {
+      toggle2.setAttribute("aria-expanded", "false");
+      list3.hidden = true;
+      field.classList.remove("open");
+      if (restoreFocus) toggle2.focus();
     }
-    for (const button of container.children) button.setAttribute("aria-pressed", String(button.dataset.value === selected));
-  }
-  function createDropdownSelector({ field, toggle, container, scope = field, buttonClass = "option-chip", decorate, onSelect } = {}) {
-    if (!field || !toggle || !container) throw new TypeError("El selector necesita field, toggle y container.");
-    if (!container.id) container.id = "esphome-option-list-" + ++selectorSequence;
-    toggle.setAttribute("aria-haspopup", "true");
-    toggle.setAttribute("aria-controls", container.id);
-    toggle.setAttribute("aria-expanded", "false");
-    container.setAttribute("role", "group");
-    let selected = null;
-    const close = ({ restoreFocus = false } = {}) => {
-      toggle.setAttribute("aria-expanded", "false");
-      container.hidden = true;
-      field.classList.remove("is-open");
-      if (restoreFocus) toggle.focus();
-    };
-    const open = ({ focusSelected = false } = {}) => {
-      for (const sibling of scope.querySelectorAll(".climate-option-field")) {
-        if (sibling === field) continue;
-        sibling.querySelector(".climate-selector-toggle")?.setAttribute("aria-expanded", "false");
-        const siblingList = sibling.querySelector(".climate-chips");
-        if (siblingList) siblingList.hidden = true;
-        sibling.classList.remove("is-open");
-      }
-      toggle.setAttribute("aria-expanded", "true");
-      container.hidden = false;
-      field.classList.add("is-open");
-      const buttons = [...container.children];
-      if (buttons.length) (focusSelected ? buttons.find((button) => button.dataset.value === selected) || buttons[0] : buttons[0]).focus();
-    };
-    toggle.addEventListener("click", () => toggle.getAttribute("aria-expanded") === "true" ? close() : open());
-    toggle.addEventListener("keydown", (event) => {
+    function open(focusSelected) {
+      for (const other of field.parentElement?.querySelectorAll(".dd.open") || []) other._close?.();
+      toggle2.setAttribute("aria-expanded", "true");
+      list3.hidden = false;
+      field.classList.add("open");
+      const items = chips();
+      (focusSelected && items.find((chip) => chip.dataset.value === selected) || items[0])?.focus();
+    }
+    function onToggleKey(event) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        open({ focusSelected: true });
-      } else if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+        open(true);
+      } else if (event.key === "Escape" && isOpen()) {
         event.preventDefault();
         close();
       }
-    });
-    container.addEventListener("keydown", (event) => {
-      const buttons = [...container.children], index = buttons.indexOf(document.activeElement);
+    }
+    function onkeydown(event) {
+      const items = chips(), index = items.indexOf(document.activeElement), last = items.length - 1;
+      const next = { ArrowDown: index < last ? index + 1 : 0, ArrowUp: index > 0 ? index - 1 : last, Home: 0, End: last }[event.key];
       if (event.key === "Escape") {
         event.preventDefault();
-        close({ restoreFocus: true });
-        return;
-      }
-      if (event.key === "Tab") {
-        close();
-        return;
-      }
-      if (!buttons.length) return;
-      let next = null;
-      if (event.key === "ArrowDown") next = (index + 1) % buttons.length;
-      else if (event.key === "ArrowUp") next = (index - 1 + buttons.length) % buttons.length;
-      else if (event.key === "Home") next = 0;
-      else if (event.key === "End") next = buttons.length - 1;
-      if (next !== null) {
+        close(true);
+      } else if (event.key === "Tab") close();
+      else if (next !== void 0 && items.length) {
         event.preventDefault();
-        buttons[next].focus();
+        items[next].focus();
       }
-    });
-    const update = (values, nextSelected, config = {}) => {
-      const normalized = Array.isArray(values) ? [...new Set(values.filter((value) => typeof value === "string"))] : [];
-      selected = nextSelected;
-      renderOptionChips(container, normalized, selected, { buttonClass: config.buttonClass || buttonClass, decorate: config.decorate || decorate, onSelect: (value, button) => {
-        selected = value;
-        for (const item of container.children) item.setAttribute("aria-pressed", String(item === button));
-        close({ restoreFocus: true });
-        (config.onSelect || onSelect)?.(value, button);
-      } });
-      field.hidden = normalized.length === 0;
-      if (!normalized.length) close();
-      return { values: normalized, selected };
-    };
-    return { update, open, close, isOpen: () => toggle.getAttribute("aria-expanded") === "true" };
+    }
+    function choose(value) {
+      selected = value;
+      mark();
+      close(true);
+      onSelect?.(value);
+    }
+    function mark() {
+      for (const chip of list3.children) chip.setAttribute("aria-pressed", String(chip.dataset.value === selected));
+      current.replaceChildren(...selected ? decorate2(selected) : ["Seleccionar"]);
+    }
+    function update(values, value, handler) {
+      const options = Array.isArray(values) ? [...new Set(values.filter((item) => typeof item === "string"))] : [];
+      selected = value;
+      onSelect = handler;
+      if (JSON.stringify(options) !== signature) {
+        signature = JSON.stringify(options);
+        list3.replaceChildren(...options.map((option) => h("button", { type: "button", className: "chip", "data-value": option, onclick: () => choose(option) }, decorate2(option))));
+      }
+      mark();
+      field.hidden = !options.length;
+      if (!options.length) close();
+    }
+    field._close = close;
+    return { field, update, open, close, isOpen };
   }
 
-  // web/src/range-control.js
-  function getRangeProgress(value, min, max) {
-    const low = Number(min), high = Number(max), current = Number(value);
-    if (!Number.isFinite(low) || !Number.isFinite(high) || !Number.isFinite(current) || high <= low) return 100;
-    return Math.max(0, Math.min(100, (current - low) / (high - low) * 100));
+  // web/src/draft.js
+  function later(card, key, fn, ms) {
+    const timers = card._timers || (card._timers = {});
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(fn, ms);
   }
-  function paintRangeControl(input, output, { value = input.value, min = input.min, max = input.max, formatValue = (v) => String(v) } = {}) {
-    const current = Number(value), progress = getRangeProgress(current, min, max);
-    input.style.setProperty("--range-progress", progress + "%");
-    if (output) output.textContent = formatValue(current);
-    return progress;
+  function clearTimers(card) {
+    for (const key in card._timers) clearTimeout(card._timers[key]);
+    card._timers = null;
+  }
+  function hold(card, values, ms = 3e3) {
+    card._draft = { ...card._draft, ...values };
+    later(card, "draft", () => {
+      card._draft = null;
+      card._refresh?.();
+    }, ms);
+  }
+  function pick(card, key, server, same = (a, b) => a === b) {
+    const draft = card._draft;
+    if (!draft || !(key in draft)) return server;
+    if (server != null && same(draft[key], server)) {
+      delete draft[key];
+      return server;
+    }
+    return draft[key];
   }
 
   // web/src/light-component.js
-  var finite = (value) => value !== void 0 && value !== null && !(typeof value === "string" && value.trim() === "") && Number.isFinite(Number(value));
-  var numeric = (value) => finite(value) ? Number(value) : null;
-  var clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  var channel = (value) => {
-    const parsed = numeric(value);
-    return parsed === null ? 0 : clamp(Math.round(parsed), 0, 255);
-  };
+  var channel = (value) => clamp(Math.round(num(value) ?? 0), 0, 255);
   var list = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.length))] : [];
+  var hasRgb = (color) => !!color && ["r", "g", "b"].every((key) => num(color[key]) !== null);
   function getLightPresentation(entity) {
-    const attributes = entity.attributes || {};
-    const color = attributes.color && typeof attributes.color === "object" ? attributes.color : null;
-    const colorMode = typeof attributes.color_mode === "string" ? attributes.color_mode.toLowerCase() : "";
-    const supportsColor = !!color && ["r", "g", "b"].every((key) => finite(color[key])) || ["rgb", "rgbw", "rgbct", "rgbww"].includes(colorMode);
-    const brightnessValue = numeric(attributes.brightness);
-    const whiteValue = numeric(attributes.white_value ?? (colorMode === "rgbww" ? void 0 : color?.w));
-    const colorTempValue = numeric(attributes.color_temp);
-    const colorTemp = colorTempValue !== null && colorTempValue > 0 ? colorTempValue : null;
-    const minMireds = numeric(attributes.min_mireds);
-    const maxMireds = numeric(attributes.max_mireds);
-    const effects = list(attributes.effects);
-    const effect = typeof attributes.effect === "string" ? attributes.effect : "None";
+    const a = entity.attributes || {};
+    const color = a.color && typeof a.color === "object" ? a.color : null;
+    const colorMode = typeof a.color_mode === "string" ? a.color_mode.toLowerCase() : "";
+    const supportsColor = hasRgb(color) || ["rgb", "rgbw", "rgbct", "rgbww"].includes(colorMode);
+    const brightness = num(a.brightness);
+    const white = num(a.white_value ?? (colorMode === "rgbww" ? void 0 : color?.w));
+    const temp = num(a.color_temp), colorTemp = temp > 0 ? Math.round(temp) : null;
+    const minMireds = num(a.min_mireds), maxMireds = num(a.max_mireds);
+    const effects = list(a.effects);
     const isOn = entity.state === "ON" || entity.state === true;
     return {
       name: entity.name || entity.objectId || "Luz",
@@ -344,29 +337,24 @@
       state: isOn ? "Encendida" : "Apagada",
       colorMode,
       supportsColor,
-      supportsBrightness: brightnessValue !== null,
-      brightness: brightnessValue !== null ? channel(brightnessValue) : 255,
-      color: supportsColor ? color && ["r", "g", "b"].every((key) => finite(color[key])) ? color : { r: 255, g: 255, b: 255 } : null,
-      supportsWhite: whiteValue !== null || ["white", "rgbw"].includes(colorMode),
-      whiteValue: whiteValue !== null ? channel(whiteValue) : 0,
+      supportsBrightness: brightness !== null,
+      brightness: brightness !== null ? channel(brightness) : 255,
+      color: supportsColor ? hasRgb(color) ? color : { r: 255, g: 255, b: 255 } : null,
+      supportsWhite: white !== null || ["white", "rgbw"].includes(colorMode),
+      whiteValue: white !== null ? channel(white) : 0,
       supportsColorTemperature: colorTemp !== null || ["color_temp", "rgbct"].includes(colorMode),
-      colorTemp: colorTemp !== null ? Math.round(colorTemp) : null,
-      minMireds: minMireds !== null && minMireds > 0 ? Math.ceil(minMireds) : null,
-      maxMireds: maxMireds !== null && maxMireds > 0 ? Math.floor(maxMireds) : null,
+      colorTemp,
+      minMireds: minMireds > 0 ? Math.ceil(minMireds) : null,
+      maxMireds: maxMireds > 0 ? Math.floor(maxMireds) : null,
       effects,
-      effect,
+      effect: typeof a.effect === "string" ? a.effect : "None",
       supportsEffects: effects.length > 1
     };
   }
-  var DEFAULT_KELVIN = [2e3, 6500];
   var toKelvin = (mireds) => Math.round(1e6 / mireds);
-  var toKelvinMireds = (kelvin) => {
-    const value = numeric(kelvin);
-    return value > 0 ? Math.round(1e6 / value) : null;
-  };
   function getKelvinRange(view) {
-    let low = view.maxMireds ? toKelvin(view.maxMireds) : DEFAULT_KELVIN[0];
-    let high = view.minMireds ? toKelvin(view.minMireds) : DEFAULT_KELVIN[1];
+    let low = view.maxMireds ? toKelvin(view.maxMireds) : 2e3;
+    let high = view.minMireds ? toKelvin(view.minMireds) : 6500;
     if (view.colorTemp) {
       const k = toKelvin(view.colorTemp);
       low = Math.min(low, k);
@@ -381,222 +369,122 @@
     const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04;
     return [r, g, b].map(channel);
   }
-  function channelHex(value) {
-    return channel(value).toString(16).padStart(2, "0");
-  }
-  function buildLightCommandParams(settings = {}) {
+  var toHex = (c) => "#" + [c.r, c.g, c.b].map((v) => channel(v).toString(16).padStart(2, "0")).join("");
+  function buildLightCommandParams(s = {}) {
     const params = new URLSearchParams();
-    const transition = numeric(settings.transition ?? 0.3);
-    params.set("transition", String(transition === null ? 0.3 : clamp(transition, 0, 10)));
-    if (settings.supportsBrightness && finite(settings.brightness)) {
-      params.set("brightness", String(channel(settings.brightness)));
+    params.set("transition", String(clamp(num(s.transition ?? 0.3) ?? 0.3, 0, 10)));
+    if (s.supportsBrightness && num(s.brightness) !== null) params.set("brightness", String(channel(s.brightness)));
+    const hex = String(s.color ?? "").replace(/^#/, "");
+    if (s.supportsColor && /^[0-9a-f]{6}$/i.test(hex)) ["r", "g", "b"].forEach((key, i) => params.set(key, String(parseInt(hex.slice(i * 2, i * 2 + 2), 16))));
+    if (s.supportsWhite && num(s.whiteValue) !== null) params.set("white_value", String(channel(s.whiteValue)));
+    if (s.supportsColorTemperature && num(s.colorTemp) > 0) {
+      const min = s.minMireds ?? 1, max = s.maxMireds ?? 65535;
+      if (min > 0 && max >= min) params.set("color_temp", String(clamp(Math.round(s.colorTemp), min, max)));
     }
-    if (settings.supportsColor) {
-      const hex = String(settings.color ?? "").replace(/^#/, "");
-      if (/^[0-9a-f]{6}$/i.test(hex)) {
-        params.set("r", String(Number.parseInt(hex.slice(0, 2), 16)));
-        params.set("g", String(Number.parseInt(hex.slice(2, 4), 16)));
-        params.set("b", String(Number.parseInt(hex.slice(4, 6), 16)));
-      }
-    }
-    if (settings.supportsWhite && finite(settings.whiteValue)) {
-      params.set("white_value", String(channel(settings.whiteValue)));
-    }
-    if (settings.supportsColorTemperature && finite(settings.colorTemp) && Number(settings.colorTemp) > 0) {
-      const min = settings.minMireds !== null && settings.minMireds !== void 0 ? Number(settings.minMireds) : 1;
-      const max = settings.maxMireds !== null && settings.maxMireds !== void 0 ? Number(settings.maxMireds) : 65535;
-      const value = Math.round(Number(settings.colorTemp));
-      if (Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min) {
-        params.set("color_temp", String(clamp(value, min, max)));
-      }
-    }
-    if (typeof settings.effect === "string" && settings.effect.length) {
-      params.set("effect", settings.effect);
-    }
+    if (typeof s.effect === "string" && s.effect) params.set("effect", s.effect);
     return params;
   }
-  function paintColorTemp(card, kelvin, preview = true) {
-    const input = card.querySelector(".light-color-temp");
-    paintRangeControl(input, card.querySelector(".light-color-temp-value"), { value: kelvin, formatValue: (value) => `${Math.round(value)} K` });
-    if (!preview || !(kelvin > 0)) return;
-    const rgb = kelvinToRgb(kelvin).join(" ");
-    card.querySelector(".light-preview").style.backgroundColor = `rgb(${rgb})`;
-    card.style.setProperty("--tint", rgb);
-  }
+  var percent = (value) => Math.round(value / 2.55) + " %";
+  var TRANSITIONS = [["0", "Instantánea"], ["0.1", "0,1 s"], ["0.3", "0,3 s"], ["0.5", "0,5 s"], ["1", "1 s"], ["2", "2 s"], ["5", "5 s"], ["10", "10 s"]];
+  var effectLabel = (value) => [value === "None" ? "Ninguno" : value];
   function createLightCard(entity, onCommand) {
-    const card = document.createElement("article");
-    card.className = "card light-card actuator-card";
-    card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="light-heading"><div><h3 class="actuator-name"></h3><p class="muted actuator-state"></p></div><span class="light-preview"></span></div><div class="light-controls"><label class="color-control light-color-control" hidden><span>Color</span><input class="light-color" type="color" value="#ffffff" aria-label="Elegir color"></label><label class="brightness-control" hidden><span>Brillo</span><input class="range-slider light-brightness" type="range" min="0" max="255" step="1" value="255"><output class="brightness-value">100 %</output></label><label class="brightness-control light-white-control" hidden><span>Canal blanco</span><input class="range-slider light-white" type="range" min="0" max="255" step="1" value="0"><output class="white-value">0 %</output></label><label class="light-setting-control light-color-temp-control" hidden><span>Temperatura</span><input class="range-slider light-color-temp" type="range" min="2000" max="6500" step="50" value="2700" aria-label="Temperatura de color en kelvin"><output class="light-color-temp-value">—</output></label><section class="climate-option-field light-effect-field" hidden><button type="button" class="climate-selector-toggle light-effect-toggle" aria-expanded="false"><span class="climate-field-title">Efecto</span><span class="climate-selector-current"><span class="climate-selector-current-label">Ninguno</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips light-effects" hidden></div></section><label class="light-setting-control light-transition-control"><span>Transición</span><select class="light-transition" aria-label="Duración de transición"><option value="0">Instantánea</option><option value="0.1">0,1 s</option><option value="0.3" selected>0,3 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></label><div class="actuator-actions"><button class="button secondary light-on" type="button">Encender</button><button class="button secondary light-off" type="button">Apagar</button></div></div>';
-    const colorInput = card.querySelector(".light-color");
-    const brightnessInput = card.querySelector(".light-brightness");
-    const whiteInput = card.querySelector(".light-white");
-    const colorTempInput = card.querySelector(".light-color-temp");
-    const transitionInput = card.querySelector(".light-transition");
-    const effectField = card.querySelector(".light-effect-field");
-    const effectToggle = card.querySelector(".light-effect-toggle");
-    const effectsContainer = card.querySelector(".light-effects");
-    const effectCurrent = effectField.querySelector(".climate-selector-current-label");
-    const effectSelector = createDropdownSelector({ field: effectField, toggle: effectToggle, container: effectsContainer, scope: card });
-    card._effectSelector = effectSelector;
-    const currentSettings = () => ({
-      color: colorInput.value,
-      brightness: Number(brightnessInput.value),
-      whiteValue: Number(whiteInput.value),
-      colorTemp: card.querySelector(".light-color-temp-control").hidden ? null : toKelvinMireds(colorTempInput.value),
-      transition: Number(transitionInput.value),
-      supportsColor: !card.querySelector(".light-color-control").hidden,
-      supportsBrightness: !card.querySelector(".brightness-control").hidden,
-      supportsWhite: !card.querySelector(".light-white-control").hidden,
-      supportsColorTemperature: !card.querySelector(".light-color-temp-control").hidden,
-      minMireds: card._lightView?.minMireds ?? null,
-      maxMireds: card._lightView?.maxMireds ?? null
-    });
-    const setDraft = (draft) => {
-      if (card._lightDraftTimer) clearTimeout(card._lightDraftTimer);
-      card._lightDraft = { ...draft, expiresAt: Date.now() + 4e3 };
-      card._lightDraftTimer = setTimeout(() => {
-        card._lightDraft = null;
-        if (card._lastEntity) updateLightCard(card, card._lastEntity);
-      }, 4100);
+    const card = createTile(entity, "light-card", { body: true });
+    const send = (action, params) => onCommand(entity.id, action, params);
+    const schedule = () => later(card, "send", flush, 100);
+    const c = card._controls = {
+      toggle: toggle(entity.name, () => {
+        clearTimeout(card._timers?.send);
+        card._view.isOn ? send("turn_off", buildLightCommandParams({ transition: c.transition.value })) : send("turn_on", buildLightCommandParams(settings()));
+      }),
+      color: h("input", { type: "color", className: "color", "aria-label": "Elegir color", oninput: () => tint(card, c.color.value), onchange: schedule }),
+      brightness: slider("Brillo", { format: percent, onChange: schedule }),
+      white: slider("Canal blanco", { format: percent, onChange: schedule }),
+      temp: slider("Temperatura", { className: "ct", format: (k) => Math.round(k) + " K", onInput: (k) => paintTemp(card, k), onChange: schedule }),
+      effect: dropdown("Efecto", effectLabel),
+      transition: h("select", { className: "input", "aria-label": "Duración de transición" }, TRANSITIONS.map(([value, label2]) => h("option", { value, selected: value === "0.3" }, label2)))
     };
-    const sendSettings = async () => {
-      if (card._lightTimer) clearTimeout(card._lightTimer);
-      card._lightTimer = null;
-      if (!card._lightDirty) return;
-      card._lightDirty = false;
-      const settings = currentSettings();
-      setDraft(settings);
-      await onCommand(entity.id, "turn_on", buildLightCommandParams(settings));
-    };
-    const scheduleSettings = (delay = 100) => {
-      card._lightDirty = true;
-      if (card._lightTimer) clearTimeout(card._lightTimer);
-      card._lightTimer = setTimeout(() => {
-        sendSettings();
-      }, delay);
-    };
-    const sendEffect = async (value) => {
-      if (card._lightDirty) await sendSettings();
-      const transition = Number(transitionInput.value);
-      setDraft({ effect: value, transition });
-      effectCurrent.textContent = value === "None" ? "Ninguno" : value;
-      await onCommand(entity.id, "turn_on", buildLightCommandParams({ effect: value, transition }));
-    };
-    card._sendLightEffect = sendEffect;
-    brightnessInput.addEventListener("input", () => {
-      card.querySelector(".brightness-value").textContent = `${Math.round(Number(brightnessInput.value) / 255 * 100)} %`;
-    });
-    brightnessInput.addEventListener("change", () => scheduleSettings(100));
-    whiteInput.addEventListener("input", () => {
-      card.querySelector(".white-value").textContent = `${Math.round(Number(whiteInput.value) / 255 * 100)} %`;
-    });
-    whiteInput.addEventListener("change", () => scheduleSettings(100));
-    colorInput.addEventListener("input", () => {
-      card.querySelector(".light-preview").style.backgroundColor = colorInput.value;
-    });
-    colorInput.addEventListener("change", () => scheduleSettings(80));
-    colorTempInput.addEventListener("input", () => paintColorTemp(card, Number(colorTempInput.value), !card._lightView?.supportsColor || card._lightView.colorMode === "color_temperature"));
-    colorTempInput.addEventListener("change", () => {
-      const value = numeric(colorTempInput.value);
-      if (value === null || value <= 0) return;
-      scheduleSettings(100);
-    });
-    configureButtonControl(card.querySelector(".light-on"), { label: "Encender", variant: "secondary", onClick: async () => {
-      if (card._lightDirty) await sendSettings();
-      else await onCommand(entity.id, "turn_on", buildLightCommandParams(currentSettings()));
-    } });
-    configureButtonControl(card.querySelector(".light-off"), { label: "Apagar", variant: "secondary", onClick: async () => {
-      if (card._lightDirty) await sendSettings();
-      await onCommand(entity.id, "turn_off", buildLightCommandParams({ transition: Number(transitionInput.value) }));
-    } });
-    effectSelector.update([], null, { buttonClass: "climate-chip", onSelect: sendEffect });
+    c.colorField = h("label", { className: "field row" }, h("span", null, "Color"), c.color);
+    c.transitionField = h("label", { className: "field row" }, h("span", null, "Transición"), c.transition);
+    function settings() {
+      const v = card._view;
+      return {
+        supportsColor: v.supportsColor,
+        supportsBrightness: v.supportsBrightness,
+        supportsWhite: v.supportsWhite,
+        supportsColorTemperature: v.supportsColorTemperature,
+        minMireds: v.minMireds,
+        maxMireds: v.maxMireds,
+        color: c.color.value,
+        brightness: sliderValue(c.brightness),
+        whiteValue: sliderValue(c.white),
+        colorTemp: v.supportsColorTemperature ? Math.round(1e6 / sliderValue(c.temp)) : null,
+        transition: c.transition.value
+      };
+    }
+    function flush() {
+      const s = settings();
+      hold(card, { color: s.color, brightness: s.brightness, white: s.whiteValue, temp: s.colorTemp }, 4e3);
+      send("turn_on", buildLightCommandParams(s));
+    }
+    function sendEffect(value) {
+      hold(card, { effect: value }, 4e3);
+      send("turn_on", buildLightCommandParams({ effect: value, transition: c.transition.value }));
+    }
+    card._sendEffect = sendEffect;
+    card._tile.head.append(c.toggle);
+    card._tile.body.append(c.colorField, c.brightness, c.white, c.temp, c.effect.field, c.transitionField);
+    card._refresh = () => updateLightCard(card, card._entity);
     updateLightCard(card, entity);
     return card;
   }
+  var tint = (card, hex) => card.style.setProperty("--tint", [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" "));
+  function paintTemp(card, kelvin) {
+    const v = card._view;
+    if (v.supportsColor && v.colorMode !== "color_temperature" || !(kelvin > 0)) return;
+    card.style.setProperty("--tint", kelvinToRgb(kelvin).join(" "));
+  }
   function updateLightCard(card, entity) {
-    card._lastEntity = entity;
-    const view = getLightPresentation(entity);
-    card._lightView = view;
-    card.querySelector(".actuator-name").textContent = view.name;
-    card.querySelector(".actuator-state").textContent = view.state;
-    configureButtonControl(card.querySelector(".light-on"), { disabled: view.isOn, variant: "secondary" });
-    configureButtonControl(card.querySelector(".light-off"), { disabled: !view.isOn, variant: "secondary" });
-    card.classList.toggle("entity-active", view.isOn);
-    const colorControl = card.querySelector(".light-color-control");
-    const brightnessControl = card.querySelector(".brightness-control");
-    const whiteControl = card.querySelector(".light-white-control");
-    const colorTempControl = card.querySelector(".light-color-temp-control");
-    colorControl.hidden = !view.supportsColor;
-    brightnessControl.hidden = !view.supportsBrightness;
-    whiteControl.hidden = !view.supportsWhite;
-    colorTempControl.hidden = !view.supportsColorTemperature;
-    card.classList.toggle("has-extra-controls", view.supportsColor || view.supportsBrightness || view.supportsWhite || view.supportsColorTemperature || view.supportsEffects);
-    let draft = card._lightDraft;
-    if (draft && Date.now() >= draft.expiresAt) {
-      card._lightDraft = null;
-      draft = null;
+    const v = card._view = getLightPresentation(entity), c = card._controls;
+    card._entity = entity;
+    const extra = v.supportsColor || v.supportsBrightness || v.supportsWhite || v.supportsColorTemperature || v.supportsEffects;
+    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: extra ? "2x2" : "1x1" });
+    setToggle(c.toggle, v.isOn);
+    c.colorField.hidden = !v.supportsColor;
+    c.brightness.hidden = !v.supportsBrightness;
+    c.white.hidden = !v.supportsWhite;
+    c.temp.hidden = !v.supportsColorTemperature;
+    c.transitionField.hidden = !extra;
+    const drafted = (key) => card._draft && key in card._draft;
+    if (v.supportsColor) {
+      const hex = pick(card, "color", toHex(v.color), (a, b) => a.toLowerCase() === b.toLowerCase());
+      if (drafted("color") || document.activeElement !== c.color) c.color.value = hex;
+      tint(card, hex);
     }
-    if (draft) {
-      const colorMatches = !draft.supportsColor || view.supportsColor && view.color && Number(view.color.r) === Number.parseInt(draft.color.slice(1, 3), 16) && Number(view.color.g) === Number.parseInt(draft.color.slice(3, 5), 16) && Number(view.color.b) === Number.parseInt(draft.color.slice(5, 7), 16);
-      const brightnessMatches = !draft.supportsBrightness || view.supportsBrightness && view.brightness === channel(draft.brightness);
-      const whiteMatches = !draft.supportsWhite || view.supportsWhite && view.whiteValue === channel(draft.whiteValue);
-      const colorTempMatches = !draft.supportsColorTemperature || view.supportsColorTemperature && (draft.colorTemp === null ? view.colorTemp === null : view.colorTemp === Math.round(Number(draft.colorTemp)));
-      const effectConfirmed = draft.effect === void 0 || view.effect === draft.effect;
-      if (colorMatches && brightnessMatches && whiteMatches && colorTempMatches && effectConfirmed) {
-        card._lightDraft = null;
-        if (card._lightDraftTimer) clearTimeout(card._lightDraftTimer);
-        draft = null;
-      }
+    if (v.supportsBrightness) setSlider(c.brightness, pick(card, "brightness", v.brightness), { min: 0, max: 255, step: 1, force: drafted("brightness") });
+    if (v.supportsWhite) setSlider(c.white, pick(card, "white", v.whiteValue), { min: 0, max: 255, step: 1, force: drafted("white") });
+    if (v.supportsColorTemperature) {
+      const [min, max] = getKelvinRange(v), mireds = pick(card, "temp", v.colorTemp);
+      setSlider(c.temp, mireds ? toKelvin(mireds) : null, { min, max, step: 50, force: drafted("temp") });
+      paintTemp(card, sliderValue(c.temp));
     }
-    if (view.supportsColor) {
-      const hex = draft?.supportsColor ? draft.color : `#${channelHex(view.color?.r)}${channelHex(view.color?.g)}${channelHex(view.color?.b)}`;
-      const input = card.querySelector(".light-color");
-      if (!draft && document.activeElement !== input) input.value = hex;
-      if (draft) input.value = hex;
-      card.querySelector(".light-preview").style.backgroundColor = hex;
-      if (/^#[0-9a-f]{6}$/i.test(hex)) card.style.setProperty("--tint", [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(" "));
-    }
-    if (view.supportsBrightness) {
-      const brightness = draft?.supportsBrightness ? channel(draft.brightness) : view.brightness;
-      const input = card.querySelector(".light-brightness");
-      if (!draft && document.activeElement !== input) input.value = String(brightness);
-      if (draft) input.value = String(brightness);
-      card.querySelector(".brightness-value").textContent = `${Math.round(brightness / 255 * 100)} %`;
-      input.style.setProperty("--range-progress", brightness / 255 * 100 + "%");
-    }
-    if (view.supportsWhite) {
-      const white = draft?.supportsWhite ? channel(draft.whiteValue) : view.whiteValue;
-      const input = card.querySelector(".light-white");
-      if (!draft && document.activeElement !== input) input.value = String(white);
-      if (draft) input.value = String(white);
-      card.querySelector(".white-value").textContent = `${Math.round(white / 255 * 100)} %`;
-      input.style.setProperty("--range-progress", white / 255 * 100 + "%");
-    }
-    if (view.supportsColorTemperature) {
-      const input = card.querySelector(".light-color-temp");
-      const [low, high] = getKelvinRange(view);
-      input.min = String(low);
-      input.max = String(high);
-      const mireds = draft?.supportsColorTemperature ? draft.colorTemp : view.colorTemp;
-      if (mireds && (draft || document.activeElement !== input)) input.value = String(toKelvin(mireds));
-      paintColorTemp(card, Number(input.value), !view.supportsColor || view.colorMode === "color_temperature");
-    }
-    const selectedEffect = typeof draft?.effect === "string" ? draft.effect : view.effect;
-    const effectCurrent = card.querySelector(".climate-selector-current-label");
-    effectCurrent.textContent = selectedEffect === "None" ? "Ninguno" : selectedEffect;
-    card._effectSelector.update(view.effects, selectedEffect, { buttonClass: "climate-chip", decorate(button, value) {
-      button.textContent = value === "None" ? "Ninguno" : value;
-    }, onSelect: (value) => card._sendLightEffect(value) });
+    c.effect.update(v.supportsEffects ? v.effects : [], pick(card, "effect", v.effect), card._sendEffect);
   }
 
   // web/src/fan-component.js
-  function isFanOn(s) {
-    return s === true || s === 1 || s === "ON" || s === "on" || s === "true";
-  }
+  var isFanOn = (s) => s === true || s === 1 || s === "ON" || s === "on" || s === "true";
   function getFanPresentation(e) {
-    const a = e.attributes || {}, speed = Number(a.speed_level), count = Number(a.speed_count), ss = Number.isFinite(speed) && Number.isFinite(count) && count >= 1, so = Object.prototype.hasOwnProperty.call(a, "oscillation");
-    return { name: e.name || e.objectId || "Ventilador", isOn: isFanOn(e.state), state: isFanOn(e.state) ? "Encendido" : "Apagado", speedLevel: ss ? Math.max(1, Math.min(count, Math.floor(speed) || 1)) : 1, speedCount: ss ? Math.floor(count) : 1, supportsSpeed: ss, oscillation: a.oscillation === true || a.oscillation === 1 || a.oscillation === "ON" || a.oscillation === "on" || a.oscillation === "true", supportsOscillation: so };
+    const a = e.attributes || {}, speed = Number(a.speed_level), count = Number(a.speed_count);
+    const supportsSpeed = Number.isFinite(speed) && Number.isFinite(count) && count >= 1;
+    return {
+      name: e.name || e.objectId || "Ventilador",
+      isOn: isFanOn(e.state),
+      state: isFanOn(e.state) ? "Encendido" : "Apagado",
+      speedLevel: supportsSpeed ? Math.max(1, Math.min(count, Math.floor(speed) || 1)) : 1,
+      speedCount: supportsSpeed ? Math.floor(count) : 1,
+      supportsSpeed,
+      oscillation: isFanOn(a.oscillation),
+      supportsOscillation: "oscillation" in a
+    };
   }
   function buildFanCommandParams(o) {
     const p = new URLSearchParams();
@@ -607,132 +495,42 @@
     if (o.supportsOscillation) p.set("oscillation", o.oscillation ? "ON" : "OFF");
     return p;
   }
-  function createFanCard(e, send, api) {
-    const c = document.createElement("article");
-    c.className = "card actuator-card fan-card";
-    c.dataset.entityId = e.id;
-    c.innerHTML = '<div class="fan-heading"><div><h3 class="actuator-name"></h3><span class="actuator-state"></span></div><span class="control-icon fan-icon" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7" /><circle cx="16" cy="16" r="2.4" /></svg></span></div><div class="fan-settings"><label class="fan-speed-control">Velocidad <input class="range-slider fan-speed" type="range" min="1" max="1" step="1" value="1" aria-label="Velocidad del ventilador"><output class="fan-speed-value">1</output></label><label class="fan-oscillation-control"><input class="fan-oscillation" type="checkbox"> Oscilación</label></div><div class="actuator-actions"><button class="button primary fan-on" type="button">Encender</button><button class="button secondary fan-off" type="button">Apagar</button></div>';
-    const speed = c.querySelector(".fan-speed"), osc = c.querySelector(".fan-oscillation");
-    const updateSpeedPresentation = () => paintRangeControl(speed, c.querySelector(".fan-speed-value"));
-    const sendSettings = async () => {
-      if (c._fanTimer) clearTimeout(c._fanTimer);
-      c._fanTimer = null;
-      if (!c._fanDirty) return;
-      c._fanDirty = false;
-      const params = buildFanCommandParams({ speedLevel: speed.value, speedCount: Number(speed.max), oscillation: osc.checked, supportsSpeed: !c.querySelector(".fan-speed-control").hidden, supportsOscillation: !c.querySelector(".fan-oscillation-control").hidden });
-      if (params.toString()) {
-        c._fanDraft = { speedLevel: Number(speed.value), oscillation: osc.checked, expiresAt: Date.now() + 3e3 };
-        if (c._fanDraftTimer) clearTimeout(c._fanDraftTimer);
-        c._fanDraftTimer = setTimeout(() => {
-          c._fanDraft = null;
-          if (c._lastEntity) updateFanCard(c, c._lastEntity);
-        }, 3100);
-        await send(e.id, "turn_on", params);
-      }
-    };
-    const schedule = () => {
-      c._fanDirty = true;
-      if (c._fanTimer) clearTimeout(c._fanTimer);
-      c._fanTimer = setTimeout(sendSettings, 100);
-    };
-    speed.addEventListener("input", updateSpeedPresentation);
-    speed.addEventListener("change", schedule);
-    osc.addEventListener("change", schedule);
-    configureButtonControl(c.querySelector(".fan-on"), { label: "Encender", variant: "primary", onClick: () => send(e.id, "turn_on") });
-    configureButtonControl(c.querySelector(".fan-off"), { label: "Apagar", variant: "secondary", onClick: () => send(e.id, "turn_off") });
-    updateFanCard(c, e);
-    return c;
+  var ICON = ["M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7", "*M18.4 16a2.4 2.4 0 1 1-4.8 0a2.4 2.4 0 1 1 4.8 0"];
+  function createFanCard(e, send) {
+    const card = createTile(e, "fan-card", { icon: svg(ICON, 32), body: true });
+    const schedule = () => later(card, "send", () => {
+      const o = { ...card._view, speedLevel: sliderValue(card._speed), oscillation: card._osc.getAttribute("aria-checked") === "true" };
+      hold(card, { speed: o.speedLevel, osc: o.oscillation });
+      send(e.id, "turn_on", buildFanCommandParams(o));
+    }, 100);
+    const power = toggle(e.name, () => send(e.id, card._view.isOn ? "turn_off" : "turn_on"));
+    card._speed = slider("Velocidad", { onChange: schedule });
+    const [row, osc] = toggleRow("Oscilación", () => {
+      setToggle(osc, osc.getAttribute("aria-checked") !== "true");
+      schedule();
+    });
+    Object.assign(card, { _power: power, _osc: osc, _oscRow: row, _refresh: () => updateFanCard(card, card._entity) });
+    card._tile.head.append(power);
+    card._tile.body.append(card._speed, row);
+    updateFanCard(card, e);
+    return card;
   }
-  function updateFanCard(c, e) {
-    c._lastEntity = e;
-    const v = getFanPresentation(e);
-    c.classList.toggle("entity-active", v.isOn);
-    c.querySelector(".actuator-name").textContent = v.name;
-    c.querySelector(".actuator-state").textContent = v.state;
-    configureButtonControl(c.querySelector(".fan-on"), { disabled: v.isOn, variant: "primary" });
-    configureButtonControl(c.querySelector(".fan-off"), { disabled: !v.isOn, variant: "secondary" });
-    c.querySelector(".fan-icon").classList.toggle("fan-running", v.isOn);
-    const sc = c.querySelector(".fan-speed-control"), oc = c.querySelector(".fan-oscillation-control");
-    sc.hidden = !v.supportsSpeed;
-    oc.hidden = !v.supportsOscillation;
-    c.classList.toggle("has-extra-controls", v.supportsSpeed || v.supportsOscillation);
-    const speed = c.querySelector(".fan-speed"), osc = c.querySelector(".fan-oscillation");
-    speed.max = String(v.speedCount);
-    let draft = c._fanDraft;
-    if (draft && Date.now() >= draft.expiresAt) {
-      c._fanDraft = null;
-      draft = null;
-    }
-    if (draft) {
-      speed.value = String(Math.min(v.speedCount, draft.speedLevel));
-      osc.checked = draft.oscillation;
-    } else {
-      if (document.activeElement !== speed) speed.value = String(v.speedLevel);
-      if (document.activeElement !== osc) osc.checked = v.oscillation;
-    }
-    paintRangeControl(speed, c.querySelector(".fan-speed-value"));
-  }
-
-  // web/src/numeric-control.js
-  function toFiniteNumber(value) {
-    return value !== void 0 && value !== null && !(typeof value === "string" && value.trim() === "") && value !== "NA" && Number.isFinite(Number(value)) ? Number(value) : null;
-  }
-  function clampNumericValue(value, min = null, max = null) {
-    const number2 = toFiniteNumber(value);
-    if (number2 === null) return null;
-    const low = toFiniteNumber(min), high = toFiniteNumber(max);
-    return Math.min(high === null ? number2 : high, Math.max(low === null ? number2 : low, number2));
-  }
-  function getNumericControlConfig({ type = "number", min = null, max = null, step = 1, label: label2 = "", className = "", value = null } = {}) {
-    if (type !== "number" && type !== "range") throw new TypeError("El tipo de control numérico no es válido.");
-    const low = toFiniteNumber(min), high = toFiniteNumber(max), increment = toFiniteNumber(step);
-    return { type, min: low, max: high, step: increment !== null && increment > 0 ? increment : 1, label: String(label2 || ""), className: String(className || ""), value: toFiniteNumber(value) };
-  }
-  function formatNumericValue(value, step = 1, unit = "") {
-    const number2 = toFiniteNumber(value);
-    if (number2 === null) return "—";
-    const increment = toFiniteNumber(step) ?? 1;
-    const decimals = Math.max(0, Math.min(6, (String(increment).split(".")[1] || "").length));
-    return number2.toFixed(decimals) + (unit ? " " + String(unit) : "");
-  }
-  function configureNumericInput(input, options = {}) {
-    if (!input) throw new TypeError("Se necesita un elemento input.");
-    const config = getNumericControlConfig(options);
-    input.type = config.type;
-    if (config.className) input.className = config.className;
-    for (const [key, value] of [["min", config.min], ["max", config.max]]) {
-      if (value === null) input.removeAttribute(key);
-      else input.setAttribute(key, String(value));
-    }
-    input.step = String(config.step);
-    if (config.label) input.setAttribute("aria-label", config.label);
-    if (Object.prototype.hasOwnProperty.call(options, "value")) input.value = config.value === null ? "" : String(config.value);
-    return input;
-  }
-  function createNumericInput(options = {}) {
-    const input = document.createElement("input");
-    return configureNumericInput(input, options);
-  }
-  function readNumericInputValue(input) {
-    return toFiniteNumber(input?.value);
-  }
-  function setNumericInputValue(input, value, { preserveFocus = true, output = null, step = 1, unit = "", formatValue = null } = {}) {
-    if (!input) return null;
-    const next = toFiniteNumber(value);
-    const focused = preserveFocus && typeof document !== "undefined" && document.activeElement === input;
-    if (!focused) input.value = next === null ? "" : String(next);
-    const displayed = focused ? readNumericInputValue(input) : next;
-    const formatter = typeof formatValue === "function" ? formatValue : (number2) => formatNumericValue(number2, step, unit);
-    if (output) output.textContent = formatter(displayed);
-    if (input.type === "range" && displayed !== null && paintRangeControl) {
-      paintRangeControl(input, null, { formatValue: () => "" });
-    }
-    return displayed;
+  function updateFanCard(card, e) {
+    const v = card._view = getFanPresentation(e);
+    card._entity = e;
+    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x2" : "1x1" });
+    setToggle(card._power, v.isOn);
+    card._speed.hidden = !v.supportsSpeed;
+    card._oscRow.hidden = !v.supportsOscillation;
+    card._tile.body.hidden = !v.supportsSpeed && !v.supportsOscillation;
+    const drafted = card._draft && "speed" in card._draft;
+    setSlider(card._speed, pick(card, "speed", v.speedLevel), { min: 1, max: v.speedCount, step: 1, force: drafted });
+    setToggle(card._osc, pick(card, "osc", v.oscillation));
   }
 
   // web/src/climate-component.js
   var list2 = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.length))] : [];
-  var number = (value) => value !== void 0 && value !== null && !(typeof value === "string" && value.trim() === "") && value !== "NA" && Number.isFinite(Number(value)) ? Number(value) : null;
+  var number = num;
   var LABELS = { HEATING: "Calentando", COOLING: "Enfriando", IDLE: "En reposo", DRYING: "Deshumidificando", FAN: "Ventilando", OFF: "Apagado", HEAT: "Calor", COOL: "Frío", AUTO: "Automático", HEAT_COOL: "Calor / frío", FAN_ONLY: "Solo ventilador", DRY: "Deshumidificar", ON: "Encendido", LOW: "Bajo", MEDIUM: "Medio", HIGH: "Alto", MIDDLE: "Intermedio", FOCUS: "Dirigido", DIFFUSE: "Difuso", QUIET: "Silencioso", BOTH: "Ambos", VERTICAL: "Vertical", HORIZONTAL: "Horizontal", NONE: "Ninguno", ECO: "Eco", AWAY: "Ausente", BOOST: "Potencia", COMFORT: "Confort", HOME: "Casa", SLEEP: "Sueño", ACTIVITY: "Actividad" };
   var ICONS = { OFF: "⏻", HEAT: "☀", COOL: "❄", AUTO: "A", HEAT_COOL: "↔", FAN_ONLY: "✣", DRY: "💧", ON: "⏻", LOW: "Ⅰ", MEDIUM: "Ⅱ", HIGH: "Ⅲ", MIDDLE: "Ⅱ", QUIET: "◌", FOCUS: "➤", DIFFUSE: "✣", BOTH: "↕", VERTICAL: "↕", HORIZONTAL: "↔", NONE: "—", ECO: "♧", AWAY: "⌂", BOOST: "⚡", COMFORT: "♥", HOME: "⌂", SLEEP: "☾", ACTIVITY: "↗" };
   function getClimatePresentation(entity) {
@@ -744,374 +542,176 @@
     const p = new URLSearchParams();
     for (const k of ["mode", "fan_mode", "swing_mode", "preset"]) if (typeof values[k] === "string" && values[k]) p.set(k, values[k]);
     for (const k of ["target_temperature", "target_temperature_low", "target_temperature_high"]) {
-      const v = number(values[k]);
+      const v = num(values[k]);
       if (v !== null) p.set(k, String(v));
     }
     return p;
   }
-  function label(value) {
-    return LABELS[value] || String(value).replaceAll("_", " ");
-  }
-  function setClimateIcon(element, value) {
-    element.replaceChildren();
-    if (value === "OFF" || value === "ON") {
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("aria-hidden", "true");
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", "M12 2v10 M6.2 6.2a8 8 0 1 0 11.6 0");
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", "currentColor");
-      path.setAttribute("stroke-width", "2");
-      path.setAttribute("stroke-linecap", "round");
-      svg.append(path);
-      element.append(svg);
-      return;
-    }
-    element.textContent = ICONS[value] || "•";
-  }
-  function makeChips(field, optionValues, selected, key, send) {
-    const current = field.querySelector(".climate-selector-current");
-    let currentIcon = current.querySelector(".climate-selector-current-icon");
-    let currentLabel = current.querySelector(".climate-selector-current-label");
-    if (!currentIcon) {
-      currentIcon = document.createElement("span");
-      currentIcon.className = "climate-selector-current-icon";
-      currentIcon.setAttribute("aria-hidden", "true");
-      current.prepend(currentIcon);
-    }
-    if (!currentLabel) {
-      currentLabel = document.createElement("span");
-      currentLabel.className = "climate-selector-current-label";
-      currentLabel.textContent = current.textContent || "Seleccionar";
-      current.append(currentLabel);
-    }
-    const setCurrent = (value) => {
-      setClimateIcon(currentIcon, value);
-      currentLabel.textContent = label(value);
-    };
-    if (selected) setCurrent(selected);
-    else {
-      currentIcon.textContent = "";
-      currentLabel.textContent = "Seleccionar";
-    }
-    if (!field._optionSelector) {
-      if (typeof createDropdownSelector === "function") field._optionSelector = createDropdownSelector({ field, toggle: field.querySelector(".climate-selector-toggle"), container: field.querySelector(".climate-chips"), scope: field.parentElement });
-      else field._optionSelector = { update: (values, value, config) => renderOptionChips(field.querySelector(".climate-chips"), values, value, config) };
-    }
-    field._optionSelector.update(optionValues, selected, {
-      buttonClass: "climate-chip",
-      decorate(button, value) {
-        const icon = document.createElement("span");
-        icon.className = "climate-chip-icon";
-        icon.setAttribute("aria-hidden", "true");
-        setClimateIcon(icon, value);
-        const text = document.createElement("span");
-        text.textContent = label(value);
-        button.append(icon, text);
-      },
-      onSelect(value) {
-        setCurrent(value);
-        send({ [key]: value });
-      }
-    });
-  }
-  function createClimateCard(entity, onCommand, api) {
-    const card = document.createElement("article");
-    card.className = "card climate-card actuator-card";
-    card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="climate-heading"><div><h3 class="actuator-name"></h3><p class="muted climate-status">Cargando capacidades…</p></div><div class="climate-current"></div></div><div class="climate-controls"><div class="climate-target"></div><section class="climate-option-field climate-mode-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Modo</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-modes" hidden></div></section><section class="climate-option-field climate-fan-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Ventilador</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-fan" hidden></div></section><section class="climate-option-field climate-swing-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Oscilación</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-swing" hidden></div></section><section class="climate-option-field climate-preset-field" hidden><button type="button" class="climate-selector-toggle" aria-expanded="false"><span class="climate-field-title">Programa</span><span class="climate-selector-current"><span class="climate-selector-current-icon" aria-hidden="true"></span><span class="climate-selector-current-label">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips climate-preset" hidden></div></section></div>';
-    for (const field of card.querySelectorAll(".climate-option-field")) {
-      field._optionSelector = createDropdownSelector({ field, toggle: field.querySelector(".climate-selector-toggle"), container: field.querySelector(".climate-chips"), scope: card });
-    }
+  var label = (value) => LABELS[value] || String(value).replaceAll("_", " ");
+  var decorate = (value) => [value === "OFF" || value === "ON" ? svg(["M12 2v10M6.2 6.2a8 8 0 1 0 11.6 0"]) : ICONS[value] || "•", " " + label(value)];
+  var FIELDS = [["mode", "Modo", "modes"], ["fan_mode", "Ventilador", "fanModes", "fanMode"], ["swing_mode", "Oscilación", "swingModes", "swingMode"], ["preset", "Programa", "presets", "preset"]];
+  var TARGETS = [["target_temperature", "Temperatura objetivo", "targetTemperature"], ["target_temperature_low", "Temperatura mínima", "targetLow"], ["target_temperature_high", "Temperatura máxima", "targetHigh"]];
+  function createClimateCard(entity, onCommand) {
+    const card = createTile(entity, "climate-card", { icon: "♨", value: true, body: true });
     const send = (values) => {
-      const targetKeys = Object.keys(values).filter((k) => k.startsWith("target_temperature"));
-      if (targetKeys.length) {
-        card._climateDraft = card._climateDraft || {};
-        Object.assign(card._climateDraft, values);
-        if (card._climateDraftTimer) clearTimeout(card._climateDraftTimer);
-        card._climateDraftTimer = setTimeout(() => {
-          card._climateDraft = null;
-          if (card._lastEntity) updateClimateCard(card, card._lastEntity);
-        }, 5e3);
-      }
+      if (!values.mode && !values.fan_mode && !values.swing_mode && !values.preset) hold(card, values, 5e3);
       onCommand(entity.id, "set", buildClimateCommandParams(values));
     };
-    card._sendClimate = send;
+    card._targets = TARGETS.map(([key, text2]) => slider(text2, { onChange: (value) => send({ [key]: value }) }));
+    card._fields = FIELDS.map(([key, title]) => dropdown(title, decorate));
+    card._send = send;
+    card._tile.body.append(...card._targets, ...card._fields.map((field) => field.field));
+    card._refresh = () => updateClimateCard(card, card._entity);
     updateClimateCard(card, entity);
     return card;
   }
-  function addTemperatureSlider(card, target, labelText, key, value, view) {
-    const wrapper = document.createElement("label");
-    wrapper.className = "climate-temperature-control";
-    const head = document.createElement("span");
-    head.className = "climate-temperature-heading";
-    const title = document.createElement("span");
-    title.textContent = labelText;
-    const output = document.createElement("output");
-    output.className = "climate-temperature-value";
-    head.append(title, output);
-    const min = view.minTemperature ?? Math.max(0, value - 10), max = view.maxTemperature ?? value + 10;
-    const input = createNumericInput({ type: "range", className: "range-slider climate-temperature", min, max, step: view.step, label: labelText, value: Math.min(max, Math.max(min, value)) });
-    input.dataset.key = key;
-    const format = (value2) => value2 === null ? "—" : Number(value2).toFixed(1) + " " + view.unit;
-    const paint = () => setNumericInputValue(input, input.value, { preserveFocus: false, output, formatValue: format });
-    input.addEventListener("input", () => {
-      paint();
-      card._climateDraft = card._climateDraft || {};
-      card._climateDraft[key] = readNumericInputValue(input);
-    });
-    input.addEventListener("change", () => {
-      const next = readNumericInputValue(input);
-      if (next !== null) card._sendClimate({ [key]: next });
-    });
-    wrapper.append(head, input);
-    target.append(wrapper);
-    paint();
-  }
   function updateClimateCard(card, entity) {
-    card._lastEntity = entity;
     const v = getClimatePresentation(entity);
-    card.querySelector(".actuator-name").textContent = v.name;
-    card.querySelector(".climate-status").textContent = [label(v.mode), label(v.action)].filter(Boolean).join(" · ");
-    card.querySelector(".climate-current").textContent = [v.currentTemperature === null ? "" : v.currentTemperature.toFixed(1) + " " + v.unit, v.currentHumidity === null ? "" : Math.round(v.currentHumidity) + " %"].filter(Boolean).join(" · ");
-    const send = card._sendClimate || (() => {
+    card._entity = entity;
+    const current = v.currentTemperature === null ? "—" : v.currentTemperature.toFixed(1);
+    setTile(card, {
+      name: v.name,
+      value: current,
+      unit: v.currentTemperature === null ? "" : v.unit,
+      state: [label(v.mode), v.action && label(v.action), v.currentHumidity !== null && Math.round(v.currentHumidity) + " %"].filter(Boolean).join(" · "),
+      active: v.mode !== "OFF",
+      size: "2x3"
     });
-    makeChips(card.querySelector(".climate-mode-field"), v.modes, v.mode, "mode", send);
-    const target = card.querySelector(".climate-target"), signature = v.twoPoint ? "two" : v.targetTemperature !== null ? "single" : "none";
-    if (target.dataset.type !== signature) {
-      target.replaceChildren();
-      target.dataset.type = signature;
-      if (signature !== "none") {
-        if (v.twoPoint) {
-          addTemperatureSlider(card, target, "Temperatura mínima", "target_temperature_low", v.targetLow, v);
-          addTemperatureSlider(card, target, "Temperatura máxima", "target_temperature_high", v.targetHigh, v);
-        } else addTemperatureSlider(card, target, "Temperatura objetivo", "target_temperature", v.targetTemperature, v);
-      }
-    }
-    const draft = card._climateDraft;
-    for (const input of target.querySelectorAll("input")) {
-      const key = input.dataset.key, server = key === "target_temperature" ? v.targetTemperature : key === "target_temperature_low" ? v.targetLow : v.targetHigh, pending = draft ? number(draft[key]) : null, desired = pending !== null ? pending : server, output = input.parentElement.querySelector(".climate-temperature-value");
-      setNumericInputValue(input, desired, { step: v.step, output, formatValue: (value) => value === null ? "—" : Number(value).toFixed(1) + " " + v.unit });
-      if (pending !== null && server !== null && Math.abs(server - pending) < 1e-3) delete draft[key];
-    }
-    if (draft && !Object.keys(draft).length) {
-      card._climateDraft = null;
-      if (card._climateDraftTimer) clearTimeout(card._climateDraftTimer);
-    }
-    makeChips(card.querySelector(".climate-fan-field"), v.fanModes, v.fanMode, "fan_mode", send);
-    makeChips(card.querySelector(".climate-swing-field"), v.swingModes, v.swingMode, "swing_mode", send);
-    makeChips(card.querySelector(".climate-preset-field"), v.presets, v.preset, "preset", send);
-    card.classList.toggle("climate-active", v.mode !== "OFF");
-    card.dataset.climateMode = String(v.mode || "off").toLowerCase();
-    card.classList.toggle("entity-active", v.mode !== "OFF");
+    card.dataset.mode = v.mode.toLowerCase();
+    const shown = v.twoPoint ? [1, 2] : v.targetTemperature !== null ? [0] : [];
+    const format = (value) => Number(value).toFixed(1) + " " + v.unit;
+    TARGETS.forEach(([key, , prop], index) => {
+      const field = card._targets[index], server = v[prop];
+      field.hidden = !shown.includes(index);
+      if (field.hidden) return;
+      const value = pick(card, key, server, (a, b) => Math.abs(a - b) < 1e-3);
+      const min = v.minTemperature ?? Math.max(0, value - 10), max = v.maxTemperature ?? value + 10;
+      setSlider(field, value, { min, max, step: v.step, format, force: card._draft && key in card._draft });
+    });
+    FIELDS.forEach(([key, , options, prop = key], index) => card._fields[index].update(v[options], v[prop], (value) => card._send({ [key]: value })));
   }
 
   // web/src/cover-component.js
-  var finite2 = (value) => value !== void 0 && value !== null && value !== "" && Number.isFinite(Number(value));
-  var clamp2 = (value) => Math.max(0, Math.min(1, Number(value)));
+  var unit = (value) => Math.max(0, Math.min(1, Number(value)));
   function getCoverPresentation(entity) {
-    const attributes = entity.attributes || {};
-    const assumedState = attributes.assumed_state === true;
-    const rawPosition = finite2(attributes.position) ? Number(attributes.position) : null;
-    const tilt = finite2(attributes.tilt) ? clamp2(attributes.tilt) : null;
-    const stateValue = String(entity.state || attributes.state || "").toUpperCase();
-    const fallbackValue = finite2(attributes.value) ? Number(attributes.value) : null;
-    const state = stateValue || (fallbackValue !== null ? fallbackValue > 0 ? "OPEN" : "CLOSED" : "");
-    const operation = String(attributes.current_operation || "IDLE").toUpperCase();
-    const isMoving = operation === "OPENING" || operation === "CLOSING";
-    const supportsPosition = rawPosition !== null && !assumedState;
-    const supportsTilt = tilt !== null;
-    const supportsStopTilt = attributes.supports_stop_tilt === true;
-    let status;
-    if (operation === "OPENING") status = "Abriendo";
-    else if (operation === "CLOSING") status = "Cerrando";
-    else if (assumedState && (state === "OPEN" || state === "CLOSED")) {
-      status = state === "OPEN" ? "Abierta (estado estimado)" : "Cerrada (estado estimado)";
-    } else if (supportsPosition) {
-      status = "Posición: " + Math.round(clamp2(rawPosition) * 100) + " %";
-    } else if (state === "OPEN") status = "Abierta";
-    else if (state === "CLOSED") status = "Cerrada";
-    else status = "Estado desconocido";
+    const a = entity.attributes || {};
+    const assumedState = a.assumed_state === true;
+    const position = num(a.position), tilt = num(a.tilt), fallback = num(a.value);
+    const state = String(entity.state || a.state || "").toUpperCase() || (fallback !== null ? fallback > 0 ? "OPEN" : "CLOSED" : "");
+    const operation = String(a.current_operation || "IDLE").toUpperCase();
+    const supportsPosition = position !== null && !assumedState;
+    let status = { OPENING: "Abriendo", CLOSING: "Cerrando" }[operation];
+    if (!status) {
+      const name = { OPEN: "Abierta", CLOSED: "Cerrada" }[state];
+      status = assumedState && name ? name + " (estado estimado)" : supportsPosition ? "Posición: " + Math.round(unit(position) * 100) + " %" : name || "Estado desconocido";
+    }
     return {
       name: entity.name || entity.objectId || "Persiana",
       state,
       status,
       operation,
-      isMoving,
-      position: supportsPosition ? clamp2(rawPosition) : null,
-      tilt,
+      isMoving: operation === "OPENING" || operation === "CLOSING",
+      position: supportsPosition ? unit(position) : null,
+      tilt: tilt !== null ? unit(tilt) : null,
       supportsPosition,
-      supportsTilt,
-      supportsStopTilt,
+      supportsTilt: tilt !== null,
+      supportsStopTilt: a.supports_stop_tilt === true,
       assumedState
     };
   }
   function buildCoverCommandParams({ position, tilt } = {}) {
     const params = new URLSearchParams();
-    if (finite2(position)) params.set("position", String(clamp2(position)));
-    if (finite2(tilt)) params.set("tilt", String(clamp2(tilt)));
+    if (num(position) !== null) params.set("position", String(unit(position)));
+    if (num(tilt) !== null) params.set("tilt", String(unit(tilt)));
     return params;
   }
-  function createCoverCard(entity, onCommand, api) {
-    const card = document.createElement("article");
-    card.className = "card actuator-card cover-card";
-    card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="cover-heading"><div><h3 class="actuator-name"></h3><p class="muted cover-state" aria-live="polite"></p></div><span class="cover-icon" aria-hidden="true">▤</span></div><div class="cover-controls"><label class="cover-position-control"><span class="cover-control-heading"><span>Posición</span><output class="cover-position-value">—</output></span><input class="range-slider cover-position" type="range" min="0" max="100" step="1" value="0" aria-label="Posición de la persiana"></label><label class="cover-tilt-control"><span class="cover-control-heading"><span>Inclinación</span><output class="cover-tilt-value">—</output></span><input class="range-slider cover-tilt" type="range" min="0" max="100" step="1" value="0" aria-label="Inclinación de la persiana"></label></div><div class="actuator-actions cover-actions"><button class="button secondary cover-open" type="button">Abrir</button><button class="button secondary cover-close" type="button">Cerrar</button><button class="button secondary cover-stop" type="button">Detener</button><button class="button secondary cover-stop-tilt" type="button" hidden>Detener inclinación</button></div>';
-    const position = card.querySelector(".cover-position");
-    const tilt = card.querySelector(".cover-tilt");
-    const sendSlider = (kind) => {
-      const input = kind === "position" ? position : tilt;
-      if (card._coverTimers?.[kind]) clearTimeout(card._coverTimers[kind]);
-      card._coverTimers = card._coverTimers || {};
-      card._coverTimers[kind] = setTimeout(() => {
-        const value = Number(input.value) / 100;
-        const params = buildCoverCommandParams(kind === "position" ? { position: value } : { tilt: value });
-        if (!params.toString()) return;
-        card._coverDraft = { ...card._coverDraft || {}, [kind]: value, expiresAt: Date.now() + 3e3 };
-        if (card._coverDraftTimer) clearTimeout(card._coverDraftTimer);
-        card._coverDraftTimer = setTimeout(() => {
-          card._coverDraft = null;
-          if (card._lastEntity) updateCoverCard(card, card._lastEntity);
-        }, 3100);
-        onCommand(entity.id, "set", params);
-      }, 100);
+  var percent2 = (value) => Math.round(value) + " %";
+  function createCoverCard(entity, onCommand) {
+    const card = createTile(entity, "cover-card", { icon: "▤", body: true });
+    const command = (action) => () => onCommand(entity.id, action);
+    const sendSlider = (key) => (value) => later(card, key, () => {
+      hold(card, { [key]: value / 100 });
+      onCommand(entity.id, "set", buildCoverCommandParams({ [key]: value / 100 }));
+    }, 100);
+    const b = card._buttons = {
+      open: button("Abrir", command("open")),
+      stop: button("Detener", command("stop")),
+      close: button("Cerrar", command("close")),
+      stopTilt: button("Detener inclinación", command("stop_tilt"))
     };
-    const paint = (input, output) => paintRangeControl(input, output, { formatValue: (value) => Math.round(value) + " %" });
-    position.addEventListener("input", () => paint(position, card.querySelector(".cover-position-value")));
-    tilt.addEventListener("input", () => paint(tilt, card.querySelector(".cover-tilt-value")));
-    position.addEventListener("change", () => sendSlider("position"));
-    tilt.addEventListener("change", () => sendSlider("tilt"));
-    configureButtonControl(card.querySelector(".cover-open"), { label: "Abrir", variant: "secondary", onClick: () => onCommand(entity.id, "open") });
-    configureButtonControl(card.querySelector(".cover-close"), { label: "Cerrar", variant: "secondary", onClick: () => onCommand(entity.id, "close") });
-    configureButtonControl(card.querySelector(".cover-stop"), { label: "Detener", variant: "primary", onClick: () => onCommand(entity.id, "stop") });
-    configureButtonControl(card.querySelector(".cover-stop-tilt"), { label: "Detener inclinación", variant: "secondary", onClick: () => onCommand(entity.id, "stop_tilt") });
+    const s = card._sliders = { position: slider("Posición", { format: percent2, onChange: sendSlider("position") }), tilt: slider("Inclinación", { format: percent2, onChange: sendSlider("tilt") }) };
+    card._tile.body.append(s.position, s.tilt, h("div", { className: "actions" }, b.open, b.stop, b.close, b.stopTilt));
+    card._refresh = () => updateCoverCard(card, card._entity);
     updateCoverCard(card, entity);
     return card;
   }
   function updateCoverCard(card, entity) {
-    card._lastEntity = entity;
-    const view = getCoverPresentation(entity);
-    card.querySelector(".actuator-name").textContent = view.name;
-    card.querySelector(".cover-state").textContent = view.status;
-    card.classList.toggle("entity-active", view.isMoving);
-    card.classList.toggle("cover-assumed", view.assumedState);
-    const positionControl = card.querySelector(".cover-position-control");
-    const tiltControl = card.querySelector(".cover-tilt-control");
-    positionControl.hidden = !view.supportsPosition;
-    tiltControl.hidden = !view.supportsTilt;
-    card.classList.toggle("has-extra-controls", view.supportsPosition || view.supportsTilt);
-    const settled = !view.assumedState && !view.isMoving;
-    const fullyOpen = view.supportsPosition ? view.position >= 1 : view.state === "OPEN";
-    const fullyClosed = view.supportsPosition ? view.position <= 0 : view.state === "CLOSED";
-    configureButtonControl(card.querySelector(".cover-stop"), { hidden: false, disabled: settled, variant: view.isMoving ? "primary" : "secondary" });
-    configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
-    configureButtonControl(card.querySelector(".cover-open"), { disabled: settled && fullyOpen, variant: "secondary" });
-    configureButtonControl(card.querySelector(".cover-close"), { disabled: settled && fullyClosed, variant: "secondary" });
-    let draft = card._coverDraft;
-    if (draft && Date.now() >= draft.expiresAt) {
-      card._coverDraft = null;
-      draft = null;
+    const v = getCoverPresentation(entity), b = card._buttons;
+    card._entity = entity;
+    setTile(card, { name: v.name, state: v.status, active: v.isMoving || (v.position ?? (v.state === "OPEN" ? 1 : 0)) > 0, size: v.supportsPosition || v.supportsTilt ? "2x2" : "2x1" });
+    card.classList.toggle("moving", v.isMoving);
+    const settled = !v.assumedState && !v.isMoving;
+    b.open.disabled = settled && (v.supportsPosition ? v.position >= 1 : v.state === "OPEN");
+    b.close.disabled = settled && (v.supportsPosition ? v.position <= 0 : v.state === "CLOSED");
+    b.stop.disabled = settled;
+    b.stop.className = "button " + (v.isMoving ? "primary" : "secondary");
+    b.stopTilt.hidden = !(v.supportsStopTilt && v.isMoving);
+    card._sliders.position.hidden = !v.supportsPosition;
+    card._sliders.tilt.hidden = !v.supportsTilt;
+    for (const key of ["position", "tilt"]) {
+      const value = pick(card, key, v[key]);
+      if (value !== null) setSlider(card._sliders[key], Math.round(value * 100), { min: 0, max: 100, step: 1, force: card._draft && key in card._draft });
     }
-    if (draft && ((draft.position === void 0 || view.position === draft.position) && (draft.tilt === void 0 || view.tilt === draft.tilt))) {
-      card._coverDraft = null;
-      if (card._coverDraftTimer) clearTimeout(card._coverDraftTimer);
-      draft = null;
-    }
-    if (view.supportsPosition) {
-      const value = draft?.position ?? view.position ?? 0;
-      const input = card.querySelector(".cover-position");
-      if (document.activeElement !== input || draft) input.value = String(Math.round(value * 100));
-      paintRange(input, card.querySelector(".cover-position-value"));
-    }
-    if (view.supportsTilt) {
-      const value = draft?.tilt ?? view.tilt ?? 0;
-      const input = card.querySelector(".cover-tilt");
-      if (document.activeElement !== input || draft) input.value = String(Math.round(value * 100));
-      paintRange(input, card.querySelector(".cover-tilt-value"));
-    }
-  }
-  function paintRange(input, output) {
-    paintRangeControl(input, output, { formatValue: (value) => Math.round(value) + " %" });
   }
 
   // web/src/number-component.js
-  var num = (v) => toFiniteNumber(v);
   function getNumberPresentation(entity) {
     const a = entity.attributes || {}, value = num(a.value) ?? num(entity.state), min = num(a.min_value) ?? num(a.min), max = num(a.max_value) ?? num(a.max), step = num(a.step);
-    return { name: entity.name || entity.objectId || "Número", value, min, max, step: step > 0 ? step : 1, unit: typeof a.uom === "string" ? a.uom : typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : "", mode: a.mode === 1 || a.mode === "box" ? "box" : "slider", hasRange: min !== null && max !== null && max > min };
+    return {
+      name: entity.name || entity.objectId || "Número",
+      value,
+      min,
+      max,
+      step: step > 0 ? step : 1,
+      unit: typeof a.uom === "string" ? a.uom : typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : "",
+      mode: a.mode === 1 || a.mode === "box" ? "box" : "slider",
+      hasRange: min !== null && max !== null && max > min
+    };
   }
-  function clampNumber(value, min, max) {
-    return clampNumericValue(value, min, max);
-  }
+  var clampNumber = (value, min, max) => {
+    const n = num(value);
+    return n === null ? null : clamp(n, num(min) ?? n, num(max) ?? n);
+  };
   function buildNumberCommandParams(value, min, max) {
     const raw = num(value), n = raw === null ? null : Number.isFinite(min) && Number.isFinite(max) ? clampNumber(raw, min, max) : raw, p = new URLSearchParams();
     if (n !== null) p.set("value", String(n));
     return p;
   }
-  function formatNumber(value, step) {
-    return formatNumericValue(value, step);
-  }
-  function createNumberCard(entity, onCommand, api) {
-    const card = document.createElement("article");
-    card.className = "card number-card";
-    card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="number-heading"><h3 class="actuator-name"></h3><output class="number-value"></output></div><label class="number-control"><span class="number-control-label">Valor</span><input class="range-slider number-slider" type="range"></label><input class="number-input" type="number">';
-    const slider = card.querySelector(".number-slider"), input = card.querySelector(".number-input"), output = card.querySelector(".number-value");
-    const paint = () => setNumericInputValue(slider, slider.value, { step: Number(slider.step), unit: card._unit, output, formatValue: (value) => formatNumber(value, Number(slider.step)) + (card._unit ? " " + card._unit : "") });
-    const send = () => {
-      if (card._timer) clearTimeout(card._timer);
-      const value = readNumericInputValue(card._hasRange ? slider : input);
-      const params = buildNumberCommandParams(value, card._hasRange ? Number(slider.min) : null, card._hasRange ? Number(slider.max) : null);
-      if (params.has("value")) {
-        card._draft = value;
-        card._draftUntil = Date.now() + 3e3;
-        if (card._draftTimer) clearTimeout(card._draftTimer);
-        card._draftTimer = setTimeout(() => {
-          card._draft = null;
-          if (card._lastEntity) updateNumberCard(card, card._lastEntity);
-        }, 3100);
-        onCommand(entity.id, "set", params);
-      }
+  function createNumberCard(entity, onCommand) {
+    const card = createTile(entity, "number-card", { icon: "±", body: true });
+    const send = (value) => {
+      const v = card._view, params = buildNumberCommandParams(value, v.hasRange ? v.min : null, v.hasRange ? v.max : null);
+      if (!params.has("value")) return;
+      hold(card, { value: Number(params.get("value")) });
+      onCommand(entity.id, "set", params);
     };
-    slider.addEventListener("input", paint);
-    slider.addEventListener("change", send);
-    input.addEventListener("change", send);
+    card._slider = slider("Valor", { onChange: send });
+    card._input = numberInput("Valor", () => send(card._input.value));
+    card._box = h("label", { className: "field row" }, h("span", null, "Valor"), card._input);
+    card._tile.body.append(card._slider, card._box);
+    card._refresh = () => updateNumberCard(card, card._entity);
     updateNumberCard(card, entity);
     return card;
   }
   function updateNumberCard(card, entity) {
-    card._lastEntity = entity;
-    const v = getNumberPresentation(entity);
-    card._unit = v.unit;
-    card.querySelector(".actuator-name").textContent = v.name;
-    const slider = card.querySelector(".number-slider"), input = card.querySelector(".number-input"), control = card.querySelector(".number-control"), output = card.querySelector(".number-value");
-    card._hasRange = v.hasRange;
-    configureNumericInput(slider, { type: "range", min: v.min, max: v.max, step: v.step, label: "Valor" });
-    configureNumericInput(input, { type: "number", min: v.hasRange ? v.min : null, max: v.hasRange ? v.max : null, step: v.step, label: "Valor" });
-    control.hidden = !v.hasRange || v.value === null;
-    input.hidden = v.hasRange;
-    slider.disabled = v.value === null;
-    let value = v.value;
-    if (card._draft !== null && card._draft !== void 0) {
-      if (v.value !== null && Math.abs(v.value - card._draft) < 1e-6) {
-        card._draft = null;
-        if (card._draftTimer) clearTimeout(card._draftTimer);
-      } else if (Date.now() < card._draftUntil) value = card._draft;
-      else card._draft = null;
-    }
-    if (value === null) {
-      setNumericInputValue(slider, null);
-      setNumericInputValue(input, null);
-      output.textContent = "—";
-      return;
-    }
-    if (v.hasRange) {
-      setNumericInputValue(slider, clampNumber(value, v.min, v.max), { step: v.step, unit: v.unit, output, formatValue: (number2) => formatNumber(number2, v.step) + (v.unit ? " " + v.unit : "") });
-    } else {
-      setNumericInputValue(input, value, { step: v.step, unit: v.unit });
-      output.textContent = formatNumber(value, v.step) + (v.unit ? " " + v.unit : "");
-    }
+    const v = card._view = getNumberPresentation(entity);
+    card._entity = entity;
+    const value = pick(card, "value", v.value, (a, b) => Math.abs(a - b) < 1e-6);
+    setTile(card, { name: v.name, state: v.value === null ? "Sin valor" : "", size: "2x1" });
+    card._slider.hidden = !v.hasRange || value === null;
+    card._box.hidden = v.hasRange;
+    if (v.hasRange) setSlider(card._slider, value === null ? null : clampNumber(value, v.min, v.max), { min: v.min, max: v.max, step: v.step, format: (n) => formatNumber(n, v.step, v.unit), force: card._draft && "value" in card._draft });
+    else setNumberInput(card._input, value, { step: v.step });
   }
 
   // web/src/select-component.js
@@ -1124,75 +724,45 @@
     if (typeof option === "string" && options.includes(option)) p.set("option", option);
     return p;
   }
-  function createSelectCard(entity, onCommand, api) {
-    const card = document.createElement("article");
-    card.className = "card select-card";
-    card.dataset.entityId = entity.id;
-    card.innerHTML = '<div class="select-heading"><h3 class="actuator-name"></h3></div><section class="climate-option-field select-field"><button class="climate-selector-toggle select-toggle" type="button" aria-expanded="false"><span class="climate-field-title">Opción</span><span class="climate-selector-current"><span class="climate-selector-current-icon select-current-icon" aria-hidden="true">☷</span><span class="climate-selector-current-label select-current-value">Seleccionar</span></span><span class="climate-selector-chevron" aria-hidden="true">⌄</span></button><div class="climate-chips select-options" hidden></div></section>';
-    const field = card.querySelector(".select-field"), toggle = card.querySelector(".select-toggle"), optionsBox = card.querySelector(".select-options");
-    card._optionSelector = createDropdownSelector({ field, toggle, container: optionsBox, scope: card, buttonClass: "climate-chip select-option" });
+  function createSelectCard(entity, onCommand) {
+    const card = createTile(entity, "select-card", { icon: "☷", body: true });
+    card._dropdown = dropdown("Opción");
     card._choose = (option) => {
       const params = buildSelectCommandParams(option, card._options || []);
       if (!params.has("option")) return;
-      card.querySelector(".select-current-value").textContent = option;
-      card._draft = option;
-      card._draftUntil = Date.now() + 3e3;
-      if (card._draftTimer) clearTimeout(card._draftTimer);
-      card._draftTimer = setTimeout(() => {
-        card._draft = null;
-        if (card._lastEntity) updateSelectCard(card, card._lastEntity);
-      }, 3100);
+      hold(card, { option });
       onCommand(entity.id, "set", params);
     };
+    card._tile.body.append(card._dropdown.field);
+    card._refresh = () => updateSelectCard(card, card._entity);
     updateSelectCard(card, entity);
     return card;
   }
   function updateSelectCard(card, entity) {
-    card._lastEntity = entity;
     const v = getSelectPresentation(entity);
-    card.querySelector(".actuator-name").textContent = v.name;
+    card._entity = entity;
     card._options = v.options;
-    const current = card._draft && Date.now() < card._draftUntil ? card._draft : v.value;
-    card.querySelector(".select-current-value").textContent = current || "Seleccionar";
-    const box = card.querySelector(".select-options");
-    card._optionSelector.update(v.options, current, {
-      buttonClass: "climate-chip select-option",
-      decorate(button, option) {
-        const icon = document.createElement("span");
-        icon.className = "climate-chip-icon";
-        icon.setAttribute("aria-hidden", "true");
-        icon.textContent = "•";
-        const text = document.createElement("span");
-        text.textContent = option;
-        button.append(icon, text);
-      },
-      onSelect: (option) => card._choose(option)
-    });
-    card.hidden = v.options.length === 0;
-    if (card._draft && v.value === card._draft) {
-      card._draft = null;
-      if (card._draftTimer) clearTimeout(card._draftTimer);
-    }
+    setTile(card, { name: v.name, size: "2x1" });
+    card._dropdown.update(v.options, pick(card, "option", v.value), card._choose);
+    card.hidden = !v.options.length;
+  }
+
+  // web/src/generic-component.js
+  function createGenericCard(entity) {
+    const card = createTile(entity, "generic-card", { icon: "•", value: true });
+    updateGenericCard(card, entity);
+    return card;
+  }
+  function updateGenericCard(card, entity) {
+    const a = entity.attributes || {}, raw = entity.state ?? a.state ?? a.value;
+    setTile(card, { name: entity.name || entity.id, value: raw, unit: a.unit_of_measurement || a.uom || "", state: entity.description || entity.domain, size: "1x1" });
   }
 
   // web/src/component-registry.js
-  function clearTimerHandles(value) {
-    if (value === null || value === void 0) return;
-    if (typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
-      for (const handle of Object.values(value)) clearTimerHandles(handle);
-      return;
-    }
-    clearTimeout(value);
-    clearInterval(value);
-  }
   function disposeComponentCard(card) {
     if (!card) return;
-    for (const key of Object.keys(card)) {
-      if (!/timer/i.test(key)) continue;
-      clearTimerHandles(card[key]);
-      card[key] = null;
-    }
-    if (typeof card.remove === "function") card.remove();
+    clearTimers(card);
+    card.remove?.();
   }
   var ESPHomeComponentRegistry = class {
     constructor(components = {}) {
@@ -1228,7 +798,8 @@
     climate: [createClimateCard, updateClimateCard, true],
     cover: [createCoverCard, updateCoverCard, true],
     number: [createNumberCard, updateNumberCard, true],
-    select: [createSelectCard, updateSelectCard, true]
+    select: [createSelectCard, updateSelectCard, true],
+    "*": [createGenericCard, updateGenericCard]
   };
   function createDefaultESPHomeComponentRegistry(cards = DEFAULT_CARDS) {
     const components = {};
@@ -1240,20 +811,16 @@
         loadDetails
       };
     }
-    components["*"] = {
-      create: (entity, context) => context.createFallbackCard(entity),
-      update: (instance, entity, context) => context.updateFallbackCard(instance, entity),
-      dispose: disposeComponentCard
-    };
     return new ESPHomeComponentRegistry(components);
   }
 
   // web/src/dashboard-config.js
   var DASHBOARD_CONFIG = { deviceName: "", subtitle: "", showUnconfiguredEntities: true, groups: [
-    { id: "readings", title: "Estado ambiental", domains: ["sensor", "text_sensor"], layout: "sensors", order: 10 },
-    { id: "binary", title: "Sensores binarios", domains: ["binary_sensor"], layout: "sensors", order: 20 },
-    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover"], layout: "controls", order: 30 }
+    { id: "readings", title: "Estado ambiental", domains: ["sensor", "text_sensor"], order: 10 },
+    { id: "binary", title: "Sensores binarios", domains: ["binary_sensor"], order: 20 },
+    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover"], order: 30 }
   ], entities: {} };
+  var SIZES = ["1x1", "2x1", "2x2", "2x3"];
   var clone = (value) => JSON.parse(JSON.stringify(value));
   function mergeDashboardConfig(base, saved) {
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return base;
@@ -1274,8 +841,8 @@
   }
   function getDashboardEntityConfig(entity, config = DASHBOARD_CONFIG) {
     const custom = config.entities?.[entity.id] || {}, compatible = config.groups.filter((g) => g.domains.includes(entity.domain));
-    const group = compatible.find((g) => g.id === custom.group) || compatible[0] || { id: "other", title: "Otras entidades", layout: ["sensor", "binary_sensor"].includes(entity.domain) ? "sensors" : "controls", order: 1e3 };
-    return { visible: custom.visible === void 0 ? config.showUnconfiguredEntities !== false : custom.visible === true, label: custom.label || entity.name, description: custom.description || "", group, order: Number.isFinite(Number(custom.order)) ? Number(custom.order) : 1e3 };
+    const group = compatible.find((g) => g.id === custom.group) || compatible[0] || { id: "other", title: "Otras entidades", order: 1e3 };
+    return { visible: custom.visible === void 0 ? config.showUnconfiguredEntities !== false : custom.visible === true, label: custom.label || entity.name, description: custom.description || "", size: SIZES.includes(custom.size) ? custom.size : "", group, order: Number.isFinite(Number(custom.order)) ? Number(custom.order) : 1e3 };
   }
   function serializeDashboardConfig(config, entityList = []) {
     const saved = {};
@@ -1285,7 +852,7 @@
     const defaults = new Map(DASHBOARD_CONFIG.groups.map((g) => [g.id, g]));
     const groupDiff = config.groups.length !== DASHBOARD_CONFIG.groups.length || config.groups.some((g) => {
       const d = defaults.get(g.id);
-      return !d || g.title !== d.title || JSON.stringify(g.domains) !== JSON.stringify(d.domains) || g.layout !== d.layout || g.order !== d.order;
+      return !d || g.title !== d.title || JSON.stringify(g.domains) !== JSON.stringify(d.domains) || g.order !== d.order;
     });
     if (groupDiff) saved.groups = config.groups.map((g) => {
       const d = defaults.get(g.id);
@@ -1293,7 +860,6 @@
       const item = { id: g.id };
       if (g.title !== d.title) item.title = g.title;
       if (JSON.stringify(g.domains) !== JSON.stringify(d.domains)) item.domains = clone(g.domains);
-      if (g.layout !== d.layout) item.layout = g.layout;
       if (g.order !== d.order) item.order = g.order;
       return item;
     });
@@ -1303,6 +869,7 @@
       if (c.visible !== void 0 && c.visible !== (config.showUnconfiguredEntities !== false)) d.visible = c.visible;
       if (c.label && (!e || c.label !== e.name)) d.label = c.label;
       if (c.description) d.description = c.description;
+      if (SIZES.includes(c.size)) d.size = c.size;
       if (c.group) {
         const compatible = config.groups.filter((g) => e && g.domains.includes(e.domain));
         if (!compatible[0] || c.group !== compatible[0].id) d.group = c.group;
@@ -1316,22 +883,12 @@
 
   // web/src/dashboard-editor.js
   var BASE_DOMAINS = ["sensor", "text_sensor", "binary_sensor", "switch", "button", "light", "fan", "climate", "number", "select", "cover"];
-  var el = (tag, attrs = {}, text) => {
-    const node = document.createElement(tag);
-    for (const [key, value] of Object.entries(attrs)) {
-      if (key === "class") node.className = value;
-      else if (key === "checked") node.checked = value;
-      else node.setAttribute(key, value);
-    }
-    if (text !== void 0) node.textContent = text;
-    return node;
-  };
   var cloneGroups = (groups) => groups.map((group) => ({ ...group, domains: [...group.domains] }));
   var domainChip = (domain, checked, onChange) => {
-    const chip = el("label", { class: "editor-domain-chip" });
-    const input = el("input", { type: "checkbox", checked });
+    const chip = h("label", { className: "editor-domain-chip" });
+    const input = h("input", { type: "checkbox", checked });
     input.addEventListener("change", () => onChange(input.checked));
-    chip.append(input, el("span", {}, domain));
+    chip.append(input, h("span", null, domain));
     return chip;
   };
   var DashboardEditor = class extends HTMLElement {
@@ -1342,67 +899,69 @@
       this.render();
     }
     field(label2, control) {
-      const wrapper = el("label", { class: "editor-field" });
-      wrapper.append(el("span", {}, label2), control);
+      const wrapper = h("label", { className: "editor-field" });
+      wrapper.append(h("span", null, label2), control);
       return wrapper;
     }
     render() {
       if (!this.config || !this.entities) return;
       const groups = cloneGroups(this.config.groups || []);
       const domains = [...new Set([...BASE_DOMAINS, ...this.entities.map((entity) => entity.domain), ...groups.flatMap((group) => group.domains || [])].filter((domain) => typeof domain === "string" && domain.length))].sort((a, b) => a.localeCompare(b, "es"));
-      const details = el("details", { class: "dashboard-editor" });
-      details.append(el("summary", {}, "⚙ Configurar dashboard"));
-      const body = el("div", { class: "editor-body" });
-      body.append(el("p", { class: "editor-help" }, "Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
-      const name = el("input", { type: "text", maxlength: "48", class: "editor-input", value: this.config.deviceName || "" });
-      const subtitle = el("input", { type: "text", maxlength: "64", class: "editor-input", value: this.config.subtitle || "" });
-      const show = el("input", { type: "checkbox", checked: this.config.showUnconfiguredEntities !== false });
+      const details = h("details", { className: "dashboard-editor" });
+      details.append(h("summary", null, "⚙ Configurar dashboard"));
+      const body = h("div", { className: "editor-body" });
+      body.append(h("p", { className: "editor-help" }, "Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
+      const name = h("input", { type: "text", maxLength: "48", className: "input", value: this.config.deviceName || "" });
+      const subtitle = h("input", { type: "text", maxLength: "64", className: "input", value: this.config.subtitle || "" });
+      const show = h("input", { type: "checkbox", checked: this.config.showUnconfiguredEntities !== false });
       body.append(this.field("Nombre del panel", name), this.field("Subtítulo", subtitle), this.field("Mostrar entidades nuevas automáticamente", show));
-      const groupSection = el("details", { class: "editor-subsection" });
-      groupSection.append(el("summary", {}, "Grupos"));
-      const groupContent = el("div", { class: "editor-subsection-content" });
-      const groupList = el("div", { class: "editor-groups" });
-      const create = el("div", { class: "editor-group-create" });
-      const newName = el("input", { type: "text", maxlength: "24", class: "editor-input", placeholder: "Nombre del grupo" });
+      const groupSection = h("details", { className: "editor-subsection" });
+      groupSection.append(h("summary", null, "Grupos"));
+      const groupContent = h("div", { className: "editor-subsection-content" });
+      const groupList = h("div", { className: "editor-groups" });
+      const create = h("div", { className: "editor-group-create" });
+      const newName = h("input", { type: "text", maxLength: "24", className: "input", placeholder: "Nombre del grupo" });
       const domainChecks = {};
-      const domainBox = el("div", { class: "editor-domain-options" });
+      const domainBox = h("div", { className: "editor-domain-options" });
       domains.forEach((domain) => {
         const chip = domainChip(domain, ["sensor", "binary_sensor"].includes(domain), () => {
         });
         domainChecks[domain] = chip.querySelector("input");
         domainBox.append(chip);
       });
-      const add = el("button", { type: "button", class: "button secondary" }, "Añadir grupo");
+      const add = h("button", { type: "button", className: "button secondary" }, "Añadir grupo");
       create.append(newName, domainBox, add);
       groupContent.append(create, groupList);
       groupSection.append(groupContent);
       body.append(groupSection);
-      const entitySection = el("details", { class: "editor-subsection" });
-      entitySection.append(el("summary", {}, "Entidades"));
-      const entityContent = el("div", { class: "editor-subsection-content" });
-      const list3 = el("div", { class: "editor-entities" }), rows = [];
+      const entitySection = h("details", { className: "editor-subsection" });
+      entitySection.append(h("summary", null, "Entidades"));
+      const entityContent = h("div", { className: "editor-subsection-content" });
+      const list3 = h("div", { className: "editor-entities" }), rows = [];
       this.entities.slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "es")).forEach((entity) => {
         const custom = this.config.entities[entity.id] || {};
-        const row = el("div", { class: "editor-entity" });
-        const visible = el("input", { type: "checkbox", checked: custom.visible === void 0 ? show.checked : custom.visible === true });
-        const copy = el("div", { class: "editor-entity-copy" });
-        copy.append(el("strong", {}, entity.name || entity.id), el("small", {}, entity.id));
-        const label2 = el("input", { type: "text", maxlength: "32", class: "editor-input", placeholder: "Etiqueta", value: custom.label || "" });
-        const description = el("input", { type: "text", maxlength: "40", class: "editor-input", placeholder: "Descripción", value: custom.description || "" });
-        const group = el("select", { class: "editor-input" });
-        const order = el("input", { type: "number", min: "0", max: "999", step: "1", class: "editor-order", value: custom.order === void 0 ? "" : String(custom.order), placeholder: "Auto" });
-        row.append(this.field("Mostrar", visible), copy, this.field("Etiqueta", label2), this.field("Descripción", description), this.field("Grupo", group), this.field("Orden", order));
+        const row = h("div", { className: "editor-entity" });
+        const visible = h("input", { type: "checkbox", checked: custom.visible === void 0 ? show.checked : custom.visible === true });
+        const copy = h("div", { className: "editor-entity-copy" });
+        copy.append(h("strong", null, entity.name || entity.id), h("small", null, entity.id));
+        const label2 = h("input", { type: "text", maxLength: "32", className: "input", placeholder: "Etiqueta", value: custom.label || "" });
+        const description = h("input", { type: "text", maxLength: "40", className: "input", placeholder: "Descripción", value: custom.description || "" });
+        const group = h("select", { className: "input" });
+        const size2 = h("select", { className: "input" }, h("option", { value: "" }, "Auto"), SIZES.map((value) => h("option", { value }, value.replace("x", "×"))));
+        size2.value = custom.size || "";
+        const order = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: custom.order === void 0 ? "" : String(custom.order), placeholder: "Auto" });
+        row.append(this.field("Mostrar", visible), copy, this.field("Etiqueta", label2), this.field("Descripción", description), this.field("Grupo", group), this.field("Tamaño", size2), this.field("Orden", order));
         list3.append(row);
-        rows.push({ entity, visible, label: label2, description, group, order });
+        rows.push({ entity, visible, label: label2, description, group, size: size2, order });
       });
       entityContent.append(list3);
       entitySection.append(entityContent);
       body.append(entitySection);
-      const footer = el("div", { class: "editor-footer" });
-      const size = el("span", { class: "editor-size" });
-      const save = el("button", { type: "button", class: "button primary" }, "Guardar cambios");
-      const reset = el("button", { type: "button", class: "button secondary" }, "Restablecer valores de fábrica");
-      const status = el("span", { class: "editor-status", "aria-live": "polite" });
+      const footer = h("div", { className: "editor-footer" });
+      const size = h("span", { className: "editor-size" });
+      const save = h("button", { type: "button", className: "button primary" }, "Guardar cambios");
+      const reset = h("button", { type: "button", className: "button secondary" }, "Restablecer valores de fábrica");
+      const status = h("span", { className: "editor-status", "aria-live": "polite" });
       footer.append(size, save, reset, status);
       body.append(footer);
       details.append(body);
@@ -1413,8 +972,8 @@
           const previous = row.group.value || this.config.entities?.[row.entity.id]?.group;
           row.group.replaceChildren();
           const compatible = compatibleGroups(row.entity);
-          compatible.forEach((group) => row.group.append(el("option", { value: group.id }, group.title)));
-          row.group.append(el("option", { value: "other" }, "Otras entidades"));
+          compatible.forEach((group) => row.group.append(h("option", { value: group.id }, group.title)));
+          row.group.append(h("option", { value: "other" }, "Otras entidades"));
           const fallback = defaultGroup(row.entity);
           row.group.value = compatible.some((g) => g.id === previous) ? previous : fallback ? fallback.id : "other";
         });
@@ -1428,6 +987,7 @@
           if (label2 && label2 !== row.entity.name) custom.label = label2;
           const description = row.description.value.trim();
           if (description) custom.description = description;
+          if (row.size.value) custom.size = row.size.value;
           const fallback = defaultGroup(row.entity);
           if (row.group.value !== (fallback ? fallback.id : "other")) custom.group = row.group.value;
           if (row.order.value.trim() !== "") custom.order = Math.max(0, Math.min(999, Number(row.order.value) || 0));
@@ -1444,15 +1004,15 @@
       const refreshGroups = () => {
         groupList.replaceChildren();
         groups.forEach((group, index) => {
-          const card = el("div", { class: "editor-group" });
-          const heading = el("div", { class: "editor-group-heading" });
-          heading.append(el("strong", {}, group.title));
-          const groupOrder = el("input", { type: "number", min: "0", max: "999", step: "1", class: "editor-order", value: String(group.order ?? (index + 1) * 10), "aria-label": "Orden de " + group.title });
+          const card = h("div", { className: "editor-group" });
+          const heading = h("div", { className: "editor-group-heading" });
+          heading.append(h("strong", null, group.title));
+          const groupOrder = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(group.order ?? (index + 1) * 10), "aria-label": "Orden de " + group.title });
           groupOrder.addEventListener("input", () => {
             group.order = Math.max(0, Math.min(999, Number(groupOrder.value) || 0));
             updateSize();
           });
-          const remove = el("button", { type: "button", class: "button danger" }, "Eliminar");
+          const remove = h("button", { type: "button", className: "button danger" }, "Eliminar");
           remove.addEventListener("click", () => {
             const index2 = groups.findIndex((item) => item.id === group.id);
             if (index2 >= 0) groups.splice(index2, 1);
@@ -1467,25 +1027,24 @@
             updateSize();
           });
           heading.append(this.field("Orden", groupOrder), remove);
-          const title = el("input", { type: "text", maxlength: "24", class: "editor-input", value: group.title });
+          const title = h("input", { type: "text", maxLength: "24", className: "input", value: group.title });
           title.addEventListener("input", () => {
             group.title = title.value;
             heading.querySelector("strong").textContent = group.title;
             refreshGroupOptions();
             updateSize();
           });
-          const domainOptions = el("div", { class: "editor-domain-options" });
+          const domainOptions = h("div", { className: "editor-domain-options" });
           domains.forEach((domain) => {
             const chip = domainChip(domain, group.domains.includes(domain), (checked) => {
               group.domains = checked ? [.../* @__PURE__ */ new Set([...group.domains, domain])] : group.domains.filter((item) => item !== domain);
-              group.layout = group.domains.some((item) => ["sensor", "binary_sensor"].includes(item)) ? "sensors" : "controls";
               refreshGroupOptions();
               updateSize();
             });
             domainOptions.append(chip);
           });
-          const domainField = el("div", { class: "editor-field" });
-          domainField.append(el("span", {}, "Dominios"), domainOptions);
+          const domainField = h("div", { className: "editor-field" });
+          domainField.append(h("span", null, "Dominios"), domainOptions);
           card.append(heading, this.field("Nombre", title), domainField);
           groupList.append(card);
         });
@@ -1496,7 +1055,7 @@
         rows.forEach((row) => row.visible.checked = show.checked);
         updateSize();
       });
-      [name, subtitle, show, ...rows.flatMap((row) => [row.visible, row.label, row.description, row.group, row.order])].forEach((input) => input.addEventListener("input", updateSize));
+      [name, subtitle, show, ...rows.flatMap((row) => [row.visible, row.label, row.description, row.group, row.size, row.order])].forEach((input) => input.addEventListener("input", updateSize));
       add.addEventListener("click", () => {
         const title = newName.value.trim();
         if (!title) {
@@ -1509,7 +1068,7 @@
           return;
         }
         const selectedDomains = domains.filter((domain) => domainChecks[domain]?.checked);
-        groups.push({ id, title, domains: selectedDomains, layout: selectedDomains.some((domain) => ["sensor", "binary_sensor"].includes(domain)) ? "sensors" : "controls", order: (groups.length + 1) * 10 });
+        groups.push({ id, title, domains: selectedDomains, order: (groups.length + 1) * 10 });
         newName.value = "";
         refreshGroups();
         refreshGroupOptions();
@@ -1827,9 +1386,9 @@
   var THEME_LABELS = { auto: "Auto", light: "Claro", dark: "Oscuro" };
   var THEME_NAMES = { auto: "automático", light: "claro", dark: "oscuro" };
   var THEME_ICONS = {
-    auto: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
-    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
-    dark: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"/>'
+    auto: ["M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0", "*M12 3.5a8.5 8.5 0 0 1 0 17z"],
+    light: ["M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"],
+    dark: ["M20 14.5A8.5 8.5 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"]
   };
   function readThemeChoice(storage) {
     try {
@@ -1842,16 +1401,15 @@
   function resolveTheme(choice, prefersLight) {
     return choice === "auto" ? prefersLight ? "light" : "dark" : choice;
   }
-  function createThemeController({ target, button = null, storage = null, media = null } = {}) {
+  function createThemeController({ target, button: button2 = null, storage = null, media = null } = {}) {
     let choice = readThemeChoice(storage);
     const apply = () => {
       const theme = resolveTheme(choice, !!media?.matches);
       if (target) target.dataset.theme = theme;
-      if (button) {
-        if (typeof button.innerHTML === "string") button.innerHTML = `<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${THEME_ICONS[choice]}</svg><span class="theme-label">${THEME_LABELS[choice]}</span>`;
-        else button.textContent = THEME_LABELS[choice];
-        button.setAttribute("aria-label", `Tema ${THEME_NAMES[choice]}. Cambiar tema`);
-        button.title = `Tema: ${THEME_NAMES[choice]}`;
+      if (button2) {
+        button2.replaceChildren(svg(THEME_ICONS[choice]), h("span", { className: "theme-label" }, THEME_LABELS[choice]));
+        button2.setAttribute("aria-label", `Tema ${THEME_NAMES[choice]}. Cambiar tema`);
+        button2.title = `Tema: ${THEME_NAMES[choice]}`;
       }
       return theme;
     };
@@ -1867,13 +1425,13 @@
       return apply();
     };
     media?.addEventListener?.("change", onMediaChange);
-    button?.addEventListener("click", cycle);
+    button2?.addEventListener("click", cycle);
     apply();
     return { get choice() {
       return choice;
     }, apply, cycle, dispose() {
       media?.removeEventListener?.("change", onMediaChange);
-      button?.removeEventListener("click", cycle);
+      button2?.removeEventListener("click", cycle);
     } };
   }
 
@@ -1893,51 +1451,61 @@
         return;
       }
       this.dataset.initialized = "true";
-      this.innerHTML = `
-      <main class="shell">
-        <header class="topbar">
-          <div>
-            <p class="eyebrow">ESPHOME · LOCAL CONTROL</p>
-            <h1 id="device-title">Mi dispositivo</h1>
-            <p id="device-subtitle" class="subtitle">Panel de control independiente</p>
-          </div>
-          <div class="topbar-actions">
-            <button id="theme-toggle" class="theme-toggle" type="button"></button>
-            <div id="connection-status" class="connection offline">
-              <span class="connection-dot"></span>
-              <span>Conectando…</span>
-            </div>
-          </div>
-        </header>
-
-        <div id="dashboard-sections"></div>
-        <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
-
-        <section class="logs-section" aria-label="Registro del dispositivo">
-          <details class="logs-panel">
-            <summary><span>Registro del dispositivo</span><span id="log-count" class="log-count">0</span></summary>
-            <div class="logs-toolbar">
-              <span id="log-status" class="logs-status">Esperando mensajes…</span>
-              <div class="logs-actions">
-                <label class="logs-timestamp-toggle"><input id="logs-show-timestamps" type="checkbox" checked> Fecha y hora</label>
-                <button id="logs-clear" class="button secondary" type="button">Limpiar</button>
-              </div>
-            </div>
-            <div id="device-logs" class="device-logs" role="log" aria-live="off" aria-relevant="additions">
-              <p class="logs-empty">Los mensajes del dispositivo aparecerán aquí.</p>
-            </div>
-          </details>
-        </section>
-        <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v0.29.0</span> · Sin servicios externos</footer>
-      </main>
-    `;
-      this._editor = this.querySelector("dashboard-editor");
-      this._status = this.querySelector("#connection-status");
-      this._feedback = this.querySelector("#feedback");
-      this._logs = this.querySelector("#device-logs");
-      this._logCount = this.querySelector("#log-count");
-      this._logStatus = this.querySelector("#log-status");
+      const sections = h("div", { id: "dashboard-sections", inert: true });
+      const logs = h(
+        "div",
+        { id: "device-logs", className: "device-logs", role: "log", "aria-live": "off", "aria-relevant": "additions" },
+        h("p", { className: "logs-empty" }, "Los mensajes del dispositivo aparecerán aquí.")
+      );
+      const clear = h("button", { type: "button", className: "button secondary", onclick: () => {
+        logs.replaceChildren();
+        this._logCount.textContent = "0";
+        this._logStatus.textContent = "Registro limpiado";
+      } }, "Limpiar");
+      const timestamps = h("input", { type: "checkbox", checked: true, onchange: () => logs.classList.toggle("timestamps-hidden", !timestamps.checked) });
+      this.replaceChildren(h(
+        "main",
+        { className: "shell" },
+        h(
+          "header",
+          { className: "topbar" },
+          h(
+            "div",
+            null,
+            h("p", { className: "eyebrow" }, "ESPHOME · LOCAL CONTROL"),
+            this._title = h("h1", { id: "device-title" }, "Mi dispositivo"),
+            this._subtitle = h("p", { id: "device-subtitle", className: "subtitle" }, "Panel de control independiente")
+          ),
+          h(
+            "div",
+            { className: "topbar-actions" },
+            this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
+            this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…"))
+          )
+        ),
+        sections,
+        this._feedback = h("p", { id: "feedback", className: "feedback", role: "status", "aria-live": "polite" }),
+        h(
+          "section",
+          { className: "logs-section", "aria-label": "Registro del dispositivo" },
+          h(
+            "details",
+            { className: "logs-panel" },
+            h("summary", null, h("span", null, "Registro del dispositivo"), this._logCount = h("span", { id: "log-count", className: "log-count" }, "0")),
+            h(
+              "div",
+              { className: "logs-toolbar" },
+              this._logStatus = h("span", { id: "log-status", className: "logs-status" }, "Esperando mensajes…"),
+              h("div", { className: "logs-actions" }, h("label", { className: "check" }, timestamps, " Fecha y hora"), clear)
+            ),
+            logs
+          )
+        ),
+        this._editor = h("dashboard-editor"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.30.0"), " · Sin servicios externos")
+      ));
+      this._sections = sections;
+      this._logs = logs;
       this._entityCards = /* @__PURE__ */ new Map();
       this._componentRegistry = this.constructor.createComponentRegistry();
       this._groupContainers = /* @__PURE__ */ new Map();
@@ -1959,7 +1527,6 @@
       this.addEventListener("click", (event) => {
         this._lastTrigger = { el: event.target?.closest?.("button,[role=switch],input,select") || null, at: Date.now() };
       }, true);
-      this._bindControls();
       this._bindTheme();
       this._connectClient();
     }
@@ -1978,19 +1545,9 @@
       }
       this._theme = createThemeController({
         target: document.documentElement,
-        button: this.querySelector("#theme-toggle"),
+        button: this._themeButton,
         storage,
         media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null
-      });
-    }
-    _bindControls() {
-      this.querySelector("#logs-show-timestamps").addEventListener("change", (event) => {
-        this._logs.classList.toggle("timestamps-hidden", !event.currentTarget.checked);
-      });
-      this.querySelector("#logs-clear").addEventListener("click", () => {
-        this._logs.replaceChildren();
-        this._logCount.textContent = "0";
-        this._logStatus.textContent = "Registro limpiado";
       });
     }
     _connectClient() {
@@ -2000,12 +1557,7 @@
         this._adapter.on("connection", ({ connected, label: label2 }) => this._setConnection(connected, label2)),
         this._adapter.on("state", (data) => this._registry.update(data)),
         this._adapter.on("deviceConfig", (config) => {
-          if (typeof config?.title === "string" && config.title.trim()) {
-            this._deviceInfo.title = config.title.trim();
-          }
-          if (typeof config?.comment === "string" && config.comment.trim()) {
-            this._deviceInfo.comment = config.comment.trim();
-          }
+          for (const key of ["title", "comment"]) if (typeof config?.[key] === "string" && config[key].trim()) this._deviceInfo[key] = config[key].trim();
           this._renderDeviceHeader();
         }),
         this._adapter.on("log", (message) => this._appendLog(message)),
@@ -2033,12 +1585,7 @@
         this._renderDeviceHeader();
         for (const entity of this._registry.getAll()) this._renderEntity(entity);
         this._renderEditor();
-        for (const [id, group] of this._groupContainers) {
-          if (group.grid.children.length === 0) {
-            group.section.remove();
-            this._groupContainers.delete(id);
-          }
-        }
+        this._removeEmptyGroups();
       } catch (error) {
       }
     }
@@ -2047,9 +1594,7 @@
       this._editor.setData(this._dashboardConfig, this._registry.getAll(), (config) => this._saveDashboardConfig(config));
     }
     async _saveDashboardConfig(config) {
-      const body = JSON.stringify(config);
-      const bytes = new TextEncoder().encode(body).length;
-      if (bytes > 768) throw new Error("La configuración supera el límite de 768 bytes.");
+      if (new TextEncoder().encode(JSON.stringify(config)).length > 768) throw new Error("La configuración supera el límite de 768 bytes.");
       const result = await this._adapter.saveDashboardConfig(config);
       this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
       this._renderDeviceHeader();
@@ -2059,43 +1604,28 @@
       this._showFeedback(result.changed ? "Configuración guardada." : "La configuración ya estaba guardada.");
     }
     _renderDeviceHeader() {
-      const configuredName = this._dashboardConfig.deviceName.trim();
-      const deviceName = configuredName || (typeof this._deviceInfo.title === "string" ? this._deviceInfo.title.trim() : "");
-      this.querySelector("#device-title").textContent = deviceName || "Mi dispositivo";
-      const subtitle = this._dashboardConfig.subtitle.trim() || (typeof this._deviceInfo.comment === "string" ? this._deviceInfo.comment.trim() : "") || "Panel de control independiente";
-      this.querySelector("#device-subtitle").textContent = subtitle;
+      const info = this._deviceInfo, config = this._dashboardConfig;
+      this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
+      this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
     }
     _appendLog(message) {
-      const wasNearBottom = this._logs.scrollHeight - this._logs.scrollTop - this._logs.clientHeight < 48;
-      const empty = this._logs.querySelector(".logs-empty");
-      if (empty) empty.remove();
-      const cleanMessage = String(message).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
-      const line = document.createElement("div");
-      line.className = "log-line";
-      const receivedAt = /* @__PURE__ */ new Date();
-      const timestamp = document.createElement("time");
-      timestamp.className = "log-timestamp";
-      timestamp.dateTime = receivedAt.toISOString();
-      timestamp.textContent = receivedAt.toLocaleString("es-ES", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false
-      });
-      const text = document.createElement("span");
-      text.className = "log-message";
-      text.textContent = cleanMessage;
-      line.append(timestamp, text);
-      const level = cleanMessage.match(/\[([EWIDV])\]/)?.[1] || "";
+      const logs = this._logs, wasNearBottom = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 48;
+      logs.querySelector(".logs-empty")?.remove();
+      const text2 = String(message).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
+      const now = /* @__PURE__ */ new Date();
+      const line = h(
+        "div",
+        { className: "log-line" },
+        h("time", { className: "log-timestamp", dateTime: now.toISOString() }, now.toLocaleString("es-ES", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })),
+        h("span", { className: "log-message" }, text2)
+      );
+      const level = text2.match(/\[([EWIDV])\]/)?.[1];
       if (level) line.dataset.level = level;
-      this._logs.append(line);
-      while (this._logs.children.length > 250) this._logs.firstElementChild.remove();
-      this._logCount.textContent = String(this._logs.children.length);
+      logs.append(line);
+      while (logs.children.length > 250) logs.firstElementChild.remove();
+      this._logCount.textContent = String(logs.children.length);
       this._logStatus.textContent = "Recibiendo mensajes en tiempo real";
-      if (wasNearBottom) this._logs.scrollTop = this._logs.scrollHeight;
+      if (wasNearBottom) logs.scrollTop = logs.scrollHeight;
     }
     _renderEntity(entity) {
       const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
@@ -2111,13 +1641,8 @@
         this._disposeEntityCard(entity.id);
         record = null;
       }
-      const group = this._getGroupContainer(presentation.group);
-      const context = {
-        api: this._adapter.componentApi,
-        command: (entityId, action, params) => this._sendEntity(entityId, action, params),
-        createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
-        updateFallbackCard: (card2, fallbackEntity) => this._updateFallbackCard(card2, fallbackEntity)
-      };
+      const grid = this._getGroupContainer(presentation.group).grid;
+      const context = { api: this._adapter.componentApi, command: (entityId, action, params) => this._sendEntity(entityId, action, params) };
       let card;
       const previousParent = record?.instance.parentElement || null;
       if (!record) {
@@ -2128,11 +1653,12 @@
         card = record.instance;
         component.update(card, displayEntity, context);
       }
-      if (card.parentElement !== group.grid) group.grid.append(card);
+      if (presentation.size) card.dataset.size = presentation.size;
+      if (card.parentElement !== grid) grid.append(card);
       card.dataset.order = String(presentation.order);
-      this._sortGroupCards(group.grid);
-      if (previousParent && previousParent !== group.grid) this._removeEmptyGroups();
-      if (!record && component.loadDetails) this._loadEntityDetails(entity, entity.domain);
+      this._sortChildren(grid);
+      if (previousParent && previousParent !== grid) this._removeEmptyGroups();
+      if (!record && component.loadDetails) this._loadEntityDetails(entity);
     }
     _disposeEntityCard(entityId) {
       const record = this._entityCards.get(entityId);
@@ -2148,37 +1674,6 @@
     }
     _disposeAllEntityCards() {
       for (const entityId of [...this._entityCards.keys()]) this._disposeEntityCard(entityId);
-      this._removeEmptyGroups();
-    }
-    _createFallbackCard(entity) {
-      const card = document.createElement("article");
-      card.className = "card generic-entity-card";
-      const heading = document.createElement("div");
-      heading.className = "generic-entity-heading";
-      const name = document.createElement("strong");
-      name.className = "generic-entity-name";
-      const domain = document.createElement("span");
-      domain.className = "generic-entity-domain";
-      heading.append(name, domain);
-      const value = document.createElement("div");
-      value.className = "generic-entity-value";
-      const description = document.createElement("p");
-      description.className = "generic-entity-description";
-      card.append(heading, value, description);
-      card._parts = { name, domain, value, description };
-      this._updateFallbackCard(card, entity);
-      return card;
-    }
-    _updateFallbackCard(card, entity) {
-      const parts = card._parts;
-      const rawState = entity.state ?? entity.attributes?.state ?? entity.attributes?.value;
-      const state = rawState === null || rawState === void 0 || rawState === "" ? "—" : String(rawState);
-      const unit = entity.attributes?.unit_of_measurement || entity.attributes?.unit || entity.attributes?.uom || "";
-      parts.name.textContent = entity.name || entity.id;
-      parts.domain.textContent = entity.domain;
-      parts.value.textContent = unit ? state + " " + unit : state;
-      parts.description.textContent = entity.description || "";
-      parts.description.hidden = !entity.description;
     }
     async _loadEntityDetails(entity) {
       try {
@@ -2192,52 +1687,32 @@
     }
     _removeEmptyGroups() {
       for (const [id, group] of this._groupContainers) {
-        if (group.grid.children.length === 0) {
+        if (!group.grid.children.length) {
           group.section.remove();
           this._groupContainers.delete(id);
         }
       }
     }
-    _getGroupContainer(groupConfig) {
-      let container = this._groupContainers.get(groupConfig.id);
-      if (container) {
-        container.section.dataset.order = String(groupConfig.order);
-        container.section.querySelector("h2").textContent = groupConfig.title;
-        container.grid.className = groupConfig.layout === "sensors" ? "sensor-grid" : "actuators-grid";
-        this._sortDashboardGroups();
-        return container;
+    // Every group is a section with a title and one tile grid.
+    _getGroupContainer({ id, title, order }) {
+      let group = this._groupContainers.get(id);
+      if (!group) {
+        group = { title: h("h2", null), grid: h("div", { className: "grid" }) };
+        group.section = h("section", { className: "section", "data-group-id": id }, group.title, group.grid);
+        this._groupContainers.set(id, group);
+        this._sections.append(group.section);
       }
-      const section = document.createElement("section");
-      section.className = "section dashboard-group";
-      section.dataset.groupId = groupConfig.id;
-      section.dataset.order = String(groupConfig.order);
-      const heading = document.createElement("div");
-      heading.className = "section-heading";
-      const title = document.createElement("h2");
-      title.textContent = groupConfig.title;
-      heading.append(title);
-      const grid = document.createElement("div");
-      grid.className = groupConfig.layout === "sensors" ? "sensor-grid" : "actuators-grid";
-      section.append(heading, grid);
-      this.querySelector("#dashboard-sections").append(section);
-      container = { section, grid };
-      this._groupContainers.set(groupConfig.id, container);
-      this._sortDashboardGroups();
-      return container;
+      group.title.textContent = title;
+      group.section.dataset.order = String(order);
+      this._sortChildren(this._sections);
+      return group;
     }
-    _sortGroupCards(grid) {
-      const ordered = [...grid.children].sort((a, b) => Number(a.dataset.order || 0) - Number(b.dataset.order || 0));
-      ordered.forEach((card, index) => {
-        const current = grid.children[index];
-        if (current !== card) grid.insertBefore(card, current || null);
-      });
-    }
-    _sortDashboardGroups() {
-      const root = this.querySelector("#dashboard-sections");
-      const ordered = [...root.children].sort((a, b) => Number(a.dataset.order || 0) - Number(b.dataset.order || 0));
-      ordered.forEach((section, index) => {
-        const current = root.children[index];
-        if (current !== section) root.insertBefore(section, current || null);
+    // Do not detach/reappend nodes that are already in place: doing so on every
+    // SSE update can reset the browser's scroll anchoring on long dashboards.
+    _sortChildren(parent) {
+      [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order).forEach((child, index) => {
+        const current = parent.children[index];
+        if (current !== child) parent.insertBefore(child, current || null);
       });
     }
     async _sendEntity(entityId, action, params = new URLSearchParams()) {
@@ -2259,25 +1734,27 @@
     // Visual command feedback on the card and on the control that triggered it:
     // pending while the request is in flight, then ok/error for a short moment.
     _markCommand(card, trigger, state) {
-      for (const el2 of [card, trigger]) {
-        if (!el2) continue;
-        clearTimeout(el2._commandTimer);
-        el2.dataset.command = state;
-        if (state === "pending") el2.setAttribute("aria-busy", "true");
-        else el2.removeAttribute("aria-busy");
-        if (state !== "pending") el2._commandTimer = setTimeout(() => {
-          delete el2.dataset.command;
-        }, state === "error" ? 2400 : 1200);
+      for (const el of [card, trigger]) {
+        if (!el) continue;
+        clearTimeout(el._commandTimer);
+        el.dataset.command = state;
+        if (state === "pending") el.setAttribute("aria-busy", "true");
+        else {
+          el.removeAttribute("aria-busy");
+          el._commandTimer = setTimeout(() => {
+            delete el.dataset.command;
+          }, state === "error" ? 2400 : 1200);
+        }
       }
     }
+    // Without connection the tiles cannot be used: they are dimmed and inert.
     _setConnection(connected, label2) {
-      this._status.classList.toggle("online", connected);
-      this._status.classList.toggle("offline", !connected);
+      this._status.className = "connection " + (connected ? "online" : "offline");
       this._status.lastElementChild.textContent = label2;
+      if (this._sections) this._sections.inert = !connected;
     }
     _showFeedback(message) {
       this._feedback.textContent = message;
-      this._feedback.dataset.updatedAt = String(Date.now());
     }
   };
   // Collaborators are static so tests can replace them without a browser.
