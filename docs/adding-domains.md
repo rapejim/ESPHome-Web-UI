@@ -43,12 +43,12 @@ La consulta puede fallar o responder tarde. El componente debe tolerar capacidad
 
 ### 1. Crear el módulo
 
-Añade el archivo en `web/src/<dominio>-component.js`. Sigue el patrón UMD de los módulos existentes para que pueda utilizarse tanto desde Node en las pruebas como desde el bundle en el navegador:
+Añade el archivo en `web/src/<dominio>-component.js` como **módulo ES**:
 
-- Exporta las funciones públicas mediante `module.exports` cuando esté disponible.
-- Expón el mismo API en `globalThis` para el navegador.
+- Importa las primitivas compartidas con `import { … } from "./<modulo>.js"`, solo con los nombres que uses (así el bundle puede eliminar lo que no se usa y acortar nombres).
+- Exporta las funciones públicas con `export { … }`. No publiques nada en `globalThis`.
 - No uses imports dinámicos ni dependencias runtime externas.
-- Si depende de primitivas compartidas, resuélvelas desde el global del navegador o mediante `require` en Node.
+- Las pruebas de Node cargan el módulo con `require()` (`web/src/package.json` lo declara como `"type": "module"`).
 
 ### 2. Implementar presentación, creación y actualización
 
@@ -66,25 +66,19 @@ No mantengas referencias globales a tarjetas o entidades. Tras eliminar una enti
 
 ### 4. Registrar el dominio
 
-En `web/src/component-registry.js`, añade el dominio a `createDefaultESPHomeComponentRegistry()`. El helper local `adapt` permite conectar las funciones del componente al contrato del registro:
+En `web/src/component-registry.js`, importa las funciones del componente y añade el dominio a `DEFAULT_CARDS` como `[create, update, loadDetails]`:
 
 ```js
-mi_dominio: adapt(createMiDominioCard, updateMiDominioCard, true),
+mi_dominio: [createMiDominioCard, updateMiDominioCard, true],
 ```
 
-El tercer argumento es opcional y activa la carga de detalles. Omítelo (o usa `false`) si no se necesita `detail=all`.
+El tercer elemento es opcional y activa la carga de detalles. Omítelo si no se necesita `detail=all`.
 
 El registro admite un componente `*` como fallback para dominios sin implementación específica. No reemplaces ni alteres ese comportamiento al añadir un dominio.
 
 ### 5. Integrar el bundle
 
-En `scripts/build.js`, añade el nuevo módulo a `sourceFiles`. El orden importa:
-
-- Los módulos compartidos deben aparecer antes que los componentes que los consumen.
-- Los componentes por dominio deben aparecer antes de `component-registry.js`.
-- `component-registry.js` y los módulos que lo usan deben preceder a `poc-app.js`.
-
-La lista de fuentes genera `web/poc.js`; no edites manualmente el bundle. Si añades estilos, hazlo en `web/styles/` usando solo las variables de `00-tokens.css` (sin colores literales) y mantén los estilos específicos del dominio acotados. Si el dominio tiene un color propio, añade un tinte `--t-*` en los tokens y asígnalo en `13-theme-tints.css`.
+No hay que tocar `scripts/build.js`: esbuild empaqueta desde `web/src/poc-app.js` siguiendo los `import`, así que basta con que el registro importe el componente. El build genera `web/poc.js` y `web/dist/ui.min.js`; no edites esos ficheros a mano. Si añades estilos, hazlo en `web/styles/` usando solo las variables de `00-tokens.css` (sin colores literales) y mantén los estilos específicos del dominio acotados. Si el dominio tiene un color propio, añade un tinte `--t-*` en los tokens y asígnalo en `13-theme-tints.css`.
 
 ## Pruebas
 
@@ -96,7 +90,7 @@ Añade pruebas en `tests/<dominio>-component.test.js`:
 - Acciones correctas, con método/acción/parámetros esperados.
 - Actualizaciones SSE mientras el usuario modifica un control, si aplica.
 - Limpieza de temporizadores, listeners y otros recursos en `dispose`.
-- Exportación del API tanto en Node como en el global de navegador.
+- Exportación del API como módulo ES (cargado con `require()` en las pruebas).
 - Integración con el registro y con el adaptador simulado cuando el comportamiento lo requiera.
 
 Si la función afecta a composición o ciclo de vida, amplía también `tests/dashboard-integration.test.js`. No te limites a probar funciones aisladas: cubre al menos una ruta completa de creación, actualización y eliminación.

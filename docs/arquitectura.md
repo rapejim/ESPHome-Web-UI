@@ -86,9 +86,9 @@ Fuera de `00-tokens.css` no se escriben colores literales. `web/src/theme-contro
 
 ## Bundle y orden de carga
 
-`scripts/build.js` concatena los módulos de `web/src/` en `web/poc.js` e inyecta la versión de `package.json`. El orden de `sourceFiles` es funcional: las primitivas compartidas deben cargarse antes de los componentes que las consumen; los componentes antes del registro; y el registro antes de la aplicación.
+`web/src/` contiene módulos ES. `scripts/build.js` los empaqueta con esbuild desde `web/src/poc-app.js` en un único ámbito (IIFE), siguiendo los `import`, y sustituye la versión de `package.json`. Genera `web/poc.js` (legible) y `web/dist/ui.min.js` (minificado). El orden de carga lo deciden las dependencias, no una lista manual, y ningún módulo publica nada en `globalThis`: solo se registran los custom elements `esp-app` y `dashboard-editor`.
 
-A partir de ese bundle, el build genera con esbuild `web/dist/ui.min.js` y, a partir de `web/styles/`, `web/poc.css` y `web/dist/ui.min.css`. Son los ficheros que los ejemplos embeben con `js_include` y `css_include`. Cada módulo conserva su envoltorio UMD y el contrato global entre módulos, así que la minificación elimina espacios, comentarios y nombres locales sin cambiar el comportamiento.
+A partir de `web/styles/`, el build genera también `web/poc.css` y `web/dist/ui.min.css`. Los ficheros de `web/dist/` son los que los ejemplos embeben con `js_include` y `css_include`. `ESPHomeWebUI.Adapter` y `ESPHomeWebUI.createComponentRegistry` son puntos de sustitución estáticos que usan las pruebas de integración.
 
 No edites `web/poc.js`, `web/poc.css` ni `web/dist/` directamente. Ejecuta `npm run build` y comprueba el resultado con `npm run build:check`. `npm run size:check` compara los ficheros embebidos con `size-budget.json`.
 
