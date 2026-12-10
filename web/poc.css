@@ -1032,11 +1032,13 @@ footer {
 /* Theme selector in the top bar. */
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .theme-toggle {
-  display: inline-grid;
+  display: inline-flex;
   min-width: 36px;
   height: 36px;
-  place-items: center;
-  padding: 0 10px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
   border: 1px solid var(--bd-2);
   border-radius: var(--r-pill);
   background: transparent;
@@ -1046,3 +1048,5 @@ footer {
   cursor: pointer;
 }
 .theme-toggle:focus-visible { outline: 2px solid var(--ac-2); outline-offset: 3px; }
+.theme-icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 520px) { .theme-label { display: none; } .theme-toggle { padding: 0; } }
