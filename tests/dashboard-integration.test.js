@@ -308,3 +308,43 @@ test("commands mark the triggering button and its card as pending, then ok or er
   assert.equal(card.dataset.command, "error");
   assert.match(app._feedback.textContent, /timeout/);
 });
+
+test("the shell offers group navigation and a one-line log with the latest message", () => {
+  const adapters = [];
+  const loaded = loadApplication({ AdapterClass: class extends FakeAdapter { constructor() { super(); adapters.push(this); } } });
+  const app = new loaded.App();
+  loaded.App.createComponentRegistry = loaded.createComponents;
+  document.body.append(app);
+  app.connectedCallback();
+  // The editor needs select.value, which linkedom lacks; it is not under test.
+  app._renderEditor = () => {};
+  const adapter = adapters.at(-1);
+  adapter.emit("state", { name_id: "sensor/t", state: "20" });
+  adapter.emit("state", { name_id: "switch/s", state: "ON" });
+  adapter.emit("log", "[I][app]: listo");
+  const shell = app.querySelector(".shell");
+  const buttons = () => [...app.querySelectorAll(".nav button")].map((button) => button.textContent);
+  assert.deepEqual(buttons(), ["Todo", ...[...app.querySelectorAll(".section h2")].map((h2) => h2.textContent), "Registro", "Configuración"]);
+  assert.equal(app.querySelector(".log-last").textContent, "[I][app]: listo");
+  assert.ok(app.querySelector("#device-actions"), "slot reserved for device actions");
+
+  const [first, second] = app.querySelectorAll(".section");
+  app.querySelector(`.nav [data-view="g:${second.dataset.groupId}"]`).click();
+  assert.equal(shell.dataset.view, "group");
+  assert.equal(first.classList.contains("off"), true);
+  assert.equal(second.classList.contains("off"), false);
+  assert.equal(app.querySelector(`.nav [data-view="g:${second.dataset.groupId}"]`).getAttribute("aria-current"), "page");
+
+  app.querySelector('.nav [data-view="logs"]').click();
+  assert.equal(shell.dataset.view, "logs");
+  assert.equal(app.querySelector(".logs-panel").open, true);
+  assert.equal(first.classList.contains("off"), false);
+
+  // Removing the group in view goes back to every group.
+  app.querySelector(`.nav [data-view="g:${second.dataset.groupId}"]`).click();
+  for (const [id, record] of app._entityCards) if (second.contains(record.instance)) app._disposeEntityCard(id);
+  assert.equal(second.parentElement, null);
+  assert.equal(shell.dataset.view, "all");
+  assert.equal(app.querySelector(".nav [aria-current]").textContent, "Todo");
+  app.disconnectedCallback();
+});

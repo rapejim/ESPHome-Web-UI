@@ -1,7 +1,9 @@
 /* Device log panel. */
 .logs-section { margin: 8px 0 24px; }
 .logs-panel, .dashboard-editor { overflow: hidden; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--sf-ov); }
-.logs-panel summary { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; color: var(--fg-2); font-size: .88rem; font-weight: 650; cursor: pointer; }
+/* Collapsed, the summary is a one-line log with the latest message. */
+.logs-panel summary { display: flex; min-height: 54px; align-items: center; gap: 12px; padding: 0 18px; color: var(--fg-2); font-size: .88rem; font-weight: 650; cursor: pointer; }
+.log-last { flex: 1; min-width: 0; overflow: hidden; color: var(--fg-4); font-family: var(--font-mono); font-size: .7rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .log-count { min-width: 28px; padding: 3px 8px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); color: var(--ac-2); font-size: .72rem; text-align: center; }
 .logs-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 8px 14px; border-block: 1px solid var(--bd); }
 .logs-status { flex: 1 1 150px; color: var(--fg-4); font-size: .72rem; }

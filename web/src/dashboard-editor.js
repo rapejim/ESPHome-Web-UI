@@ -18,7 +18,8 @@ const BASE_DOMAINS=["sensor","text_sensor","binary_sensor","switch","button","li
       if(!this.config||!this.entities)return;
       const groups=cloneGroups(this.config.groups||[]);
       const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,"es"));
-      const details=h("details",{className:"dashboard-editor"});
+      // Re-rendering (new entities, saves) keeps the panel open.
+      const details=h("details",{className:"dashboard-editor",open:!!this.querySelector(".dashboard-editor")?.open});
       details.append(h("summary",null,icon("tune")," Configurar dashboard"));
       const body=h("div",{className:"editor-body"});
       body.append(h("p",{className:"editor-help"},"Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));

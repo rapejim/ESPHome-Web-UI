@@ -27,7 +27,7 @@ module.exports = defineConfig({
   projects: [
     { name: "mobile", use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "tablet", use: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
-    { name: "laptop", use: { viewport: { width: 1440, height: 900 } } },
+    { name: "laptop", use: { viewport: { width: 1280, height: 800 } } },
     { name: "desktop", use: { viewport: { width: 1920, height: 1080 } } },
   ],
   webServer: {

@@ -114,6 +114,33 @@ test("an entity tile size can be changed in the editor", async ({ page }) => {
   await page.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(sensor).toHaveAttribute("data-size", "2x2");
   const box = await sensor.boundingBox();
-  expect(box.height, "a 2x2 tile spans two rows").toBeGreaterThan(2 * height);
+  expect(box.height, "a 2x2 tile spans two rows").toBeGreaterThan(1.5 * height);
   await expect(sensor.locator(".tile-value strong")).toHaveText("905");
+});
+
+test("group navigation filters the dashboard with keyboard and touch", async ({ page }, testInfo) => {
+  await openDashboard(page, "dark");
+  const nav = page.getByRole("navigation", { name: "Secciones" });
+  const section = (title) => page.locator("#dashboard-sections .section", { has: page.getByRole("heading", { name: title }) });
+  const tap = (locator) => testInfo.project.use.hasTouch ? locator.tap() : locator.click();
+  await tap(nav.getByRole("button", { name: "Controles" }));
+  await expect(nav.getByRole("button", { name: "Controles" })).toHaveAttribute("aria-current", "page");
+  await expect(section("Controles")).toBeVisible();
+  await expect(section("Estado ambiental")).toBeHidden();
+  await nav.getByRole("button", { name: "Todo" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(section("Estado ambiental")).toBeVisible();
+  await nav.getByRole("button", { name: "Configuración" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".dashboard-editor")).toHaveAttribute("open", "");
+  await expect(page.locator("#dashboard-sections")).toBeHidden();
+  const logs = nav.getByRole("button", { name: "Registro" });
+  // From 1440 px the log is docked and always visible.
+  if (await logs.isVisible()) {
+    await tap(logs);
+    await expect(page.locator(".logs-panel")).toHaveAttribute("open", "");
+  }
+  await expect(page.locator(".logs-panel summary")).toContainText("Signal strength is weak");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

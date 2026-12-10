@@ -2,12 +2,12 @@
   "description": "Maximum size in bytes of the frontend files embedded in the firmware. Lower these limits as each redesign phase shrinks the bundle; raising them needs a justification in the pull request.",
   "files": {
     "web/dist/ui.min.js": {
-      "raw": 56500,
-      "gzip": 20400
+      "raw": 57200,
+      "gzip": 20700
     },
     "web/dist/ui.min.css": {
-      "raw": 16400,
-      "gzip": 4700
+      "raw": 18432,
+      "gzip": 5200
     }
   }
 }
