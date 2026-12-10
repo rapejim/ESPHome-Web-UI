@@ -258,7 +258,6 @@ h3 {
   border: 2px solid var(--preview-bd);
   border-radius: 50%;
   background: var(--preview);
-  box-shadow: 0 0 18px var(--preview-glow);
 }
 
 .light-controls {

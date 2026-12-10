@@ -93,7 +93,7 @@
 .climate-chip:focus-visible,
 .climate-selector-toggle:focus-visible,
 .select-option:focus-visible,
-.editor-group-heading .button:focus-visible,
+.theme-toggle:focus-visible,
 .logs-panel summary:focus-visible,
 .dashboard-editor > summary:focus-visible,
 .editor-subsection > summary:focus-visible {

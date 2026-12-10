@@ -1004,7 +1004,7 @@
     const settled = !view.assumedState && !view.isMoving;
     const fullyOpen = view.supportsPosition ? view.position >= 1 : view.state === "OPEN";
     const fullyClosed = view.supportsPosition ? view.position <= 0 : view.state === "CLOSED";
-    configureButtonControl(card.querySelector(".cover-stop"), { hidden: false, variant: view.isMoving ? "primary" : "secondary" });
+    configureButtonControl(card.querySelector(".cover-stop"), { hidden: false, disabled: settled, variant: view.isMoving ? "primary" : "secondary" });
     configureButtonControl(card.querySelector(".cover-stop-tilt"), { hidden: !(view.supportsStopTilt && view.isMoving), variant: "secondary" });
     configureButtonControl(card.querySelector(".cover-open"), { disabled: settled && fullyOpen, variant: "secondary" });
     configureButtonControl(card.querySelector(".cover-close"), { disabled: settled && fullyClosed, variant: "secondary" });

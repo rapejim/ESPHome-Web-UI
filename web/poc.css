@@ -56,11 +56,11 @@
   --thumb-bd: #dceaff;
   --preview: #fff;
   --preview-bd: rgba(255, 255, 255, .35);
-  --preview-glow: rgba(255, 255, 255, .2);
   --shadow: 0 12px 32px rgba(0, 0, 0, .12);
   --shadow-thumb: 0 1px 5px rgba(0, 0, 0, .53);
 
   --tint-a: .2;
+  --tint-ink: transparent;
   --t-ac: 139 184 244;
   --t-light: 245 190 70;
   --ct-warm: 255 147 44;
@@ -109,10 +109,10 @@
   --log-bg: rgba(15, 23, 42, .035);
   --thumb-bd: #fff;
   --preview-bd: rgba(15, 23, 42, .2);
-  --preview-glow: rgba(15, 23, 42, .1);
   --shadow: 0 8px 24px rgba(15, 23, 42, .08);
   --shadow-thumb: 0 1px 4px rgba(15, 23, 42, .35);
   --tint-a: .24;
+  --tint-ink: var(--fg-3);
 }
 
 :root {
@@ -375,7 +375,6 @@ h3 {
   border: 2px solid var(--preview-bd);
   border-radius: 50%;
   background: var(--preview);
-  box-shadow: 0 0 18px var(--preview-glow);
 }
 
 .light-controls {
@@ -853,7 +852,7 @@ footer {
 .climate-chip:focus-visible,
 .climate-selector-toggle:focus-visible,
 .select-option:focus-visible,
-.editor-group-heading .button:focus-visible,
+.theme-toggle:focus-visible,
 .logs-panel summary:focus-visible,
 .dashboard-editor > summary:focus-visible,
 .editor-subsection > summary:focus-visible {
@@ -1017,7 +1016,9 @@ footer {
 .climate-card[data-climate-mode="fan_only"] { --tint: var(--t-fan); }
 
 .card.entity-active {
-  border: 1px solid rgb(var(--tint) / .6);
+  /* --tint-ink darkens the edge in the light theme so near-white tints
+     (cool white lights) still read as "on". */
+  border: 1px solid color-mix(in srgb, rgb(var(--tint)) 60%, var(--tint-ink));
   background: linear-gradient(135deg, rgb(var(--tint) / var(--tint-a)), rgb(var(--tint) / .04) 70%), var(--sf);
 }
 .entity-active .control-icon,
@@ -1026,6 +1027,13 @@ footer {
   background: rgb(var(--tint) / .2);
   color: rgb(var(--tint));
 }
+
+/* A light that is off shows its tone dimmed and without glow. */
+.light-preview { opacity: .4; }
+.entity-active .light-preview { opacity: 1; box-shadow: 0 0 2px 3px color-mix(in srgb, rgb(var(--tint)) 50%, var(--tint-ink)), 0 0 18px rgb(var(--tint) / .7); }
+
+/* Colour-independent "on" cue: works even for white lights on the light theme. */
+.entity-active .actuator-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--ok); }
 
 /* Theme selector in the top bar. */
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
@@ -1045,6 +1053,5 @@ footer {
   font-size: .75rem;
   cursor: pointer;
 }
-.theme-toggle:focus-visible { outline: 2px solid var(--ac-2); outline-offset: 3px; }
 .theme-icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 520px) { .theme-label { display: none; } .theme-toggle { padding: 0; } }

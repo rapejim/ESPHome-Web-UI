@@ -6,8 +6,8 @@
       "gzip": 22500
     },
     "web/dist/ui.min.css": {
-      "raw": 27500,
-      "gzip": 6300
+      "raw": 27800,
+      "gzip": 6400
     }
   }
 }

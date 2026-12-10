@@ -161,6 +161,7 @@ test("open and close follow the real position and stop is always available", () 
     assert.equal(button(".cover-close").disabled, false);
     assert.equal(button(".cover-stop").hidden, false);
     assert.match(button(".cover-stop").className, /\bsecondary\b/);
+    assert.equal(button(".cover-stop").disabled, true, "nothing to stop while the cover is idle");
 
     updateCoverCard(card, { state: "OPEN", attributes: { position: 1, current_operation: "IDLE" } });
     assert.equal(button(".cover-open").disabled, true);
@@ -173,6 +174,7 @@ test("open and close follow the real position and stop is always available", () 
     updateCoverCard(card, { state: "OPEN", attributes: { position: 0.4, current_operation: "CLOSING" } });
     assert.equal(button(".cover-close").disabled, false);
     assert.match(button(".cover-stop").className, /\bprimary\b/, "stop is highlighted while moving");
+    assert.equal(button(".cover-stop").disabled, false);
 
     updateCoverCard(card, { state: "OPEN", attributes: { current_operation: "IDLE" } });
     assert.equal(button(".cover-open").disabled, true, "without position, OPEN means fully open");
