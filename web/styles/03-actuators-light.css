@@ -1,0 +1,37 @@
+.binary-sensor-card .sensor-value{font-size:1.65rem}.binary-sensor-card.binary-inactive{border-color:var(--line)}
+
+
+.actuators-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.actuator-card { min-width: 0; }
+.actuator-card .actuator-name { overflow-wrap: anywhere; }
+.actuator-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actuator-actions .button { flex: 1 1 auto; }
+.brightness-control {
+  display: flex;
+  min-width: min(100%, 220px);
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 10px;
+  color: var(--fg-3);
+  font-size: 0.82rem;
+}
+.brightness-control input { min-width: 80px; flex: 1; accent-color: var(--ac); }
+.brightness-control output { min-width: 42px; color: var(--fg-2); text-align: right; }
+.light-setting-control{display:flex;min-width:min(100%,190px);flex:1 1 190px;align-items:center;gap:9px;color:var(--fg-3);font-size:.78rem}
+.light-setting-control input,.light-setting-control select{min-width:0;max-width:100%;padding:8px 9px;border:1px solid var(--bd-2);border-radius:var(--r-sm);background:var(--sf-in);color:var(--fg);font:inherit}
+.light-color-temp-control input{width:105px}
+.light-transition-control select{flex:1}
+.light-white-control input{min-width:80px;flex:1;height:32px;accent-color:initial}
+.light-white-control output{min-width:42px;color:var(--fg-2);text-align:right}
+.light-effect-field{flex:1 1 100%;min-width:0}
+.light-effect-field .climate-selector-toggle{min-height:38px}
+.light-effects{max-height:190px;overflow-y:auto}
+@media(max-width:520px){.light-setting-control{flex:1 1 100%;min-width:0}.light-color-temp-control input{width:100%}}
+@media (min-width: 640px) {
+  .actuators-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actuator-card.has-extra-controls { grid-column: 1 / -1; }
+}

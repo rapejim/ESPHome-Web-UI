@@ -1,0 +1,41 @@
+/* State tints: an active card takes the color of its domain or state. */
+.card { --tint: var(--t-ac); }
+.light-card { --tint: var(--t-light); }
+.fan-card { --tint: var(--t-fan); }
+.cover-card { --tint: var(--t-cover); }
+.binary-sensor-card { --tint: var(--t-alert); }
+.climate-card[data-climate-mode="heat"] { --tint: var(--t-heat); }
+.climate-card[data-climate-mode="cool"] { --tint: var(--t-cool); }
+.climate-card[data-climate-mode="heat_cool"],
+.climate-card[data-climate-mode="auto"] { --tint: var(--t-auto); }
+.climate-card[data-climate-mode="dry"] { --tint: var(--t-dry); }
+.climate-card[data-climate-mode="fan_only"] { --tint: var(--t-fan); }
+
+.card.entity-active {
+  border: 1px solid rgb(var(--tint) / .6);
+  background: linear-gradient(135deg, rgb(var(--tint) / var(--tint-a)), rgb(var(--tint) / .04) 70%), var(--sf);
+}
+.entity-active .control-icon,
+.entity-active .fan-icon,
+.entity-active .cover-icon {
+  background: rgb(var(--tint) / .2);
+  color: rgb(var(--tint));
+}
+
+/* Theme selector in the top bar. */
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.theme-toggle {
+  display: inline-grid;
+  min-width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--bd-2);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--fg-3);
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+}
+.theme-toggle:focus-visible { outline: 2px solid var(--ac-2); outline-offset: 3px; }
