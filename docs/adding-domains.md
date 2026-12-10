@@ -106,9 +106,11 @@ Si la función afecta a composición o ciclo de vida, amplía también `tests/da
 Desde la raíz del repositorio:
 
 ```bash
+npm ci
 npm test
 npm run build
 npm run build:check
+npm run size:check
 node --check web/poc.js
 esphome config examples/esp32-basic.yaml
 esphome config examples/esp32-c6-mini.yaml

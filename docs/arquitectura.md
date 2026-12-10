@@ -86,13 +86,16 @@ El CSS mantiene la piel compartida de tarjetas, campos, botones, selectores y sl
 
 `scripts/build.js` concatena los módulos de `web/src/` en `web/poc.js` e inyecta la versión de `package.json`. El orden de `sourceFiles` es funcional: las primitivas compartidas deben cargarse antes de los componentes que las consumen; los componentes antes del registro; y el registro antes de la aplicación.
 
-No edites `web/poc.js` directamente. Ejecuta `npm run build` y comprueba el resultado con `npm run build:check`.
+A partir de ese bundle, el build genera con esbuild `web/dist/ui.min.js` y minifica `web/poc.css` en `web/dist/ui.min.css`. Son los ficheros que los ejemplos embeben con `js_include` y `css_include`. Cada módulo conserva su envoltorio UMD y el contrato global entre módulos, así que la minificación elimina espacios, comentarios y nombres locales sin cambiar el comportamiento.
+
+No edites `web/poc.js` ni `web/dist/` directamente. Ejecuta `npm run build` y comprueba el resultado con `npm run build:check`. `npm run size:check` compara los ficheros embebidos con `size-budget.json`.
 
 ## Pruebas y validación
 
 - `npm test`: pruebas unitarias y de integración JavaScript.
 - `npm run build`: genera el bundle.
-- `npm run build:check`: verifica que el bundle coincide exactamente con las fuentes.
+- `npm run build:check`: verifica que el bundle y los ficheros minificados coinciden exactamente con las fuentes.
+- `npm run size:check`: comprueba el presupuesto de tamaño de los recursos embebidos.
 - `node --check web/poc.js`: comprueba sintaxis del bundle.
 - CI valida la configuración ESPHome y compila los ejemplos ESP32 y ESP32-C6.
 - Las pruebas DOM simuladas verifican composición y ciclo de vida, pero no sustituyen pruebas en navegador real ni validación física cuando una función depende del comportamiento real de ESPHome.
