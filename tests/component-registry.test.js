@@ -34,12 +34,16 @@ test("keeps detail loading as explicit component metadata", () => {
   assert.equal(registry.get("climate").loadDetails, true);
 });
 
-test("dispose clears pending domain timers and detaches the instance", () => {
-  const firstTimer = setTimeout(() => {}, 60000);
-  const nestedTimer = setTimeout(() => {}, 60000);
-  const card = { _draftTimer: firstTimer, _coverTimers: { position: nestedTimer }, removed: false, remove() { this.removed = true; } };
+test("dispose clears pending tile timers and detaches the instance", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { later } = require("../web/src/draft.js");
+  const card = { removed: false, remove() { this.removed = true; } };
+  let fired = 0;
+  later(card, "send", () => fired++, 100);
+  later(card, "draft", () => fired++, 3000);
   disposeComponentCard(card);
-  assert.equal(card._draftTimer, null);
-  assert.equal(card._coverTimers, null);
+  t.mock.timers.tick(5000);
+  assert.equal(fired, 0);
+  assert.equal(card._timers, null);
   assert.equal(card.removed, true);
 });

@@ -99,79 +99,81 @@ test("light command omits unsupported and invalid parameters",()=>{
   assert.equal(params.get("transition"),"0.3");
 });
 
-test("light component uses the shared option control and loads capabilities",()=>{
+test("light component uses the shared drop-down and loads capabilities",()=>{
   const source=fs.readFileSync(path.join(__dirname,"../web/src/light-component.js"),"utf8");
-  assert.match(source,/import \{[^}]*createDropdownSelector[^}]*\} from "\.\/option-control\.js"/);
+  assert.match(source,/import \{[^}]*dropdown[^}]*\} from "\.\/option-control\.js"/);
   const {DEFAULT_CARDS}=require("../web/src/component-registry.js");
   const light=require("../web/src/light-component.js");
   assert.deepEqual(DEFAULT_CARDS.light,[light.createLightCard,light.updateLightCard,true]);
 });
 
-class FakeElement{
-  constructor(){
-    this.children=[];this.dataset={};this.attributes={};this.listeners={};this.style={setProperty(){}};
-    this.className="";this.textContent="";this.hidden=false;this.disabled=false;this.type="";
-    this.value="";this.parentElement=null;
-    this.classList={toggle(){},add(){},remove(){}};
-  }
-  querySelector(selector){
-    if(selector===".climate-selector-current-label"&&this.nodes?.has(".light-effect-field"))return this.nodes.get(".light-effect-field").querySelector(selector);
-    if(!this.nodes)this.nodes=new Map();
-    if(!this.nodes.has(selector)){
-      const node=new FakeElement();node.parentElement=this;
-      const defaults={".light-color":"#ffffff",".light-brightness":"255",".light-white":"0",".light-color-temp":"",".light-transition":"0.3"};
-      if(Object.prototype.hasOwnProperty.call(defaults,selector))node.value=defaults[selector];
-      this.nodes.set(selector,node);
-    }
-    return this.nodes.get(selector);
-  }
-  querySelectorAll(){return [];}
-  addEventListener(name,callback){(this.listeners[name]??=[]).push(callback);}
-  dispatch(name,event={}){for(const callback of this.listeners[name]||[])callback(event);}
-  append(...nodes){for(const node of nodes){node.parentElement=this;this.children.push(node);}}
-  replaceChildren(...nodes){this.children=[];this.append(...nodes);}
-  setAttribute(name,value){this.attributes[name]=String(value);}
-  getAttribute(name){return this.attributes[name]??null;}
-  removeAttribute(name){delete this.attributes[name];}
-  focus(){global.document.activeElement=this;}
-}
+const {setupDom}=require("./fixtures/dom.js");
+const RGBW={id:"light/rgbw",name:"Tira RGBW",state:"ON",attributes:{color_mode:"rgbw",brightness:180,color:{r:255,g:0,b:0,w:64},white_value:64,color_temp:250,effect:"None",effects:["None","Arcoiris","Pulso"]}};
 
 test("light card renders detail capabilities and sends a selected effect",async()=>{
-  const previous=global.document;
-  global.document={activeElement:null,createElement:()=>new FakeElement()};
-  try{
-    const calls=[];
-    const card=require("../web/src/light-component.js").createLightCard({
-      id:"light.rgbw",name:"Tira RGBW",state:"ON",
-      attributes:{color_mode:"rgbw",brightness:180,color:{r:255,g:0,b:0,w:64},white_value:64,color_temp:250,effect:"None",effects:["None","Arcoiris","Pulso"]}
-    },async(...args)=>{calls.push(args);return {accepted:true};});
-    assert.equal(card.querySelector(".light-white-control").hidden,false);
-    assert.equal(card.querySelector(".light-color-temp-control").hidden,false);
-    assert.equal(card.querySelector(".light-effect-field").hidden,false);
-    const pulse=card.querySelector(".light-effects").children.find(button=>button.dataset.value==="Pulso");
-    assert.ok(pulse);
-    assert.equal(pulse.textContent,"Pulso","effect options must have visible labels");
-    assert.equal(card.querySelector(".light-effects").children.find(button=>button.dataset.value==="None").textContent,"Ninguno");
-    pulse.dispatch("click");
-    await Promise.resolve();
-    require("../web/src/light-component.js").updateLightCard(card,{
-      id:"light.rgbw",name:"Tira RGBW",state:"ON",
-      attributes:{color_mode:"rgbw",brightness:180,color:{r:255,g:0,b:0,w:64},white_value:64,color_temp:250,effect:"None",effects:["None","Arcoiris","Pulso"]}
-    });
-    assert.equal(card.querySelector(".climate-selector-current-label").textContent,"Pulso","an unconfirmed effect draft must survive an older SSE state");
-    const colorTempInput=card.querySelector(".light-color-temp");
-    colorTempInput.value="";
-    colorTempInput.dispatch("change");
-    assert.notEqual(card._lightDirty,true,"an empty color temperature must not schedule a turn_on command");
-    assert.equal(card.querySelector(".light-effects").children.find(button=>button.dataset.value==="Pulso").getAttribute("aria-pressed"),"true");
-    assert.equal(calls.length,1);
-    assert.equal(calls[0][0],"light.rgbw");
-    assert.equal(calls[0][1],"turn_on");
-    assert.equal(calls[0][2].get("effect"),"Pulso");
-    assert.equal(calls[0][2].get("transition"),"0.3");
-    assert.equal(card.querySelector(".climate-selector-current-label").textContent,"Pulso");
-    clearTimeout(card._lightDraftTimer);
-  }finally{global.document=previous;}
+  setupDom();
+  const light=require("../web/src/light-component.js");
+  const calls=[];
+  const card=light.createLightCard(RGBW,async(...args)=>{calls.push(args);});
+  const field=label=>card.querySelector(`input[aria-label="${label}"]`).closest(".field");
+  assert.equal(field("Canal blanco").hidden,false);
+  assert.equal(field("Temperatura").hidden,false);
+  assert.equal(card.dataset.size,"2x2");
+  const effects=card.querySelector(".dd");
+  assert.equal(effects.hidden,false);
+  const chips=[...effects.querySelectorAll(".chip")];
+  assert.equal(chips.find(chip=>chip.dataset.value==="None").textContent,"Ninguno");
+  const pulse=chips.find(chip=>chip.dataset.value==="Pulso");
+  assert.equal(pulse.textContent,"Pulso","effect options must have visible labels");
+  pulse.click();
+  light.updateLightCard(card,RGBW);
+  assert.equal(effects.querySelector(".dd-current").textContent,"Pulso","an unconfirmed effect draft must survive an older SSE state");
+  assert.equal(pulse.getAttribute("aria-pressed"),"true");
+  assert.equal(calls.length,1);
+  assert.deepEqual([calls[0][0],calls[0][1],calls[0][2].get("effect"),calls[0][2].get("transition")],["light/rgbw","turn_on","Pulso","0.3"]);
+  light.updateLightCard(card,{...RGBW,attributes:{...RGBW.attributes,effect:"Pulso"}});
+  assert.equal(card._draft.effect,undefined,"a confirmed draft is released");
+  require("../web/src/draft.js").clearTimers(card);
+});
+
+test("light toggle turns the light off and on with its current settings",()=>{
+  setupDom();
+  const light=require("../web/src/light-component.js");
+  const calls=[];
+  const card=light.createLightCard(RGBW,(...args)=>calls.push(args));
+  const toggle=card.querySelector("[role=switch]");
+  assert.equal(toggle.getAttribute("aria-checked"),"true");
+  toggle.click();
+  assert.equal(calls[0][1],"turn_off");
+  assert.equal(calls[0][2].has("brightness"),false);
+  light.updateLightCard(card,{...RGBW,state:"OFF"});
+  assert.equal(toggle.getAttribute("aria-checked"),"false");
+  assert.equal(card.classList.contains("on"),false);
+  toggle.click();
+  assert.equal(calls[1][1],"turn_on");
+  assert.equal(calls[1][2].get("brightness"),"180");
+  assert.equal(calls[1][2].get("r"),"255");
+  assert.equal(calls[1][2].has("effect"),false,"turning on does not resend the effect");
+});
+
+test("a simple light is a 1x1 tile without detail controls",()=>{
+  setupDom();
+  const card=require("../web/src/light-component.js").createLightCard({id:"light/simple",name:"Luz",state:"OFF",attributes:{}},()=>{});
+  assert.equal(card.dataset.size,"1x1");
+  assert.equal(card.querySelector(".dd").hidden,true);
+  assert.ok([...card.querySelectorAll(".tile-body > *")].every(node=>node.hidden));
+});
+
+test("the colour temperature slider tints the tile with the chosen tone",()=>{
+  setupDom();
+  const light=require("../web/src/light-component.js");
+  const card=light.createLightCard({id:"light/warm",name:"Cálida",state:"ON",attributes:{color_mode:"color_temperature",brightness:128,color_temp:370,min_mireds:153,max_mireds:500}},()=>{});
+  const input=card.querySelector('input[aria-label="Temperatura"]');
+  assert.equal(String(input.min),"2000");
+  assert.equal(String(input.max),"6536");
+  // 370 mireds; browsers then snap the slider to its 50 K step.
+  assert.equal(input.closest(".field").querySelector("output").textContent,"2703 K");
+  assert.equal(card.style.getPropertyValue("--tint"),light.kelvinToRgb(2703).join(" "));
 });
 
 test("colour temperature is shown in kelvin with a matching preview tone",()=>{

@@ -63,38 +63,26 @@ test("climate reads the advertised temperature limits and step",()=>{
 
 test("climate treats empty and whitespace numeric attributes as unavailable",()=>{ const view=getClimatePresentation({attributes:{current_temperature:"",target_temperature:"   ",target_temperature_low:"",target_temperature_high:"24"}}); assert.equal(view.currentTemperature,null); assert.equal(view.targetTemperature,null); assert.equal(view.twoPoint,false); assert.equal(view.targetLow,null); assert.equal(view.targetHigh,24); });
 
-test("climate uses the shared numeric and option controls",()=>{
- const fs=require("node:fs");
- const path=require("node:path");
- const source=fs.readFileSync(path.join(__dirname,"../web/src/climate-component.js"),"utf8");
- assert.match(source,/import \{[^}]*createNumericInput[^}]*\} from "\.\/numeric-control\.js"/);
- assert.match(source,/import \{[^}]*createDropdownSelector[^}]*\} from "\.\/option-control\.js"/);
-});
-
-test("climate creates its temperature slider with the shared numeric control",()=>{
- const fs=require("node:fs");
- const path=require("node:path");
- const vm=require("node:vm");
- class Element{
-  constructor(tag="div"){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attributes={};this.classList={toggle(){},remove(){},add(){}};this.style={setProperty(){}};this.value="";this.hidden=false;this.parentElement=null;this.nodes=new Map();}
-  set innerHTML(value){this._html=value;}
-  get innerHTML(){return this._html||"";}
-  querySelector(selector){if(!this.nodes.has(selector)){const node=new Element("div");node.parentElement=this;this.nodes.set(selector,node);}return this.nodes.get(selector);}
-  querySelectorAll(selector){if(selector===".climate-option-field")return [];const all=[];const visit=node=>{for(const child of node.children){if(selector==="input"&&child.tagName==="INPUT")all.push(child);visit(child);}};visit(this);return all;}
-  append(...nodes){for(const node of nodes){node.parentElement=this;this.children.push(node);}}
-  prepend(node){node.parentElement=this;this.children.unshift(node);}
-  replaceChildren(...nodes){this.children=[];if(nodes.length)this.append(...nodes);}
-  setAttribute(key,value){this.attributes[key]=String(value);}
-  getAttribute(key){return this.attributes[key]??null;}
-  addEventListener(){}
- }
- const previousDocument=globalThis.document;
- globalThis.document={createElement:tag=>new Element(tag),createElementNS:()=>new Element("svg"),activeElement:null};
- const {createClimateCard}=require("../web/src/climate-component.js");
- let card;
- try{card=createClimateCard({id:"climate.test",name:"Climatización",attributes:{mode:"HEAT",target_temperature:21.5,step:0.5}},()=>{});}finally{globalThis.document=previousDocument;}
- assert.ok(card);
- const inputs=card.querySelector(".climate-target").querySelectorAll("input");
- assert.equal(inputs.length,1);
- assert.equal(inputs[0].type,"range");
+test("climate tile uses the shared slider and drop-down primitives",()=>{
+ const {setupDom}=require("./fixtures/dom.js");setupDom();
+ const {createClimateCard,updateClimateCard}=require("../web/src/climate-component.js");
+ const calls=[];
+ const entity={id:"climate/test",name:"Climatización",attributes:{mode:"HEAT",action:"HEATING",current_temperature:20.5,target_temperature:21.5,step:0.5,min_temp:16,max_temp:30,modes:["OFF","HEAT","COOL"]}};
+ const card=createClimateCard(entity,(...args)=>calls.push(args));
+ const sliders=[...card.querySelectorAll(".slider")].filter(field=>!field.hidden);
+ assert.equal(sliders.length,1);
+ assert.equal(sliders[0].querySelector("input").type,"range");
+ assert.equal(sliders[0].querySelector("output").textContent,"21.5 °C");
+ assert.equal(card.querySelector(".tile-value strong").textContent,"20.5");
+ assert.equal(card.querySelector(".tile-state").textContent,"Calor · Calentando");
+ assert.equal(card.dataset.mode,"heat");
+ assert.equal(card.dataset.size,"2x3");
+ const modes=[...card.querySelectorAll(".dd")][0];
+ assert.equal(modes.hidden,false);
+ assert.equal(modes.querySelector(".dd-current").textContent.trim(),"☀ Calor");
+ [...modes.querySelectorAll(".chip")].find(chip=>chip.dataset.value==="COOL").click();
+ assert.equal(calls[0][2].get("mode"),"COOL");
+ assert.equal([...card.querySelectorAll(".dd")][1].hidden,true,"fan modes are hidden when not advertised");
+ updateClimateCard(card,{...entity,attributes:{...entity.attributes,target_temperature:null,target_temperature_low:18,target_temperature_high:24}});
+ assert.equal([...card.querySelectorAll(".slider")].filter(field=>!field.hidden).length,2,"two-point thermostats show a low/high pair");
 });

@@ -1,0 +1,5 @@
+/* Visible keyboard focus and reduced motion for every control. */
+:is(button, input, select, summary):focus-visible { outline: 2px solid var(--ac-2); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

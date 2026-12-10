@@ -1,0 +1,48 @@
+/* Tile anatomy: icon and main action on top, big value, name, state and an
+   optional body of controls. Active tiles take the tint of their domain or
+   state (--tint is an "R G B" triplet). */
+.card { min-width: 0; border: 1px solid var(--bd); border-radius: var(--r-xl); background: var(--sf); box-shadow: var(--shadow); }
+.tile { --tint: var(--t-ac); display: flex; flex-direction: column; gap: 3px; padding: 14px; text-align: center; }
+.tile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 6px; }
+.tile-icon { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: var(--r-md); background: var(--ac-bg); color: var(--ac-2); font-size: 1.3rem; }
+.tile-icon svg { width: 24px; height: 24px; }
+.tile-value { margin: 2px 0 4px; font-size: clamp(1.7rem, 6vw, 2.2rem); font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile-value small { margin-left: 4px; color: var(--fg-4); font-size: .8rem; font-weight: 500; letter-spacing: 0; }
+.tile-name { font-size: .9rem; font-weight: 650; overflow-wrap: anywhere; }
+.tile-state { color: var(--fg-4); font-size: .78rem; overflow-wrap: anywhere; }
+.tile-body { display: grid; gap: 10px; margin-top: 12px; text-align: left; }
+.text-card .tile-value, .binary-card .tile-value, .generic-card .tile-value { font-size: 1.2rem; letter-spacing: -.01em; }
+
+.light-card { --tint: var(--t-light); }
+.fan-card { --tint: var(--t-fan); }
+.cover-card { --tint: var(--t-cover); }
+.binary-card { --tint: var(--t-alert); }
+.climate-card[data-mode="heat"] { --tint: var(--t-heat); }
+.climate-card[data-mode="cool"] { --tint: var(--t-cool); }
+.climate-card[data-mode="heat_cool"], .climate-card[data-mode="auto"] { --tint: var(--t-auto); }
+.climate-card[data-mode="dry"] { --tint: var(--t-dry); }
+.climate-card[data-mode="fan_only"] { --tint: var(--t-fan); }
+
+/* --tint-ink darkens the edge in the light theme so near-white tints (cool
+   white lights) still read as "on". */
+.tile.on { border-color: color-mix(in srgb, rgb(var(--tint)) 60%, var(--tint-ink)); background: linear-gradient(135deg, rgb(var(--tint) / var(--tint-a)), rgb(var(--tint) / .04) 70%), var(--sf); }
+.on .tile-icon { background: rgb(var(--tint) / .2); color: rgb(var(--tint)); }
+/* Colour-independent "on" cue next to the state. */
+.on .tile-state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--ok); }
+
+/* Light: the icon is a preview of the light colour, dimmed while off. */
+.light-card .tile-icon, .light-card.on .tile-icon { width: 34px; height: 34px; margin: 3px; border: 2px solid var(--preview-bd); border-radius: 50%; background: rgb(var(--tint)); opacity: .4; }
+.light-card.on .tile-icon { opacity: 1; box-shadow: 0 0 2px 3px color-mix(in srgb, rgb(var(--tint)) 50%, var(--tint-ink)), 0 0 18px rgb(var(--tint) / .7); }
+.fan-card .tile-icon svg { stroke-width: 2.6; }
+/* The fan turns while on, even with reduced motion: it is the state cue. */
+.fan-card.on .tile-icon svg { animation: spin .85s linear infinite !important; }
+.climate-card .tile-body { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.climate-card .slider, .tile-body .open, .tile-body .actions { grid-column: 1 / -1; }
+
+/* Command feedback: pending while the order is sent, then ok or error. */
+[data-command="pending"] { --cmd: var(--ac); }
+[data-command="ok"] { --cmd: var(--ok); }
+[data-command="error"] { --cmd: var(--err); }
+.card[data-command], .button[data-command], .toggle[data-command]::before { box-shadow: 0 0 0 2px var(--cmd); }
+.card[data-command="pending"] { box-shadow: 0 0 0 1px var(--cmd); }
+@keyframes spin { to { transform: rotate(360deg); } }

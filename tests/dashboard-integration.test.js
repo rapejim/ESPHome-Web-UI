@@ -7,74 +7,26 @@ const path = require("node:path");
 const { ESPHomeEntityRegistry } = require("../web/src/entity-registry.js");
 const { DASHBOARD_CONFIG, mergeDashboardConfig } = require("../web/src/dashboard-config.js");
 
-class FakeElement {
-  constructor(tagName = "div") {
-    this.tagName = tagName.toUpperCase();
-    this.children = [];
-    this.parentElement = null;
-    this.dataset = {};
-    this.className = "";
-    this.textContent = "";
-    this.hidden = false;
-    this.attributes = {};
-    this.classList = { toggle() {} };
-  }
-  append(...nodes) { for (const node of nodes) this.appendChild(node); }
-  appendChild(node) {
-    if (node.parentElement) node.remove();
-    node.parentElement = this;
-    this.children.push(node);
-    return node;
-  }
-  insertBefore(node, reference) {
-    if (node === reference) return node;
-    if (node.parentElement) node.remove();
-    const index = reference ? this.children.indexOf(reference) : -1;
-    node.parentElement = this;
-    if (index < 0) this.children.push(node);
-    else this.children.splice(index, 0, node);
-    return node;
-  }
-  remove() {
-    if (!this.parentElement) return;
-    const siblings = this.parentElement.children;
-    const index = siblings.indexOf(this);
-    if (index >= 0) siblings.splice(index, 1);
-    this.parentElement = null;
-  }
-  querySelector(selector) {
-    for (const child of this.children) {
-      if (selector === "h2" && child.tagName === "H2") return child;
-      const nested = child.querySelector?.(selector);
-      if (nested) return nested;
-    }
-    return null;
-  }
-  setAttribute(name, value) { this.attributes[name] = String(value); }
-  get firstElementChild() { return this.children[0] || null; }
-}
+const { setupDom } = require("./fixtures/dom.js");
+const document = setupDom();
+const element = (tag = "div") => document.createElement(tag);
 
 function loadApplication({ AdapterClass = class {} } = {}) {
   // The app module extends HTMLElement and registers custom elements, so it is
   // loaded once with minimal browser globals; collaborators are replaced
   // through its static hooks.
-  globalThis.HTMLElement ??= FakeElement;
-  globalThis.document ??= { createElement: (tag) => new FakeElement(tag) };
-  globalThis.customElements ??= {
-    definitions: new Map(),
-    get(name) { return this.definitions.get(name); },
-    define(name, value) { this.definitions.set(name, value); },
-  };
   const { ESPHomeWebUI } = require("../web/src/poc-app.js");
   const { createDefaultESPHomeComponentRegistry, DEFAULT_CARDS } = require("../web/src/component-registry.js");
   const componentCalls = new Map();
-  const cards = {};
+  // Domain components are replaced by counters; "*" keeps the real generic tile.
+  const cards = { "*": DEFAULT_CARDS["*"] };
   for (const [domain, [, , loadDetails]] of Object.entries(DEFAULT_CARDS)) {
+    if (domain === "*") continue;
     componentCalls.set(domain, { creates: 0, updates: 0, disposals: 0 });
     cards[domain] = [
       (entity) => {
         componentCalls.get(domain).creates++;
-        const card = new FakeElement("article");
+        const card = element("article");
         card.entityId = entity.id;
         return card;
       },
@@ -96,9 +48,8 @@ function loadApplication({ AdapterClass = class {} } = {}) {
 function createAppHarness({ adapter = null } = {}) {
   const loaded = loadApplication();
   const app = Object.create(loaded.App.prototype);
-  const dashboardSections = new FakeElement("div");
-  app.querySelector = (selector) => selector === "#dashboard-sections" ? dashboardSections : null;
-  app._dashboardSections = dashboardSections;
+  const dashboardSections = element("div");
+  app._sections = dashboardSections;
   app._entityCards = new Map();
   app._groupContainers = new Map();
   app._componentRegistry = loaded.createComponents();
@@ -144,11 +95,11 @@ test("dashboard composition covers supported domains, fallback, partial updates 
   assert.equal(app._registry.get("sensor/demo").attributes.accuracy_decimals, 1);
 
   const fallback = app._entityCards.get("custom_domain/demo").instance;
-  assert.equal(fallback.className, "card generic-entity-card");
-  assert.equal(fallback._parts.name.textContent, "Custom");
+  assert.equal(fallback.className, "card tile generic-card");
+  assert.equal(fallback.querySelector(".tile-name").textContent, "Custom");
   app._registry.update({ name_id: "custom_domain/demo", state: "updated" });
   assert.equal(app._entityCards.get("custom_domain/demo").instance, fallback);
-  assert.equal(fallback._parts.value.textContent, "updated");
+  assert.equal(fallback.querySelector(".tile-value strong").textContent, "updated");
 
   assert.equal(dashboardSections.children.length, 4);
 });
@@ -177,7 +128,7 @@ test("entity group changes move the existing card without creating a duplicate",
   assert.equal(originalGroup.children.length, 0);
 });
 
-test("remove and clear dispose cards, release adapter entity state and remove empty groups", () => {
+test("remove and clear dispose cards, release adapter entity state and remove empty groups", async () => {
   const forgotten = [];
   const { app, loaded, dashboardSections } = createAppHarness({
     componentApi: Object.freeze({}),
@@ -189,7 +140,8 @@ test("remove and clear dispose cards, release adapter entity state and remove em
   app._registry.update({ name_id: "sensor/temp", state: "20" });
   const switchCard = app._entityCards.get("switch/relay").instance;
   const sensorCard = app._entityCards.get("sensor/temp").instance;
-  sensorCard._draftTimer = setTimeout(() => {}, 60000);
+  let fired = false;
+  require("../web/src/draft.js").later(sensorCard, "draft", () => { fired = true; }, 10);
 
   assert.equal(app._registry.remove("switch/relay"), true);
   assert.equal(switchCard.parentElement, null);
@@ -199,7 +151,9 @@ test("remove and clear dispose cards, release adapter entity state and remove em
 
   app._registry.clear();
   assert.equal(sensorCard.parentElement, null);
-  assert.equal(sensorCard._draftTimer, null);
+  assert.equal(sensorCard._timers, null, "pending tile timers are cancelled");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(fired, false);
   assert.equal(app._entityCards.size, 0);
   assert.equal(dashboardSections.children.length, 0);
   assert.deepEqual(forgotten, ["switch/relay", "sensor/temp"]);
@@ -275,10 +229,10 @@ test("application disconnect disposes cards and unsubscribes adapter listeners; 
   const AdapterClass = class extends FakeAdapter { constructor() { super(); adapters.push(this); } };
   const loaded = loadApplication({ AdapterClass });
   const app = Object.create(loaded.App.prototype);
-  const dashboardSections = new FakeElement("div");
-  app.querySelector = (selector) => selector === "#dashboard-sections" ? dashboardSections : null;
-  app._status = new FakeElement("div");
-  app._status.lastElementChild = new FakeElement("span");
+  const dashboardSections = element("div");
+  app._sections = dashboardSections;
+  app._status = element("div");
+  app._status.append(element("span"));
   app._entityCards = new Map();
   app._groupContainers = new Map();
   app._componentRegistry = loaded.createComponents();

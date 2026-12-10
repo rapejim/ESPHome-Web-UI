@@ -1,0 +1,32 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const css = fs.readFileSync(path.join(__dirname, "../web/poc.css"), "utf8");
+const count = (text) => css.split(text).length - 1;
+
+test("primitives are styled once and shared by every domain", () => {
+  for (const selector of [".button {", ".toggle {", ".range::-webkit-slider-thumb", ".range::-moz-range-thumb", ".chip {", ".dd-toggle {", ".field {", ".tile {"]) {
+    assert.equal(count("\n" + selector), 1, selector);
+  }
+  assert.doesNotMatch(css, /\.(?:fan|cover|climate|light|number|select)-[\w-]+::-(?:webkit|moz)-/, "no per-domain slider skins");
+  assert.doesNotMatch(css, /\.(?:light|cover|fan|climate)-(?:on|off|open|close|stop)\b/, "no per-domain buttons");
+});
+
+test("tiles take a size and a tint", () => {
+  assert.match(css, /\.grid\s*\{[^}]*grid-auto-flow:\s*dense/);
+  assert.match(css, /\.tile\[data-size\^="2"\]\s*\{\s*grid-column:\s*span 2/);
+  assert.match(css, /\.tile\.on\s*\{[^}]*rgb\(var\(--tint\)/);
+});
+
+test("touch targets are at least 44 px", () => {
+  for (const rule of [/\.button\s*\{[^}]*min-height:\s*44px/, /\.toggle\s*\{[^}]*height:\s*44px/, /\.chip\s*\{[^}]*min-height:\s*44px/, /\.dd-toggle\s*\{[^}]*min-height:\s*44px/]) assert.match(css, rule);
+});
+
+test("focus is visible and motion can be reduced", () => {
+  assert.match(css, /:is\(button, input, select, summary\):focus-visible\s*\{[^}]*outline/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[^{]*\{[^}]*animation-duration:\s*\.01ms/);
+  assert.equal(count("@keyframes spin"), 1);
+});

@@ -1,83 +1,80 @@
 "use strict";
-const test=require("node:test");
-const assert=require("node:assert/strict");
-const {renderOptionChips}=require("../web/src/option-control.js");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { setupDom, fire } = require("./fixtures/dom.js");
 
-class FakeButton{
-  constructor(){this.dataset={};this.attributes={};this.children=[];this.listeners={};}
-  setAttribute(name,value){this.attributes[name]=value;}
-  addEventListener(name,callback){this.listeners[name]=callback;}
-  append(...items){this.children.push(...items);}
-  click(){this.listeners.click?.();}
-  getAttribute(name){return this.attributes[name]??null;}
-  focus(){global.document.activeElement=this;}
+function dropdownIn(document) {
+  const { dropdown } = require("../web/src/option-control.js");
+  const control = dropdown("Modo");
+  document.body.append(control.field);
+  return control;
 }
-class FakeContainer{
-  constructor(){this.dataset={};this.children=[];this.attributes={};this.listeners={};}
-  replaceChildren(){this.children=[];}
-  append(button){this.children.push(button);}
-  setAttribute(name,value){this.attributes[name]=String(value);}
-  addEventListener(name,callback){this.listeners[name]=callback;}
-}
-test("option chips are created once and expose the selected value accessibly",()=>{
-  const previous=global.document;
-  global.document={createElement:()=>new FakeButton()};
-  try{
-    const container=new FakeContainer();
-    renderOptionChips(container,["OFF","HEAT"],"HEAT",{buttonClass:"climate-chip"});
-    assert.equal(container.children.length,2);
-    assert.equal(container.children[0].className,"climate-chip");
-    assert.equal(container.children[0].attributes["aria-pressed"],"false");
-    assert.equal(container.children[1].attributes["aria-pressed"],"true");
-    const original=container.children[0];
-    renderOptionChips(container,["OFF","HEAT"],"OFF",{buttonClass:"climate-chip"});
-    assert.equal(container.children[0],original);
-    assert.equal(container.children[0].attributes["aria-pressed"],"true");
-  }finally{global.document=previous;}
-});
-test("option chip selection delegates the chosen value",()=>{
-  const previous=global.document;
-  global.document={createElement:()=>new FakeButton()};
-  try{
-    const container=new FakeContainer();let chosen=null;
-    renderOptionChips(container,["A","B"],"A",{onSelect:value=>{chosen=value;}});
-    container.children[1].click();
-    assert.equal(chosen,"B");
-  }finally{global.document=previous;}
+
+test("chips are created once and expose the selected value accessibly", () => {
+  const document = setupDom();
+  const control = dropdownIn(document);
+  control.update(["OFF", "HEAT"], "HEAT");
+  const chips = () => [...control.field.querySelectorAll(".chip")];
+  assert.equal(chips().length, 2);
+  assert.deepEqual(chips().map((chip) => chip.getAttribute("aria-pressed")), ["false", "true"]);
+  assert.equal(control.field.querySelector(".dd-current").textContent, "HEAT");
+  const original = chips()[0];
+  control.update(["OFF", "HEAT"], "OFF");
+  assert.equal(chips()[0], original, "the same options keep their nodes");
+  assert.equal(original.getAttribute("aria-pressed"), "true");
+  control.update([], null);
+  assert.equal(control.field.hidden, true, "a selector without options is hidden");
 });
 
-test("option chip listeners use the latest callback without recreating nodes",()=>{
-  const previous=global.document;global.document={createElement:()=>new FakeButton()};
-  try{
-    const container=new FakeContainer();let chosen=null;
-    renderOptionChips(container,["A","B"],"A",{onSelect:value=>{chosen="old:"+value;}});
-    const original=container.children[1];
-    renderOptionChips(container,["A","B"],"A",{onSelect:value=>{chosen="new:"+value;}});
-    container.children[1].click();assert.equal(container.children[1],original);assert.equal(chosen,"new:B");
-  }finally{global.document=previous;}
+test("selection uses the latest handler, closes the list and restores focus", () => {
+  const document = setupDom();
+  const control = dropdownIn(document);
+  let chosen = null;
+  control.update(["A", "B"], "A", (value) => { chosen = "old:" + value; });
+  control.update(["A", "B"], "A", (value) => { chosen = "new:" + value; });
+  const toggle = control.field.querySelector(".dd-toggle");
+  const list = control.field.querySelector(".chips");
+  toggle.click();
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(list.hidden, false);
+  list.children[1].click();
+  assert.equal(chosen, "new:B");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(list.hidden, true);
+  assert.equal(document.activeElement, toggle);
+  assert.equal(control.field.querySelector(".dd-current").textContent, "B");
 });
 
-test("dropdown selector restores focus after selection and closes on Tab",()=>{
-  const previous=global.document;
-  global.document={activeElement:null,createElement:()=>new FakeButton()};
-  try{
-    const field={hidden:false,classList:{add(){},remove(){}},querySelector(){return null;}};
-    const toggle=new FakeButton();
-    const container=new FakeContainer();container.hidden=true;container.id="options";
-    const scope={querySelectorAll:()=>[]};
-    const selector=require("../web/src/option-control.js").createDropdownSelector({field,toggle,container,scope});
-    let selected=null;
-    selector.update(["one","two"],"one",{onSelect:value=>{selected=value;}});
-    selector.open({focusSelected:true});
-    assert.equal(global.document.activeElement,container.children[0]);
-    container.children[1].click();
-    assert.equal(selected,"two");
-    assert.equal(toggle.getAttribute("aria-expanded"),"false");
-    assert.equal(container.hidden,true);
-    assert.equal(global.document.activeElement,toggle);
-    selector.open();
-    container.listeners.keydown({key:"Tab",preventDefault(){}});
-    assert.equal(toggle.getAttribute("aria-expanded"),"false");
-    assert.equal(container.hidden,true);
-  }finally{global.document=previous;}
+test("keyboard: arrows open and move, Escape and Tab close", () => {
+  const document = setupDom();
+  const control = dropdownIn(document);
+  control.update(["one", "two", "three"], "two");
+  const toggle = control.field.querySelector(".dd-toggle");
+  const list = control.field.querySelector(".chips");
+  fire(toggle, "keydown", { key: "ArrowDown" });
+  assert.equal(control.isOpen(), true);
+  assert.equal(document.activeElement, list.children[1], "opens on the selected option");
+  fire(list, "keydown", { key: "ArrowDown" });
+  assert.equal(document.activeElement, list.children[2]);
+  fire(list, "keydown", { key: "ArrowDown" });
+  assert.equal(document.activeElement, list.children[0], "wraps around");
+  fire(list, "keydown", { key: "End" });
+  assert.equal(document.activeElement, list.children[2]);
+  fire(list, "keydown", { key: "Escape" });
+  assert.equal(control.isOpen(), false);
+  assert.equal(document.activeElement, toggle);
+  control.open();
+  fire(list, "keydown", { key: "Tab" });
+  assert.equal(control.isOpen(), false);
+});
+
+test("opening a selector closes the other selectors of the same tile", () => {
+  const document = setupDom();
+  const first = dropdownIn(document), second = dropdownIn(document);
+  first.update(["a"], "a");
+  second.update(["b"], "b");
+  first.open();
+  second.open();
+  assert.equal(first.isOpen(), false);
+  assert.equal(second.isOpen(), true);
 });

@@ -6,7 +6,7 @@ const {getButtonPresentation}=require("../web/src/button-component.js");
 const {getLightPresentation,buildLightCommandParams}=require("../web/src/light-component.js");
 
 test("switch derives explicit on/off commands without using toggle",()=>{
-  assert.deepEqual(getSwitchPresentation({name:"Relé",state:"ON"}),{name:"Relé",isOn:true,state:"Encendido",action:"turn_off",actionLabel:"Apagar"});
+  assert.deepEqual(getSwitchPresentation({name:"Relé",state:"ON"}),{name:"Relé",isOn:true,state:"Encendido",action:"turn_off"});
   assert.equal(getSwitchPresentation({state:"OFF"}).action,"turn_on");
   assert.equal(getSwitchPresentation({state:"unknown"}).action,"turn_on");
 });

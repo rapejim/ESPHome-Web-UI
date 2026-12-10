@@ -83,3 +83,15 @@ test("routes text sensors to a compatible custom readings group",()=>{
  const config=mergeDashboardConfig(DASHBOARD_CONFIG,{groups});
  assert.equal(getDashboardEntityConfig({id:"text_sensor/Status",domain:"text_sensor",name:"Status"},config).group.id,"messages");
 });
+
+test("an entity tile size chosen in the editor is kept and invalid sizes are ignored",()=>{
+ const {getDashboardEntityConfig,serializeDashboardConfig,mergeDashboardConfig,DASHBOARD_CONFIG,SIZES}=require("../web/src/dashboard-config.js");
+ assert.deepEqual(SIZES,["1x1","2x1","2x2","2x3"]);
+ const entity={id:"light/Luz",domain:"light",name:"Luz"};
+ const config=mergeDashboardConfig(DASHBOARD_CONFIG,{entities:{"light/Luz":{size:"2x2"},"sensor/T":{size:"9x9"}}});
+ assert.equal(getDashboardEntityConfig(entity,config).size,"2x2");
+ assert.equal(getDashboardEntityConfig({id:"sensor/T",domain:"sensor",name:"T"},config).size,"");
+ assert.equal(getDashboardEntityConfig({id:"light/Otra",domain:"light",name:"Otra"},config).size,"");
+ const saved=serializeDashboardConfig(config,[entity,{id:"sensor/T",domain:"sensor",name:"T"}]);
+ assert.deepEqual(saved.entities,{"light/Luz":{size:"2x2"}});
+});

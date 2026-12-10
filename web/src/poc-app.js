@@ -4,6 +4,7 @@ import "./dashboard-editor.js";
 import { ESPHomeEntityRegistry } from "./entity-registry.js";
 import { ESPHomeAdapter } from "./esphome-adapter.js";
 import { createThemeController } from "./theme-control.js";
+import { h } from "./dom.js";
 
 class ESPHomeWebUI extends HTMLElement {
   // Collaborators are static so tests can replace them without a browser.
@@ -27,52 +28,37 @@ class ESPHomeWebUI extends HTMLElement {
     }
     this.dataset.initialized = "true";
 
-    this.innerHTML = `
-      <main class="shell">
-        <header class="topbar">
-          <div>
-            <p class="eyebrow">ESPHOME · LOCAL CONTROL</p>
-            <h1 id="device-title">Mi dispositivo</h1>
-            <p id="device-subtitle" class="subtitle">Panel de control independiente</p>
-          </div>
-          <div class="topbar-actions">
-            <button id="theme-toggle" class="theme-toggle" type="button"></button>
-            <div id="connection-status" class="connection offline">
-              <span class="connection-dot"></span>
-              <span>Conectando…</span>
-            </div>
-          </div>
-        </header>
-
-        <div id="dashboard-sections"></div>
-        <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
-
-        <section class="logs-section" aria-label="Registro del dispositivo">
-          <details class="logs-panel">
-            <summary><span>Registro del dispositivo</span><span id="log-count" class="log-count">0</span></summary>
-            <div class="logs-toolbar">
-              <span id="log-status" class="logs-status">Esperando mensajes…</span>
-              <div class="logs-actions">
-                <label class="logs-timestamp-toggle"><input id="logs-show-timestamps" type="checkbox" checked> Fecha y hora</label>
-                <button id="logs-clear" class="button secondary" type="button">Limpiar</button>
-              </div>
-            </div>
-            <div id="device-logs" class="device-logs" role="log" aria-live="off" aria-relevant="additions">
-              <p class="logs-empty">Los mensajes del dispositivo aparecerán aquí.</p>
-            </div>
-          </details>
-        </section>
-        <dashboard-editor></dashboard-editor>
-        <footer>ESPHome Web UI · <span id="app-version">v__APP_VERSION__</span> · Sin servicios externos</footer>
-      </main>
-    `;
-
-    this._editor = this.querySelector("dashboard-editor");
-    this._status = this.querySelector("#connection-status");
-    this._feedback = this.querySelector("#feedback");
-    this._logs = this.querySelector("#device-logs");
-    this._logCount = this.querySelector("#log-count");
-    this._logStatus = this.querySelector("#log-status");
+    const sections = h("div", { id: "dashboard-sections", inert: true });
+    const logs = h("div", { id: "device-logs", className: "device-logs", role: "log", "aria-live": "off", "aria-relevant": "additions" },
+      h("p", { className: "logs-empty" }, "Los mensajes del dispositivo aparecerán aquí."));
+    const clear = h("button", { type: "button", className: "button secondary", onclick: () => {
+      logs.replaceChildren();
+      this._logCount.textContent = "0";
+      this._logStatus.textContent = "Registro limpiado";
+    } }, "Limpiar");
+    const timestamps = h("input", { type: "checkbox", checked: true, onchange: () => logs.classList.toggle("timestamps-hidden", !timestamps.checked) });
+    this.replaceChildren(h("main", { className: "shell" },
+      h("header", { className: "topbar" },
+        h("div", null,
+          h("p", { className: "eyebrow" }, "ESPHOME · LOCAL CONTROL"),
+          this._title = h("h1", { id: "device-title" }, "Mi dispositivo"),
+          this._subtitle = h("p", { id: "device-subtitle", className: "subtitle" }, "Panel de control independiente")),
+        h("div", { className: "topbar-actions" },
+          this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
+          this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…")))),
+      sections,
+      this._feedback = h("p", { id: "feedback", className: "feedback", role: "status", "aria-live": "polite" }),
+      h("section", { className: "logs-section", "aria-label": "Registro del dispositivo" },
+        h("details", { className: "logs-panel" },
+          h("summary", null, h("span", null, "Registro del dispositivo"), this._logCount = h("span", { id: "log-count", className: "log-count" }, "0")),
+          h("div", { className: "logs-toolbar" },
+            this._logStatus = h("span", { id: "log-status", className: "logs-status" }, "Esperando mensajes…"),
+            h("div", { className: "logs-actions" }, h("label", { className: "check" }, timestamps, " Fecha y hora"), clear)),
+          logs)),
+      this._editor = h("dashboard-editor"),
+      h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v__APP_VERSION__"), " · Sin servicios externos")));
+    this._sections = sections;
+    this._logs = logs;
     this._entityCards = new Map();
     this._componentRegistry = this.constructor.createComponentRegistry();
     this._groupContainers = new Map();
@@ -92,7 +78,6 @@ class ESPHomeWebUI extends HTMLElement {
       }
     });
     this.addEventListener("click",event=>{this._lastTrigger={el:event.target?.closest?.("button,[role=switch],input,select")||null,at:Date.now()};},true);
-    this._bindControls();
     this._bindTheme();
     this._connectClient();
   }
@@ -109,20 +94,9 @@ class ESPHomeWebUI extends HTMLElement {
     try { storage = globalThis.localStorage || null; } catch { storage = null; }
     this._theme = createThemeController({
       target: document.documentElement,
-      button: this.querySelector("#theme-toggle"),
+      button: this._themeButton,
       storage,
       media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null,
-    });
-  }
-
-  _bindControls() {
-    this.querySelector("#logs-show-timestamps").addEventListener("change", (event) => {
-      this._logs.classList.toggle("timestamps-hidden", !event.currentTarget.checked);
-    });
-    this.querySelector("#logs-clear").addEventListener("click", () => {
-      this._logs.replaceChildren();
-      this._logCount.textContent = "0";
-      this._logStatus.textContent = "Registro limpiado";
     });
   }
 
@@ -133,14 +107,8 @@ class ESPHomeWebUI extends HTMLElement {
       this._adapter.on("connection", ({ connected, label }) => this._setConnection(connected, label)),
       this._adapter.on("state", (data) => this._registry.update(data)),
       this._adapter.on("deviceConfig", (config) => {
-        // ESPHome may emit partial ping payloads. Keep the last non-empty
-        // metadata value instead of replacing it with a missing/empty field.
-        if (typeof config?.title === "string" && config.title.trim()) {
-          this._deviceInfo.title = config.title.trim();
-        }
-        if (typeof config?.comment === "string" && config.comment.trim()) {
-          this._deviceInfo.comment = config.comment.trim();
-        }
+        // ESPHome may emit partial ping payloads: keep the last non-empty value.
+        for (const key of ["title", "comment"]) if (typeof config?.[key] === "string" && config[key].trim()) this._deviceInfo[key] = config[key].trim();
         this._renderDeviceHeader();
       }),
       this._adapter.on("log", (message) => this._appendLog(message)),
@@ -171,12 +139,7 @@ class ESPHomeWebUI extends HTMLElement {
       this._renderDeviceHeader();
       for (const entity of this._registry.getAll()) this._renderEntity(entity);
       this._renderEditor();
-      for (const [id, group] of this._groupContainers) {
-        if (group.grid.children.length === 0) {
-          group.section.remove();
-          this._groupContainers.delete(id);
-        }
-      }
+      this._removeEmptyGroups();
     } catch (error) {
       // La ausencia de configuración persistida no impide cargar el dashboard predeterminado.
     }
@@ -188,9 +151,7 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   async _saveDashboardConfig(config) {
-    const body = JSON.stringify(config);
-    const bytes = new TextEncoder().encode(body).length;
-    if (bytes > 768) throw new Error("La configuración supera el límite de 768 bytes.");
+    if (new TextEncoder().encode(JSON.stringify(config)).length > 768) throw new Error("La configuración supera el límite de 768 bytes.");
     const result = await this._adapter.saveDashboardConfig(config);
     this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
     this._renderDeviceHeader();
@@ -201,41 +162,26 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   _renderDeviceHeader() {
-    const configuredName = this._dashboardConfig.deviceName.trim();
-    const deviceName = configuredName || (typeof this._deviceInfo.title === "string" ? this._deviceInfo.title.trim() : "");
-    this.querySelector("#device-title").textContent = deviceName || "Mi dispositivo";
-    const subtitle = this._dashboardConfig.subtitle.trim() ||
-      (typeof this._deviceInfo.comment === "string" ? this._deviceInfo.comment.trim() : "") ||
-      "Panel de control independiente";
-    this.querySelector("#device-subtitle").textContent = subtitle;
+    const info = this._deviceInfo, config = this._dashboardConfig;
+    this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
+    this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
   }
 
   _appendLog(message) {
-    const wasNearBottom = this._logs.scrollHeight - this._logs.scrollTop - this._logs.clientHeight < 48;
-    const empty = this._logs.querySelector(".logs-empty");
-    if (empty) empty.remove();
-    const cleanMessage = String(message).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
-    const line = document.createElement("div");
-    line.className = "log-line";
-    const receivedAt = new Date();
-    const timestamp = document.createElement("time");
-    timestamp.className = "log-timestamp";
-    timestamp.dateTime = receivedAt.toISOString();
-    timestamp.textContent = receivedAt.toLocaleString("es-ES", {
-      year: "numeric", month: "2-digit", day: "2-digit",
-      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
-    });
-    const text = document.createElement("span");
-    text.className = "log-message";
-    text.textContent = cleanMessage;
-    line.append(timestamp, text);
-    const level = cleanMessage.match(/\[([EWIDV])\]/)?.[1] || "";
+    const logs = this._logs, wasNearBottom = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 48;
+    logs.querySelector(".logs-empty")?.remove();
+    const text = String(message).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
+    const now = new Date();
+    const line = h("div", { className: "log-line" },
+      h("time", { className: "log-timestamp", dateTime: now.toISOString() }, now.toLocaleString("es-ES", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })),
+      h("span", { className: "log-message" }, text));
+    const level = text.match(/\[([EWIDV])\]/)?.[1];
     if (level) line.dataset.level = level;
-    this._logs.append(line);
-    while (this._logs.children.length > 250) this._logs.firstElementChild.remove();
-    this._logCount.textContent = String(this._logs.children.length);
+    logs.append(line);
+    while (logs.children.length > 250) logs.firstElementChild.remove();
+    this._logCount.textContent = String(logs.children.length);
     this._logStatus.textContent = "Recibiendo mensajes en tiempo real";
-    if (wasNearBottom) this._logs.scrollTop = this._logs.scrollHeight;
+    if (wasNearBottom) logs.scrollTop = logs.scrollHeight;
   }
 
   _renderEntity(entity) {
@@ -252,13 +198,8 @@ class ESPHomeWebUI extends HTMLElement {
       this._disposeEntityCard(entity.id);
       record = null;
     }
-    const group = this._getGroupContainer(presentation.group);
-    const context = {
-      api: this._adapter.componentApi,
-      command: (entityId, action, params) => this._sendEntity(entityId, action, params),
-      createFallbackCard: (fallbackEntity) => this._createFallbackCard(fallbackEntity),
-      updateFallbackCard: (card, fallbackEntity) => this._updateFallbackCard(card, fallbackEntity),
-    };
+    const grid = this._getGroupContainer(presentation.group).grid;
+    const context = { api: this._adapter.componentApi, command: (entityId, action, params) => this._sendEntity(entityId, action, params) };
     let card;
     const previousParent = record?.instance.parentElement || null;
     if (!record) {
@@ -269,13 +210,15 @@ class ESPHomeWebUI extends HTMLElement {
       card = record.instance;
       component.update(card, displayEntity, context);
     }
-    if (card.parentElement !== group.grid) group.grid.append(card);
+    // A size chosen in the editor wins over the domain default.
+    if (presentation.size) card.dataset.size = presentation.size;
+    if (card.parentElement !== grid) grid.append(card);
     card.dataset.order = String(presentation.order);
-    this._sortGroupCards(group.grid);
-    if (previousParent && previousParent !== group.grid) this._removeEmptyGroups();
+    this._sortChildren(grid);
+    if (previousParent && previousParent !== grid) this._removeEmptyGroups();
     // Capabilities are loaded once when the card is created. Registry updates
     // (including the detail response itself) must not trigger another load.
-    if (!record && component.loadDetails) this._loadEntityDetails(entity, entity.domain);
+    if (!record && component.loadDetails) this._loadEntityDetails(entity);
   }
 
   _disposeEntityCard(entityId) {
@@ -293,39 +236,6 @@ class ESPHomeWebUI extends HTMLElement {
 
   _disposeAllEntityCards() {
     for (const entityId of [...this._entityCards.keys()]) this._disposeEntityCard(entityId);
-    this._removeEmptyGroups();
-  }
-
-  _createFallbackCard(entity) {
-    const card = document.createElement("article");
-    card.className = "card generic-entity-card";
-    const heading = document.createElement("div");
-    heading.className = "generic-entity-heading";
-    const name = document.createElement("strong");
-    name.className = "generic-entity-name";
-    const domain = document.createElement("span");
-    domain.className = "generic-entity-domain";
-    heading.append(name, domain);
-    const value = document.createElement("div");
-    value.className = "generic-entity-value";
-    const description = document.createElement("p");
-    description.className = "generic-entity-description";
-    card.append(heading, value, description);
-    card._parts = { name, domain, value, description };
-    this._updateFallbackCard(card, entity);
-    return card;
-  }
-
-  _updateFallbackCard(card, entity) {
-    const parts = card._parts;
-    const rawState = entity.state ?? entity.attributes?.state ?? entity.attributes?.value;
-    const state = rawState === null || rawState === undefined || rawState === "" ? "—" : String(rawState);
-    const unit = entity.attributes?.unit_of_measurement || entity.attributes?.unit || entity.attributes?.uom || "";
-    parts.name.textContent = entity.name || entity.id;
-    parts.domain.textContent = entity.domain;
-    parts.value.textContent = unit ? state + " " + unit : state;
-    parts.description.textContent = entity.description || "";
-    parts.description.hidden = !entity.description;
   }
 
   async _loadEntityDetails(entity) {
@@ -342,95 +252,81 @@ class ESPHomeWebUI extends HTMLElement {
 
   _removeEmptyGroups() {
     for (const [id, group] of this._groupContainers) {
-      if (group.grid.children.length === 0) {
+      if (!group.grid.children.length) {
         group.section.remove();
         this._groupContainers.delete(id);
       }
     }
   }
 
-  _getGroupContainer(groupConfig) {
-    let container=this._groupContainers.get(groupConfig.id);
-    if(container) {
-      container.section.dataset.order=String(groupConfig.order);
-      container.section.querySelector("h2").textContent=groupConfig.title;
-      container.grid.className=groupConfig.layout==="sensors"?"sensor-grid":"actuators-grid";
-      this._sortDashboardGroups();
-      return container;
+  // Every group is a section with a title and one tile grid.
+  _getGroupContainer({ id, title, order }) {
+    let group = this._groupContainers.get(id);
+    if (!group) {
+      group = { title: h("h2", null), grid: h("div", { className: "grid" }) };
+      group.section = h("section", { className: "section", "data-group-id": id }, group.title, group.grid);
+      this._groupContainers.set(id, group);
+      this._sections.append(group.section);
     }
-    const section=document.createElement("section");
-    section.className="section dashboard-group";
-    section.dataset.groupId=groupConfig.id;
-    section.dataset.order=String(groupConfig.order);
-    const heading=document.createElement("div");
-    heading.className="section-heading";
-    const title=document.createElement("h2");
-    title.textContent=groupConfig.title;
-    heading.append(title);
-    const grid=document.createElement("div");
-    grid.className=groupConfig.layout==="sensors"?"sensor-grid":"actuators-grid";
-    section.append(heading,grid);
-    this.querySelector("#dashboard-sections").append(section);
-    container={section,grid};
-    this._groupContainers.set(groupConfig.id,container);
-    this._sortDashboardGroups();
-    return container;
+    group.title.textContent = title;
+    group.section.dataset.order = String(order);
+    this._sortChildren(this._sections);
+    return group;
   }
 
-  _sortGroupCards(grid) {
-    const ordered=[...grid.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0));
-    // Do not detach/reappend cards on every SSE update: doing so can reset
-    // the browser's scroll anchoring on long, mobile dashboards.
-    ordered.forEach((card,index)=>{const current=grid.children[index];if(current!==card)grid.insertBefore(card,current||null);});
+  // Do not detach/reappend nodes that are already in place: doing so on every
+  // SSE update can reset the browser's scroll anchoring on long dashboards.
+  _sortChildren(parent) {
+    [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order).forEach((child, index) => {
+      const current = parent.children[index];
+      if (current !== child) parent.insertBefore(child, current || null);
+    });
   }
 
-  _sortDashboardGroups() {
-    const root=this.querySelector("#dashboard-sections");
-    const ordered=[...root.children].sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0));
-    ordered.forEach((section,index)=>{const current=root.children[index];if(current!==section)root.insertBefore(section,current||null);});
-  }
-
-  async _sendEntity(entityId,action,params=new URLSearchParams()) {
-    const card=this._entityCards.get(entityId)?.instance||null;
-    const recent=this._lastTrigger&&Date.now()-this._lastTrigger.at<1500?this._lastTrigger.el:null;
-    const trigger=card&&recent&&card.contains(recent)?recent:null;
-    this._lastTrigger=null;
-    this._markCommand(card,trigger,"pending");
+  async _sendEntity(entityId, action, params = new URLSearchParams()) {
+    const card = this._entityCards.get(entityId)?.instance || null;
+    const recent = this._lastTrigger && Date.now() - this._lastTrigger.at < 1500 ? this._lastTrigger.el : null;
+    const trigger = card && recent && card.contains(recent) ? recent : null;
+    this._lastTrigger = null;
+    this._markCommand(card, trigger, "pending");
     this._showFeedback("Enviando orden…");
     try {
       await this._adapter.executeEntityCommand(entityId, action, params);
-      this._markCommand(card,trigger,"ok");
+      this._markCommand(card, trigger, "ok");
       this._showFeedback("Orden enviada correctamente.");
     } catch (error) {
-      this._markCommand(card,trigger,"error");
+      this._markCommand(card, trigger, "error");
       this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);
     }
   }
 
   // Visual command feedback on the card and on the control that triggered it:
   // pending while the request is in flight, then ok/error for a short moment.
-  _markCommand(card,trigger,state) {
-    for(const el of [card,trigger]){
-      if(!el)continue;
+  _markCommand(card, trigger, state) {
+    for (const el of [card, trigger]) {
+      if (!el) continue;
       clearTimeout(el._commandTimer);
-      el.dataset.command=state;
-      if(state==="pending")el.setAttribute("aria-busy","true");else el.removeAttribute("aria-busy");
-      if(state!=="pending")el._commandTimer=setTimeout(()=>{delete el.dataset.command;},state==="error"?2400:1200);
+      el.dataset.command = state;
+      if (state === "pending") el.setAttribute("aria-busy", "true");
+      else {
+        el.removeAttribute("aria-busy");
+        el._commandTimer = setTimeout(() => { delete el.dataset.command; }, state === "error" ? 2400 : 1200);
+      }
     }
   }
 
-  _setConnection(connected,label) {
-    this._status.classList.toggle("online",connected);
-    this._status.classList.toggle("offline",!connected);
-    this._status.lastElementChild.textContent=label;
+  // Without connection the tiles cannot be used: they are dimmed and inert.
+  _setConnection(connected, label) {
+    this._status.className = "connection " + (connected ? "online" : "offline");
+    this._status.lastElementChild.textContent = label;
+    if (this._sections) this._sections.inert = !connected;
   }
 
   _showFeedback(message) {
-    this._feedback.textContent=message;
-    this._feedback.dataset.updatedAt=String(Date.now());
+    this._feedback.textContent = message;
   }
 }
 
-if(typeof customElements!=="undefined"&&!customElements.get("esp-app"))customElements.define("esp-app",ESPHomeWebUI);
+if (typeof customElements !== "undefined" && !customElements.get("esp-app")) customElements.define("esp-app", ESPHomeWebUI);
 
 export { ESPHomeWebUI };

@@ -1,67 +1,70 @@
-let selectorSequence=0;
-  function renderOptionChips(container,options,selected,{buttonClass="option-chip",decorate,onSelect}={}){
-    const values=Array.isArray(options)?[...new Set(options.filter(value=>typeof value==="string"))]:[];
-    const signature=JSON.stringify(values);
-    container._optionOnSelect=onSelect;
-    if(container.dataset.options!==signature){
-      container.replaceChildren();
-      container.dataset.options=signature;
-      for(const value of values){
-        const button=document.createElement("button");
-        button.type="button";button.className=buttonClass;button.dataset.value=value;
-        button.setAttribute("aria-pressed","false");
-        if(typeof decorate==="function")decorate(button,value);
-        button.addEventListener("click",()=>container._optionOnSelect?.(value,button));
-        container.append(button);
-      }
+import { h } from "./dom.js";
+
+// Drop-down selector: a toggle shows the current choice and opens a group of
+// chips. Opening one closes the others of the same tile. `decorate(value)`
+// returns the content (text and icon) of a chip and of the current choice.
+let sequence = 0;
+
+function dropdown(title, decorate = (value) => [value]) {
+  const current = h("span", { className: "dd-current" });
+  const list = h("div", { className: "chips", role: "group", id: "dd" + ++sequence, hidden: true, onkeydown });
+  const toggle = h("button", { type: "button", className: "dd-toggle", "aria-haspopup": "true", "aria-controls": list.id, "aria-expanded": "false", onclick: () => isOpen() ? close() : open(), onkeydown: onToggleKey },
+    h("span", { className: "dd-title" }, title), current, h("span", { className: "dd-chevron", "aria-hidden": "true" }, "⌄"));
+  const field = h("div", { className: "field dd" }, toggle, list);
+  let selected = null, signature = "", onSelect = null;
+
+  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+  const chips = () => [...list.children];
+  function close(restoreFocus) {
+    toggle.setAttribute("aria-expanded", "false");
+    list.hidden = true;
+    field.classList.remove("open");
+    if (restoreFocus) toggle.focus();
+  }
+  function open(focusSelected) {
+    for (const other of field.parentElement?.querySelectorAll(".dd.open") || []) other._close?.();
+    toggle.setAttribute("aria-expanded", "true");
+    list.hidden = false;
+    field.classList.add("open");
+    const items = chips();
+    (focusSelected && items.find((chip) => chip.dataset.value === selected) || items[0])?.focus();
+  }
+  function onToggleKey(event) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); open(true); }
+    else if (event.key === "Escape" && isOpen()) { event.preventDefault(); close(); }
+  }
+  function onkeydown(event) {
+    const items = chips(), index = items.indexOf(document.activeElement), last = items.length - 1;
+    const next = { ArrowDown: index < last ? index + 1 : 0, ArrowUp: index > 0 ? index - 1 : last, Home: 0, End: last }[event.key];
+    if (event.key === "Escape") { event.preventDefault(); close(true); }
+    else if (event.key === "Tab") close();
+    else if (next !== undefined && items.length) { event.preventDefault(); items[next].focus(); }
+  }
+  function choose(value) {
+    selected = value;
+    mark();
+    close(true);
+    onSelect?.(value);
+  }
+  function mark() {
+    for (const chip of list.children) chip.setAttribute("aria-pressed", String(chip.dataset.value === selected));
+    current.replaceChildren(...(selected ? decorate(selected) : ["Seleccionar"]));
+  }
+  // Rebuild the chips only when the list of options changes.
+  function update(values, value, handler) {
+    const options = Array.isArray(values) ? [...new Set(values.filter((item) => typeof item === "string"))] : [];
+    selected = value;
+    onSelect = handler;
+    if (JSON.stringify(options) !== signature) {
+      signature = JSON.stringify(options);
+      list.replaceChildren(...options.map((option) => h("button", { type: "button", className: "chip", "data-value": option, onclick: () => choose(option) }, decorate(option))));
     }
-    for(const button of container.children)button.setAttribute("aria-pressed",String(button.dataset.value===selected));
+    mark();
+    field.hidden = !options.length;
+    if (!options.length) close();
   }
-  function createDropdownSelector({field,toggle,container,scope=field,buttonClass="option-chip",decorate,onSelect}={}){
-    if(!field||!toggle||!container)throw new TypeError("El selector necesita field, toggle y container.");
-    if(!container.id)container.id="esphome-option-list-"+(++selectorSequence);
-    toggle.setAttribute("aria-haspopup","true");toggle.setAttribute("aria-controls",container.id);toggle.setAttribute("aria-expanded","false");
-    container.setAttribute("role","group");
-    let selected=null;
-    const close=({restoreFocus=false}={})=>{toggle.setAttribute("aria-expanded","false");container.hidden=true;field.classList.remove("is-open");if(restoreFocus)toggle.focus();};
-    const open=({focusSelected=false}={})=>{
-      for(const sibling of scope.querySelectorAll(".climate-option-field")){
-        if(sibling===field)continue;
-        sibling.querySelector(".climate-selector-toggle")?.setAttribute("aria-expanded","false");
-        const siblingList=sibling.querySelector(".climate-chips");if(siblingList)siblingList.hidden=true;
-        sibling.classList.remove("is-open");
-      }
-      toggle.setAttribute("aria-expanded","true");container.hidden=false;field.classList.add("is-open");
-      const buttons=[...container.children];
-      if(buttons.length)(focusSelected?buttons.find(button=>button.dataset.value===selected)||buttons[0]:buttons[0]).focus();
-    };
-    toggle.addEventListener("click",()=>toggle.getAttribute("aria-expanded")==="true"?close():open());
-    toggle.addEventListener("keydown",event=>{
-      if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();open({focusSelected:true});}
-      else if(event.key==="Escape"&&toggle.getAttribute("aria-expanded")==="true"){event.preventDefault();close();}
-    });
-    container.addEventListener("keydown",event=>{
-      const buttons=[...container.children],index=buttons.indexOf(document.activeElement);
-      if(event.key==="Escape"){event.preventDefault();close({restoreFocus:true});return;}
-      if(event.key==="Tab"){close();return;}
-      if(!buttons.length)return;
-      let next=null;
-      if(event.key==="ArrowDown")next=(index+1)%buttons.length;
-      else if(event.key==="ArrowUp")next=(index-1+buttons.length)%buttons.length;
-      else if(event.key==="Home")next=0;
-      else if(event.key==="End")next=buttons.length-1;
-      if(next!==null){event.preventDefault();buttons[next].focus();}
-    });
-    const update=(values,nextSelected,config={})=>{
-      const normalized=Array.isArray(values)?[...new Set(values.filter(value=>typeof value==="string"))]:[];
-      selected=nextSelected;
-      renderOptionChips(container,normalized,selected,{buttonClass:config.buttonClass||buttonClass,decorate:config.decorate||decorate,onSelect:(value,button)=>{
-        selected=value;for(const item of container.children)item.setAttribute("aria-pressed",String(item===button));
-        close({restoreFocus:true});(config.onSelect||onSelect)?.(value,button);
-      }});
-      field.hidden=normalized.length===0;if(!normalized.length)close();
-      return {values:normalized,selected};
-    };
-    return {update,open,close,isOpen:()=>toggle.getAttribute("aria-expanded")==="true"};
-  }
-  export { renderOptionChips, createDropdownSelector };
+  field._close = close;
+  return { field, update, open, close, isOpen };
+}
+
+export { dropdown };
