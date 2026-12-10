@@ -96,6 +96,8 @@ No edites `web/poc.js` ni `web/dist/` directamente. Ejecuta `npm run build` y co
 - `npm run build`: genera el bundle.
 - `npm run build:check`: verifica que el bundle y los ficheros minificados coinciden exactamente con las fuentes.
 - `npm run size:check`: comprueba el presupuesto de tamaño de los recursos embebidos.
+- `npm run dev`: previsualización local con un dispositivo ESPHome simulado (`scripts/dev-server.js`).
+- `npm run test:visual`: pruebas visuales en móvil, tablet, portátil y escritorio, con esquema claro y oscuro.
 - `node --check web/poc.js`: comprueba sintaxis del bundle.
 - CI valida la configuración ESPHome y compila los ejemplos ESP32 y ESP32-C6.
 - Las pruebas DOM simuladas verifican composición y ciclo de vida, pero no sustituyen pruebas en navegador real ni validación física cuando una función depende del comportamiento real de ESPHome.

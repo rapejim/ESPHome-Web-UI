@@ -52,6 +52,25 @@ npm run size:check  # comprueba los límites de size-budget.json
 
 `size-budget.json` fija el tamaño máximo de cada recurso embebido y CI falla si se supera. Al reducir el bundle, baja también el límite. Subirlo requiere justificarlo en la PR. La interfaz no tiene dependencias en tiempo de ejecución: esbuild solo se usa durante el build.
 
+## Previsualización local y pruebas visuales
+
+No hace falta flashear un ESP para ver la interfaz. `npm run dev` levanta un servidor local que imita el `web_server` de ESPHome: sirve `/0.js` y `/0.css`, el flujo SSE `/events`, los endpoints REST y `/dashboard-config`, con un dispositivo simulado que tiene una entidad de cada dominio soportado ([tests/fixtures/demo-device.js](tests/fixtures/demo-device.js)). Cada navegador recibe su propio dispositivo simulado.
+
+```bash
+npm run dev                  # http://localhost:8080 con los ficheros minificados
+npm run dev -- --readable    # sirve web/poc.js y web/poc.css
+npm run dev -- --frozen      # sin actualizaciones periódicas
+```
+
+Las pruebas visuales (Playwright) capturan el dashboard en móvil (390×844), tablet (820×1180), portátil (1440×900) y escritorio (1920×1080), con esquema de color claro y oscuro, y las comparan con las capturas de referencia de `tests/visual/__screenshots__/`. Necesitan Chromium (`npx playwright install chromium`) y la fuente Inter instalada, igual que en CI.
+
+```bash
+npm run test:visual          # compara con las capturas de referencia
+npm run test:visual:update   # regenera las capturas tras un cambio visual intencionado
+```
+
+En CI, el job «Visual regression» adjunta las capturas y las diferencias cuando falla. Si se lanza a mano (`workflow_dispatch`) con `update_snapshots`, regenera las capturas en el entorno de CI y las publica como artefacto. Ninguna de estas herramientas se incluye en el firmware.
+
 ## Versionado
 
 La versión se mantiene en `package.json` siguiendo Semantic Versioning y el build la inserta automáticamente en el pie de página.
