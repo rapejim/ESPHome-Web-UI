@@ -19,6 +19,7 @@ const PAGE = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><link r
 
 const MAX_SESSIONS = 50;
 const numericKeys = new Set(["brightness", "r", "g", "b", "white_value", "color_temp", "speed_level", "position", "tilt", "value", "target_temperature", "target_temperature_low", "target_temperature_high", "target_humidity"]);
+const CLIMATE_ACTIONS = { OFF: "OFF", HEAT: "HEATING", COOL: "COOLING", DRY: "DRYING", FAN_ONLY: "FAN" };
 const ON_STATES = { turn_on: "ON", turn_off: "OFF", lock: "LOCKED", unlock: "UNLOCKED", open: "OPEN", close: "CLOSED" };
 
 function applyCommand(entity, action, params) {
@@ -30,7 +31,11 @@ function applyCommand(entity, action, params) {
   if (ON_STATES[action]) {
     entity.state = ON_STATES[action];
     if (domain === "switch" || domain === "fan") entity.value = entity.state === "ON";
-    if (domain === "cover") entity.value = entity.position = action === "open" ? 1 : 0;
+    if (domain === "cover") {
+      // Covers without position support only report `value`, as ESPHome does.
+      entity.value = action === "open" ? 1 : 0;
+      if ("position" in entity) entity.position = entity.value;
+    }
   }
   if (domain === "light" && ["r", "g", "b"].some((key) => key in values)) {
     entity.color = { ...entity.color, ...Object.fromEntries(["r", "g", "b"].filter((key) => key in values).map((key) => [key, values[key]])) };
@@ -42,7 +47,11 @@ function applyCommand(entity, action, params) {
     entity.value = values.position;
     entity.state = values.position > 0 ? "OPEN" : "CLOSED";
   }
-  if (domain === "climate" && values.mode) entity.state = values.mode;
+  if (domain === "climate" && values.mode) {
+    entity.state = values.mode;
+    // The simulated device reacts to the new mode like a real thermostat would.
+    entity.action = CLIMATE_ACTIONS[values.mode] || "IDLE";
+  }
   if ((domain === "number" || domain === "select") && ("value" in values || "option" in values)) {
     entity.value = values.option ?? values.value;
     entity.state = String(entity.value);

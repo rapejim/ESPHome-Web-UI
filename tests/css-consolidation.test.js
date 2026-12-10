@@ -29,7 +29,8 @@ test("climate card and editor group layout are not redefined by legacy blocks", 
 });
 
 test("select options keep one shared visibility and layout definition", () => {
-  assert.equal(count(".select-options[hidden]"), 1);
+  assert.equal(count(".select-options[hidden]"), 0, "the global [hidden] rule covers every component");
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none !important/);
   assert.equal(count(".select-option{"), 0);
   assert.equal(count(".select-option {"), 1);
   assert.match(css, /\.select-options\s*\{[^}]*max-height:\s*240px/s);
@@ -37,7 +38,7 @@ test("select options keep one shared visibility and layout definition", () => {
 
 test("domain-specific labels and spacing retain their effective presentation", () => {
   assert.match(css, /\.fan-settings\s*\{[^}]*margin-bottom:\s*14px/s);
-  assert.match(css, /\.fan-speed-control\s*\{[^}]*color:\s*#aab6c7;[^}]*font-size:\s*\.8rem/s);
+  assert.match(css, /\.fan-speed-control\s*\{[^}]*color:\s*var\(--fg-3\);[^}]*font-size:\s*\.8rem/s);
   assert.match(css, /\.climate-current\s*\{[^}]*white-space:\s*nowrap/s);
   assert.match(css, /\.select-current-value\s*\{[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap/s);
 });

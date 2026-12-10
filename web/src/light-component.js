@@ -226,6 +226,8 @@
       if(!draft&&document.activeElement!==input)input.value=hex;
       if(draft)input.value=hex;
       card.querySelector(".light-preview").style.backgroundColor=hex;
+      // The card tint follows the light color (see --tint in the theme tokens).
+      if(/^#[0-9a-f]{6}$/i.test(hex))card.style.setProperty("--tint",[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16)).join(" "));
     }
     if(view.supportsBrightness){
       const brightness=draft?.supportsBrightness?channel(draft.brightness):view.brightness;

@@ -1,0 +1,12 @@
+/* Compact domain chips in the dashboard editor. */
+.editor-domain-chip { position:relative; display:inline-flex; cursor:pointer; }
+.editor-domain-chip input { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.editor-domain-chip span { display:inline-flex; min-height:32px; align-items:center; padding:0 11px; border:1px solid var(--bd-2); border-radius:var(--r-pill); background:var(--sf-2); color:var(--fg-3); font-size:.72rem; font-weight:600; transition:background 120ms ease,border-color 120ms ease,color 120ms ease,box-shadow 120ms ease; }
+.editor-domain-chip input:checked + span { border-color:var(--ac); background:var(--ac-bg); color:var(--fg-2); box-shadow:inset 0 0 0 1px var(--ac-bg); }
+.editor-domain-chip input:focus-visible + span { outline:2px solid var(--ac-2); outline-offset:2px; }
+.generic-entity-card { min-width:0; padding:16px 18px; }
+.generic-entity-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.generic-entity-name { min-width:0; overflow-wrap:anywhere; color:var(--fg); font-size:.88rem; }
+.generic-entity-domain { flex:0 0 auto; padding:3px 8px; border:1px solid var(--bd-2); border-radius:var(--r-pill); color:var(--ac-2); font-size:.66rem; }
+.generic-entity-value { margin-top:12px; color:var(--fg); font-size:1.35rem; font-weight:650; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.generic-entity-description { margin:7px 0 0; color:var(--fg-4); font-size:.72rem; }

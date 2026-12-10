@@ -1,0 +1,18 @@
+/* Number and select cards reuse the shared card, field and option styles. */
+.number-card, .select-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 18px 20px; }
+.number-heading, .select-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.number-heading h3, .select-heading h3 { margin: 0; min-width: 0; }
+.number-value { font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
+.number-control { display: flex; flex-direction: column; gap: 9px; }
+.number-control-label { color: var(--fg-3); font-size: .78rem; }
+.number-slider { width: 100%; }
+.number-input { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--bd-2); border-radius: var(--r-sm); background: var(--sf-in); color: var(--fg); font: inherit; }
+.select-field { width: 100%; }
+.select-field.is-open { grid-column: 1 / -1; }
+.select-toggle { max-width: none; min-height: 36px; }
+.select-toggle.climate-selector-toggle { border-radius: 0; }
+.select-current-value { min-width: 0; overflow: hidden; overflow-wrap: anywhere; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.select-current-icon { color: var(--ac); }
+.select-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; max-height: 240px; overflow-y: auto; padding-top: 8px; border-top: 1px solid var(--bd-2); }
+.select-option { width: 100%; min-width: 0; justify-content: flex-start; overflow-wrap: anywhere; text-align: left; }
+@media (max-width: 520px) { .number-card, .select-card { padding: 16px; } }

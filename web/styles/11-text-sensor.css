@@ -1,0 +1,5 @@
+/* Text sensors match switch-card height for short values and grow for long text. */
+.text-sensor-card{min-height:0;padding:18px 20px}
+.text-sensor-card .card-label{margin-bottom:8px}
+.text-sensor-card .sensor-value{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-size:1.05rem;line-height:1.45}
+@media(max-width:520px){.text-sensor-card{padding:16px}}

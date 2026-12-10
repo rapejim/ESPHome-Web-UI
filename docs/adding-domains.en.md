@@ -84,7 +84,7 @@ In `scripts/build.js`, add the new module to `sourceFiles`. Ordering matters:
 - Domain components must appear before `component-registry.js`.
 - `component-registry.js` and its dependencies must precede `poc-app.js`.
 
-The source list generates `web/poc.js`; do not edit the bundle manually. If styles are needed, update `web/poc.css` and keep domain-specific styles narrowly scoped.
+The source list generates `web/poc.js`; do not edit the bundle manually. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `13-theme-tints.css`.
 
 ## Tests
 

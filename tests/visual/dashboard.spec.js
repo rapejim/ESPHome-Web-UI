@@ -48,3 +48,33 @@ test("demo fixture covers every entity", async ({ page }) => {
   const rendered = await page.locator("#dashboard-sections article").count();
   expect(rendered).toBeGreaterThanOrEqual(ENTITY_COUNT);
 });
+
+test("theme follows the system and can be chosen manually", async ({ page }) => {
+  await openDashboard(page, "light");
+  const html = page.locator("html");
+  const toggle = page.locator("#theme-toggle");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(toggle).toHaveText("Auto");
+  await toggle.click();
+  await toggle.click();
+  await expect(toggle).toHaveText("Oscuro");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("#theme-toggle")).toHaveText("Oscuro");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+});
+
+test("a cover without position support never shows the position slider", async ({ page }) => {
+  await openDashboard(page, "dark");
+  const garage = page.locator('[data-entity-id="cover/Puerta garaje"]');
+  await expect(garage.locator(".cover-position-control")).toBeHidden();
+  await garage.getByRole("button", { name: "Abrir" }).click();
+  await expect(garage.locator(".cover-state")).toHaveText("Abierta");
+  await expect(garage.locator(".cover-position-control")).toBeHidden();
+});
+
+test("climate action follows the mode and is translated", async ({ page }) => {
+  await openDashboard(page, "dark");
+  const climate = page.locator('[data-entity-id="climate/Climatización"]');
+  await expect(climate.locator(".climate-status")).toHaveText("Calor · Calentando");
+});

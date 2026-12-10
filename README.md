@@ -31,7 +31,7 @@ Actualmente hay dos configuraciones, ambas con el mismo frontend:
 - ESP32-C6 Mini: [examples/esp32-c6-mini.yaml](examples/esp32-c6-mini.yaml)
 - Instrucciones de configuración y flasheo: [examples/README.md](examples/README.md)
 - Módulo JavaScript: [web/poc.js](web/poc.js) (bundle legible generado desde `web/src/`)
-- Hoja de estilos: [web/poc.css](web/poc.css)
+- Hoja de estilos: [web/styles/](web/styles/) (fuentes por capas; el build genera `web/poc.css`)
 - Recursos que se embeben en el firmware: `web/dist/ui.min.js` y `web/dist/ui.min.css` (versiones minificadas generadas por `npm run build`)
 
 La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
@@ -39,6 +39,12 @@ La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `bin
 ## Configuración del dashboard
 
 El dashboard incluye un editor visual accesible desde «Configurar dashboard». Permite cambiar el nombre y subtítulo, decidir si se muestran automáticamente las entidades nuevas, ajustar visibilidad, etiquetas, descripciones, grupos y orden, crear grupos con dominios seleccionados, renombrarlos, ordenarlos, eliminarlos y reasignar sus entidades. También permite restablecer los valores de fábrica guardando una configuración vacía (`{}`). Los cambios se guardan mediante `POST /dashboard-config` en las preferencias NVS del ESP32 y sobreviven a reinicios. El límite actual de almacenamiento es de 768 bytes; el editor muestra el tamaño antes de guardar. La configuración inicial del firmware sigue disponible en `web/src/dashboard-config.js`.
+
+## Temas y tokens de diseño
+
+Todos los colores, radios y fuentes salen de las variables CSS de [web/styles/00-tokens.css](web/styles/00-tokens.css), el único fichero donde se escriben colores literales (un test lo comprueba). Hay tema oscuro y claro. Por defecto se sigue la preferencia del sistema, y el botón de la cabecera alterna entre automático, claro y oscuro. La elección se guarda en el navegador (`localStorage`), no en el ESP.
+
+Las tarjetas activas se tiñen con el color de su dominio o estado: la luz toma su propio color RGB, la climatización el de su modo (calor, frío, automático…), los ventiladores, las persianas y los sensores binarios tienen su tono, y el resto usa el acento. Un test verifica el contraste WCAG AA del texto en ambos temas.
 
 ## Build y tamaño
 

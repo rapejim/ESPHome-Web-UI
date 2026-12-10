@@ -78,17 +78,19 @@ Compartir una primitiva no implica compartir semántica de dominio: cada compone
 
 La configuración declarativa y el editor visual se encuentran en `dashboard-config.js` y `dashboard-editor.js`. Los ajustes persistidos se guardan en NVS a través del endpoint `/dashboard-config`.
 
-### 6. Presentación — `web/poc.css`
+### 6. Presentación — `web/styles/`
 
-El CSS mantiene la piel compartida de tarjetas, campos, botones, selectores y sliders, junto con estilos específicos de cada dominio y breakpoints responsive. La presentación no debe introducir dependencias externas.
+Los estilos se escriben en `web/styles/*.css` y el build los concatena por orden de nombre en `web/poc.css` (legible y generado) y `web/dist/ui.min.css`. El prefijo numérico fija el orden de la cascada: `00-tokens.css` define las variables de diseño (colores, radios, fuentes y tintes) para el tema oscuro y el claro (`html[data-theme="light"]`); los siguientes ficheros contienen la base, el layout, los controles compartidos y los dominios; `13-theme-tints.css` aplica el tinte de cada dominio o estado a las tarjetas activas mediante `--tint`.
+
+Fuera de `00-tokens.css` no se escriben colores literales. `web/src/theme-control.js` resuelve el tema (automático, claro u oscuro), lo guarda en `localStorage` y lo aplica en `data-theme`. La presentación no debe introducir dependencias externas.
 
 ## Bundle y orden de carga
 
 `scripts/build.js` concatena los módulos de `web/src/` en `web/poc.js` e inyecta la versión de `package.json`. El orden de `sourceFiles` es funcional: las primitivas compartidas deben cargarse antes de los componentes que las consumen; los componentes antes del registro; y el registro antes de la aplicación.
 
-A partir de ese bundle, el build genera con esbuild `web/dist/ui.min.js` y minifica `web/poc.css` en `web/dist/ui.min.css`. Son los ficheros que los ejemplos embeben con `js_include` y `css_include`. Cada módulo conserva su envoltorio UMD y el contrato global entre módulos, así que la minificación elimina espacios, comentarios y nombres locales sin cambiar el comportamiento.
+A partir de ese bundle, el build genera con esbuild `web/dist/ui.min.js` y, a partir de `web/styles/`, `web/poc.css` y `web/dist/ui.min.css`. Son los ficheros que los ejemplos embeben con `js_include` y `css_include`. Cada módulo conserva su envoltorio UMD y el contrato global entre módulos, así que la minificación elimina espacios, comentarios y nombres locales sin cambiar el comportamiento.
 
-No edites `web/poc.js` ni `web/dist/` directamente. Ejecuta `npm run build` y comprueba el resultado con `npm run build:check`. `npm run size:check` compara los ficheros embebidos con `size-budget.json`.
+No edites `web/poc.js`, `web/poc.css` ni `web/dist/` directamente. Ejecuta `npm run build` y comprueba el resultado con `npm run build:check`. `npm run size:check` compara los ficheros embebidos con `size-budget.json`.
 
 ## Pruebas y validación
 
