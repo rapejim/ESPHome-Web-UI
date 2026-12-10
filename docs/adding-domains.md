@@ -101,6 +101,10 @@ Añade pruebas en `tests/<dominio>-component.test.js`:
 
 Si la función afecta a composición o ciclo de vida, amplía también `tests/dashboard-integration.test.js`. No te limites a probar funciones aisladas: cubre al menos una ruta completa de creación, actualización y eliminación.
 
+## Dispositivo simulado
+
+Añade una entidad del nuevo dominio a `tests/fixtures/demo-device.js` (y sus capacidades `detail=all` si las usa) para verla con `npm run dev`. Después, regenera las capturas con `npm run test:visual:update` y revisa las diferencias.
+
 ## Verificación local
 
 Desde la raíz del repositorio:

@@ -1,0 +1,81 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createDevServer, applyCommand } = require("../scripts/dev-server.js");
+const { createDemoDevice } = require("./fixtures/demo-device.js");
+
+async function withServer(run) {
+  const server = createDevServer({ frozen: true });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    await run(base);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function session(base) {
+  const page = await fetch(`${base}/`);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /<esp-app><\/esp-app>/);
+  const cookie = page.headers.get("set-cookie").split(";")[0];
+  return (path, options = {}) => fetch(`${base}${path}`, { ...options, headers: { ...options.headers, cookie } });
+}
+
+test("dev server serves the embedded assets like ESPHome", async () => {
+  await withServer(async (base) => {
+    const request = await session(base);
+    const js = await request("/0.js");
+    assert.equal(js.status, 200);
+    assert.match(js.headers.get("content-type"), /javascript/);
+    assert.match((await request("/0.css")).headers.get("content-type"), /css/);
+  });
+});
+
+test("dev server answers capabilities and applies commands", async () => {
+  await withServer(async (base) => {
+    const request = await session(base);
+    const detail = await (await request("/climate/Climatizaci%C3%B3n?detail=all")).json();
+    assert.ok(detail.modes.includes("COOL"));
+    assert.equal((await request("/switch/Rel%C3%A9%20riego/turn_on", { method: "POST" })).status, 200);
+    assert.equal((await (await request("/switch/Rel%C3%A9%20riego")).json()).state, "ON");
+    assert.equal((await request("/missing/entity")).status, 404);
+  });
+});
+
+test("dev server keeps one simulated device per browser session", async () => {
+  await withServer(async (base) => {
+    const first = await session(base);
+    const second = await session(base);
+    await first("/switch/Enchufe/turn_off", { method: "POST" });
+    assert.equal((await (await first("/switch/Enchufe")).json()).state, "OFF");
+    assert.equal((await (await second("/switch/Enchufe")).json()).state, "ON");
+  });
+});
+
+test("dev server stores the dashboard configuration in memory", async () => {
+  await withServer(async (base) => {
+    const request = await session(base);
+    assert.equal((await request("/dashboard-config")).status, 404);
+    assert.equal((await request("/dashboard-config", { method: "POST", body: '{"title":"Demo"}' })).status, 202);
+    assert.equal((await request("/dashboard-config", { method: "POST", body: '{"title":"Demo"}' })).status, 204);
+    assert.deepEqual(await (await request("/dashboard-config")).json(), { title: "Demo" });
+  });
+});
+
+test("simulated commands update entity state", () => {
+  const { state } = createDemoDevice();
+  const light = state.get("light/Luz RGB");
+  applyCommand(light, "turn_on", new URLSearchParams("brightness=50&r=1&g=2&b=3"));
+  assert.equal(light.brightness, 50);
+  assert.deepEqual(light.color, { r: 1, g: 2, b: 3 });
+  const cover = state.get("cover/Persiana salón");
+  applyCommand(cover, "set", new URLSearchParams("position=0"));
+  assert.equal(cover.state, "CLOSED");
+  const select = state.get("select/Modo");
+  applyCommand(select, "set", new URLSearchParams("option=Eco"));
+  assert.equal(select.state, "Eco");
+  assert.match(applyCommand(state.get("button/Reiniciar"), "press", new URLSearchParams()), /pressed/);
+});

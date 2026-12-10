@@ -101,6 +101,10 @@ Add tests in `tests/<domain>-component.test.js`:
 
 If behavior affects composition or lifecycle, also extend `tests/dashboard-integration.test.js`. Do not test isolated functions only: cover at least one complete create, update and remove path.
 
+## Simulated device
+
+Add an entity of the new domain to `tests/fixtures/demo-device.js` (and its `detail=all` capabilities if it uses them) to see it with `npm run dev`. Then regenerate the screenshots with `npm run test:visual:update` and review the differences.
+
 ## Local verification
 
 From the repository root:

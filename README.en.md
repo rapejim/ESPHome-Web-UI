@@ -52,6 +52,25 @@ npm run size:check  # check the limits in size-budget.json
 
 `size-budget.json` sets the maximum size of each embedded file and CI fails when it is exceeded. Lower the limit whenever the bundle shrinks; raising it must be justified in the pull request. The UI has no runtime dependencies: esbuild is only used at build time.
 
+## Local preview and visual tests
+
+You do not need to flash an ESP to see the UI. `npm run dev` starts a local server that imitates ESPHome's `web_server`: it serves `/0.js` and `/0.css`, the `/events` SSE stream, the REST endpoints and `/dashboard-config`, backed by a simulated device with one entity of every supported domain ([tests/fixtures/demo-device.js](tests/fixtures/demo-device.js)). Each browser gets its own simulated device.
+
+```bash
+npm run dev                  # http://localhost:8080 with the minified files
+npm run dev -- --readable    # serve web/poc.js and web/poc.css
+npm run dev -- --frozen      # no periodic updates
+```
+
+Visual tests (Playwright) capture the dashboard on mobile (390×844), tablet (820×1180), laptop (1440×900) and desktop (1920×1080), in light and dark color schemes, and compare them with the reference screenshots in `tests/visual/__screenshots__/`. They need Chromium (`npx playwright install chromium`) and the Inter font installed, as in CI.
+
+```bash
+npm run test:visual          # compare against the reference screenshots
+npm run test:visual:update   # regenerate them after an intended visual change
+```
+
+In CI, the “Visual regression” job attaches screenshots and differences when it fails. When run manually (`workflow_dispatch`) with `update_snapshots`, it regenerates the screenshots in the CI environment and uploads them as an artifact. None of these tools is included in the firmware.
+
 ## Versioning
 
 The version is maintained in `package.json` using Semantic Versioning and injected into the UI footer by the build process.
