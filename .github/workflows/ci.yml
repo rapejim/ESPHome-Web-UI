@@ -8,6 +8,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: Regenerate the visual reference screenshots and upload them as an artifact
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -245,3 +250,42 @@ jobs:
             echo "Checking ${file}"
             node --check "${file}"
           done < <(find web -type f -name '*.js' -print0 | sort -z)
+
+  visual-regression:
+    name: Visual regression
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install build dependencies
+        run: npm ci
+
+      # Reference screenshots are rendered with Inter, the first font of the UI
+      # stylesheet, so local and CI renders match.
+      - name: Install fonts and Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-inter fonts-dejavu-core
+          npx playwright install --with-deps chromium
+
+      - name: Compare screenshots in four form factors
+        env:
+          UPDATE_SNAPSHOTS: ${{ inputs.update_snapshots && 'all' || 'none' }}
+        run: npx playwright test --update-snapshots="$UPDATE_SNAPSHOTS"
+
+      - name: Upload screenshots and differences
+        if: ${{ failure() || inputs.update_snapshots }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-regression
+          path: |
+            test-results/
+            tests/visual/__screenshots__/
+          retention-days: 14
