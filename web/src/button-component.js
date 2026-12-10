@@ -5,7 +5,7 @@ function getButtonPresentation(entity) {
   return { name: entity.name || entity.objectId || "Botón", description: entity.attributes?.device_class || "Acción" };
 }
 function createButtonCard(entity, onPress) {
-  const card = createTile(entity, "button-card", { icon: "↯" });
+  const card = createTile(entity, "button-card");
   card._tile.head.append(button("Pulsar", () => onPress(entity.id, "press"), "primary"));
   updateButtonCard(card, entity);
   return card;

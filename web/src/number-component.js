@@ -20,7 +20,7 @@ function buildNumberCommandParams(value, min, max) {
 
 // Slider when the device reports a range, number box otherwise.
 function createNumberCard(entity, onCommand) {
-  const card = createTile(entity, "number-card", { icon: "±", body: true });
+  const card = createTile(entity, "number-card", { body: true });
   const send = (value) => {
     const v = card._view, params = buildNumberCommandParams(value, v.hasRange ? v.min : null, v.hasRange ? v.max : null);
     if (!params.has("value")) return;

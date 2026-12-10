@@ -1,4 +1,5 @@
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
 
 // Drop-down selector: a toggle shows the current choice and opens a group of
 // chips. Opening one closes the others of the same tile. `decorate(value)`
@@ -9,7 +10,7 @@ function dropdown(title, decorate = (value) => [value]) {
   const current = h("span", { className: "dd-current" });
   const list = h("div", { className: "chips", role: "group", id: "dd" + ++sequence, hidden: true, onkeydown });
   const toggle = h("button", { type: "button", className: "dd-toggle", "aria-haspopup": "true", "aria-controls": list.id, "aria-expanded": "false", onclick: () => isOpen() ? close() : open(), onkeydown: onToggleKey },
-    h("span", { className: "dd-title" }, title), current, h("span", { className: "dd-chevron", "aria-hidden": "true" }, "⌄"));
+    h("span", { className: "dd-title" }, title), current, h("span", { className: "dd-chevron" }, icon("chevron-down")));
   const field = h("div", { className: "field dd" }, toggle, list);
   let selected = null, signature = "", onSelect = null;
 

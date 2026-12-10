@@ -9,7 +9,7 @@ function getSensorPresentation(entity) {
   return { title: entity.name || entity.objectId || "Sensor", value, unit, description: entity.description || "" };
 }
 function createSensorCard(entity) {
-  const card = createTile(entity, "sensor-card", { icon: "◔", value: true });
+  const card = createTile(entity, "sensor-card", { value: true });
   updateSensorCard(card, entity);
   return card;
 }

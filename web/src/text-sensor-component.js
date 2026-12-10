@@ -5,7 +5,7 @@ function getTextSensorPresentation(entity) {
   return { title: entity.name || entity.objectId || "Sensor de texto", value: raw == null || raw === "" ? "—" : String(raw), description: entity.description || "" };
 }
 function createTextSensorCard(entity) {
-  const card = createTile(entity, "text-card", { icon: "≡", value: true });
+  const card = createTile(entity, "text-card", { value: true });
   updateTextSensorCard(card, entity);
   return card;
 }

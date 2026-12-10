@@ -1,5 +1,6 @@
 /* Dashboard editor. */
 .dashboard-editor { margin: 28px 0 18px; border-color: var(--bd-2); }
+.dashboard-editor > summary svg { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
 .dashboard-editor > summary { padding: 13px 16px; color: var(--ac-2); font-size: .86rem; font-weight: 650; cursor: pointer; }
 .editor-body { display: grid; gap: 12px; padding: 12px 14px 16px; border-top: 1px solid var(--bd); }
 .editor-help, .editor-size, .editor-status { color: var(--fg-4); font-size: .72rem; }

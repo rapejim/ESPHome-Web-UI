@@ -6,7 +6,7 @@ function getBinarySensorPresentation(entity) {
   return { title: entity.name || entity.objectId || "Sensor binario", active, value: active === null ? "Desconocido" : active ? "Activo" : "Inactivo", description: entity.attributes?.device_class || entity.description || "" };
 }
 function createBinarySensorCard(entity) {
-  const card = createTile(entity, "binary-card", { icon: "◉", value: true });
+  const card = createTile(entity, "binary-card", { value: true });
   updateBinarySensorCard(card, entity);
   return card;
 }

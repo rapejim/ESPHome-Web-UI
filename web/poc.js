@@ -17,23 +17,190 @@
     }
     return el;
   }
-  function svg(paths, size = 24) {
-    const ns = "http://www.w3.org/2000/svg", icon = document.createElementNS(ns, "svg");
-    icon.setAttribute("viewBox", `0 0 ${size} ${size}`);
-    icon.setAttribute("aria-hidden", "true");
-    for (const d of paths) {
+  function svg(paths) {
+    const ns = "http://www.w3.org/2000/svg", icon2 = document.createElementNS(ns, "svg");
+    icon2.setAttribute("viewBox", "0 0 24 24");
+    icon2.setAttribute("aria-hidden", "true");
+    for (const d of paths.split("|")) {
       const path = document.createElementNS(ns, "path");
       path.setAttribute("d", d.replace("*", ""));
       if (d[0] === "*") path.setAttribute("class", "fill");
-      icon.append(path);
+      icon2.append(path);
     }
-    return icon;
+    return icon2;
   }
 
+  // web/src/icons.js
+  var circle = (x, r) => `M${x - r} 12a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0-${2 * r} 0`;
+  var SPEAKER = "M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6";
+  var GARAGE = "M3 21V9l9-6 9 6v12M7 21v-9h10v9";
+  var ARROWS_V = "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4";
+  var ARROWS_H = "M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4";
+  var BARS = ["M6 20v-3", "M12 20v-8", "M18 20V7"];
+  var ICONS = {
+    "alert": "M12 3 2 20h20zM12 10v4M12 17h.01",
+    "arrow-all": ARROWS_V + ARROWS_H,
+    "arrow-left-right": ARROWS_H,
+    "arrow-up-down": ARROWS_V,
+    "autorenew": "M20 12a8 8 0 0 1-14.5 4.6M4 12a8 8 0 0 1 14.5-4.6M19 3v5h-5M5 21v-5h5",
+    "battery": "M10 2h4M7 4h10v17H7z|*M9 12h6v7H9z",
+    "chevron-down": "M6 9l6 6 6-6",
+    "circle-double": circle(12, 9) + "|*" + circle(12, 4),
+    "clock": circle(12, 9) + "M12 7v5l3 2",
+    "cloud": "M7 19a4 4 0 0 1-.6-8A6 6 0 0 1 18 10.5a4.3 4.3 0 0 1-.5 8.5z",
+    "dots-horizontal": "*" + circle(5, 1.6) + circle(12, 1.6) + circle(19, 1.6),
+    "door": "M3 21h18M6 21V3h12v18M14 12h.01",
+    "door-open": "M3 21h18M6 21V3h12v18M6 3l7 3v15M11 13h.01",
+    "fan": "M12 12c-.75-6 5.25-9 8.25-5.25 2.25 3-.75 6.75-5.25 6M12 12c6-.75 9 5.25 5.25 8.25-3 2.25-6.75-.75-6-5.25M12 12c.75 6-5.25 9-8.25 5.25-2.25-3 .75-6.75 5.25-6M12 12c-6 .75-9-5.25-5.25-8.25 3-2.25 6.75.75 6 5.25",
+    "fan-speed-1": BARS[0],
+    "fan-speed-2": BARS[0] + BARS[1],
+    "fan-speed-3": BARS.join(""),
+    "fire": "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-5 1-8",
+    "flash": "M13 2 4 14h7l-1 8 9-12h-7z",
+    "format-list-bulleted": "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+    "garage": GARAGE + "M7 15h10M7 18h10",
+    "garage-open": GARAGE + "M7 15h10",
+    "gauge": "M4 17a8 8 0 1 1 16 0M12 17l4-5",
+    "gesture-tap": "M9 14V6a2 2 0 0 1 4 0v5l4.4.9a2 2 0 0 1 1.6 2.3L18 21h-8l-4-5a1.6 1.6 0 0 1 2.5-2z",
+    "heart": "M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.4 12 20 12 20",
+    "home": "M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6",
+    "leaf": "M5 19C5 10 10 5 20 4c-1 10-6 15-15 15M5 19l8-8",
+    "lightbulb": "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.4.3.6.8.6 1.2v1h6v-1c0-.4.2-.9.6-1.2A6 6 0 0 0 12 3",
+    "lock": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+    "lock-open": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.7-1.5",
+    "minus": "M5 12h14",
+    "motion-sensor": "M12 4.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 8l-2 7 3 2 1 4M11 15l-3 6M8 11l3-3 4 1 2 3",
+    "plus-minus": "M12 3v8M8 7h8M8 18h8",
+    "power": "M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0",
+    "power-plug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
+    "restart": "M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 3.5v5h5",
+    "snowflake": "M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2",
+    "target": circle(12, 9) + circle(12, 4) + "M12 12h.01",
+    "text": "M5 6h14M5 11h14M5 16h9",
+    "theme-light-dark": circle(12, 8.5) + "|*M12 3.5a8.5 8.5 0 0 1 0 17z",
+    "thermometer": "M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0M12 9v8",
+    "toggle-switch": "M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7|*" + circle(16.5, 2.5),
+    "tune": "M4 7h10M18 7h2M16 5v4M4 17h2M10 17h10M8 15v4",
+    "update": "M12 3v12M7 10l5 5 5-5M5 21h14",
+    "valve": "M3 8v8l9-4zM21 8v8l-9-4zM12 12V5M9 4h6",
+    "volume-high": SPEAKER + "M19 6a8 8 0 0 1 0 12",
+    "volume-low": SPEAKER,
+    "weather-night": "M20 14.5A8.5 8.5 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z",
+    "weather-sunny": circle(12, 4) + "M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6",
+    "water": "M12 3c-3 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-3-7-6-11",
+    "weather-windy": "M3 8h10a3 3 0 1 0-3-3M3 16h13a3 3 0 1 1-3 3M3 12h17",
+    "wifi": "M2 8.5a14 14 0 0 1 20 0M5 12a9 9 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01",
+    "window-closed": "M4 3h16v18H4zM12 3v18M4 12h16",
+    "window-open": "M4 3h16v18H4zM4 3l6 3v15M20 3l-6 3v15",
+    "window-shutter": "M3 4h18M5 4v16M19 4v16M5 8h14M5 12h14M5 16h14"
+  };
+  var icon = (name) => svg(ICONS[name]);
+
+  // web/src/icon-map.js
+  var DOMAINS = {
+    sensor: "gauge",
+    text_sensor: "text",
+    binary_sensor: "circle-double",
+    switch: "toggle-switch",
+    button: "gesture-tap",
+    light: "lightbulb",
+    fan: "fan",
+    cover: "window-shutter",
+    climate: "thermometer",
+    number: "plus-minus",
+    select: "format-list-bulleted",
+    lock: "lock",
+    valve: "valve"
+  };
+  var CLASSES = {};
+  for (const [icon2, list3] of Object.entries({
+    "thermometer": "temperature",
+    "water": "humidity moisture water precipitation volume_storage",
+    "battery": "battery battery_charging",
+    "wifi": "signal_strength connectivity",
+    "flash": "energy power voltage current apparent_power reactive_power power_factor",
+    "weather-sunny": "illuminance light",
+    "cloud": "aqi co co2 carbon_dioxide carbon_monoxide gas smoke pm1 pm25 pm10 nitrogen_dioxide volatile_organic_compounds",
+    "clock": "duration timestamp date",
+    "alert": "problem safety tamper",
+    "volume-high": "sound sound_pressure",
+    "motion-sensor": "motion moving occupancy presence",
+    "door": "door gate opening",
+    "window-closed": "window",
+    "garage": "garage garage_door",
+    "lock": "lock",
+    "window-shutter": "awning blind curtain damper shade shutter",
+    "power-plug": "outlet plug",
+    "toggle-switch": "switch",
+    "restart": "restart",
+    "update": "update",
+    "fire": "heat",
+    "snowflake": "cold",
+    "gauge": "pressure atmospheric_pressure"
+  })) for (const name of list3.split(" ")) CLASSES[name] = icon2;
+  var OPEN = { "door": "door-open", "window-closed": "window-open", "garage": "garage-open", "lock": "lock-open" };
+  var ALIASES = {
+    "power-socket-eu": "power-plug",
+    "water-percent": "water",
+    "thermostat": "thermometer",
+    "blinds": "window-shutter",
+    "run": "motion-sensor",
+    "walk": "motion-sensor",
+    "lightning-bolt": "flash",
+    "brightness-5": "weather-sunny",
+    "timer": "clock",
+    "molecule-co2": "cloud",
+    "signal": "wifi",
+    "window-open-variant": "window-open"
+  };
+  var OPTIONS = {
+    OFF: "power",
+    ON: "power",
+    HEAT: "fire",
+    COOL: "snowflake",
+    AUTO: "autorenew",
+    HEAT_COOL: "thermometer",
+    FAN_ONLY: "fan",
+    DRY: "water",
+    LOW: "fan-speed-1",
+    MEDIUM: "fan-speed-2",
+    MIDDLE: "fan-speed-2",
+    HIGH: "fan-speed-3",
+    QUIET: "volume-low",
+    FOCUS: "target",
+    DIFFUSE: "weather-windy",
+    BOTH: "arrow-all",
+    VERTICAL: "arrow-up-down",
+    HORIZONTAL: "arrow-left-right",
+    NONE: "minus",
+    ECO: "leaf",
+    AWAY: "motion-sensor",
+    BOOST: "flash",
+    COMFORT: "heart",
+    HOME: "home",
+    SLEEP: "weather-night",
+    ACTIVITY: "motion-sensor"
+  };
+  var isOpen = (state) => ["ON", "TRUE", "OPEN", "OPENING", "UNLOCKED", "UNLOCKING"].includes(String(state).toUpperCase());
+  function iconFor(entity) {
+    const a = entity.attributes || {};
+    const own = /^mdi:(.+)$/.exec(a.icon)?.[1];
+    if (own) for (const name of [own, own.replace(/-(outline|variant)$/, "")]) {
+      const icon3 = ALIASES[name] || name;
+      if (ICONS[icon3]) return icon3;
+    }
+    const icon2 = CLASSES[a.device_class];
+    if (icon2) return OPEN[icon2] && isOpen(entity.state) ? OPEN[icon2] : icon2;
+    if (entity.domain === "climate" && a.mode !== "OFF" && OPTIONS[a.mode]) return OPTIONS[a.mode];
+    if (entity.domain === "lock") return isOpen(entity.state) ? "lock-open" : "lock";
+    return DOMAINS[entity.domain] || "dots-horizontal";
+  }
+  var optionIcon = (value) => OPTIONS[value] || null;
+
   // web/src/tile.js
-  function createTile(entity, kind, { icon = "", value = false, body = false } = {}) {
+  function createTile(entity, kind, { value = false, body = false } = {}) {
     const t = {
-      icon: h("span", { className: "tile-icon", "aria-hidden": "true" }, icon),
+      icon: h("span", { className: "tile-icon", "aria-hidden": "true" }),
       name: h("h3", { className: "tile-name" }),
       state: h("p", { className: "tile-state" })
     };
@@ -43,7 +210,12 @@
     card.append(t.name, t.state);
     if (body) card.append(t.body = h("div", { className: "tile-body" }));
     card._tile = t;
+    setIcon(card, entity);
     return card;
+  }
+  function setIcon(card, entity) {
+    const t = card._tile, name = iconFor(entity);
+    if (t && t.iconName !== name) t.icon.replaceChildren(icon(t.iconName = name));
   }
   var text = (value) => value == null ? "" : String(value);
   function setTile(card, { name, state, value, unit: unit2, active, size }) {
@@ -73,7 +245,7 @@
     return { title: entity.name || entity.objectId || "Sensor", value, unit: unit2, description: entity.description || "" };
   }
   function createSensorCard(entity) {
-    const card = createTile(entity, "sensor-card", { icon: "◔", value: true });
+    const card = createTile(entity, "sensor-card", { value: true });
     updateSensorCard(card, entity);
     return card;
   }
@@ -88,7 +260,7 @@
     return { title: entity.name || entity.objectId || "Sensor de texto", value: raw == null || raw === "" ? "—" : String(raw), description: entity.description || "" };
   }
   function createTextSensorCard(entity) {
-    const card = createTile(entity, "text-card", { icon: "≡", value: true });
+    const card = createTile(entity, "text-card", { value: true });
     updateTextSensorCard(card, entity);
     return card;
   }
@@ -105,7 +277,7 @@
     return { title: entity.name || entity.objectId || "Sensor binario", active, value: active === null ? "Desconocido" : active ? "Activo" : "Inactivo", description: entity.attributes?.device_class || entity.description || "" };
   }
   function createBinarySensorCard(entity) {
-    const card = createTile(entity, "binary-card", { icon: "◉", value: true });
+    const card = createTile(entity, "binary-card", { value: true });
     updateBinarySensorCard(card, entity);
     return card;
   }
@@ -183,7 +355,7 @@
     return { name: entity.name || entity.objectId || "Interruptor", isOn: isOn ? true : isOff ? false : null, state: isOn ? "Encendido" : isOff ? "Apagado" : "Desconocido", action: isOn ? "turn_off" : "turn_on" };
   }
   function createSwitchCard(entity, onCommand) {
-    const card = createTile(entity, "switch-card", { icon: "⏻" });
+    const card = createTile(entity, "switch-card");
     card._toggle = toggle(entity.name, () => onCommand(entity.id, card._action || "turn_on"));
     card._tile.head.append(card._toggle);
     updateSwitchCard(card, entity);
@@ -202,7 +374,7 @@
     return { name: entity.name || entity.objectId || "Botón", description: entity.attributes?.device_class || "Acción" };
   }
   function createButtonCard(entity, onPress) {
-    const card = createTile(entity, "button-card", { icon: "↯" });
+    const card = createTile(entity, "button-card");
     card._tile.head.append(button("Pulsar", () => onPress(entity.id, "press"), "primary"));
     updateButtonCard(card, entity);
     return card;
@@ -219,14 +391,14 @@
     const list3 = h("div", { className: "chips", role: "group", id: "dd" + ++sequence, hidden: true, onkeydown });
     const toggle2 = h(
       "button",
-      { type: "button", className: "dd-toggle", "aria-haspopup": "true", "aria-controls": list3.id, "aria-expanded": "false", onclick: () => isOpen() ? close() : open(), onkeydown: onToggleKey },
+      { type: "button", className: "dd-toggle", "aria-haspopup": "true", "aria-controls": list3.id, "aria-expanded": "false", onclick: () => isOpen2() ? close() : open(), onkeydown: onToggleKey },
       h("span", { className: "dd-title" }, title),
       current,
-      h("span", { className: "dd-chevron", "aria-hidden": "true" }, "⌄")
+      h("span", { className: "dd-chevron" }, icon("chevron-down"))
     );
     const field = h("div", { className: "field dd" }, toggle2, list3);
     let selected = null, signature = "", onSelect = null;
-    const isOpen = () => toggle2.getAttribute("aria-expanded") === "true";
+    const isOpen2 = () => toggle2.getAttribute("aria-expanded") === "true";
     const chips = () => [...list3.children];
     function close(restoreFocus) {
       toggle2.setAttribute("aria-expanded", "false");
@@ -246,7 +418,7 @@
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         open(true);
-      } else if (event.key === "Escape" && isOpen()) {
+      } else if (event.key === "Escape" && isOpen2()) {
         event.preventDefault();
         close();
       }
@@ -286,7 +458,7 @@
       if (!options.length) close();
     }
     field._close = close;
-    return { field, update, open, close, isOpen };
+    return { field, update, open, close, isOpen: isOpen2 };
   }
 
   // web/src/draft.js
@@ -495,9 +667,8 @@
     if (o.supportsOscillation) p.set("oscillation", o.oscillation ? "ON" : "OFF");
     return p;
   }
-  var ICON = ["M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7", "*M18.4 16a2.4 2.4 0 1 1-4.8 0a2.4 2.4 0 1 1 4.8 0"];
   function createFanCard(e, send) {
-    const card = createTile(e, "fan-card", { icon: svg(ICON, 32), body: true });
+    const card = createTile(e, "fan-card", { body: true });
     const schedule = () => later(card, "send", () => {
       const o = { ...card._view, speedLevel: sliderValue(card._speed), oscillation: card._osc.getAttribute("aria-checked") === "true" };
       hold(card, { speed: o.speedLevel, osc: o.oscillation });
@@ -532,7 +703,6 @@
   var list2 = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.length))] : [];
   var number = num;
   var LABELS = { HEATING: "Calentando", COOLING: "Enfriando", IDLE: "En reposo", DRYING: "Deshumidificando", FAN: "Ventilando", OFF: "Apagado", HEAT: "Calor", COOL: "Frío", AUTO: "Automático", HEAT_COOL: "Calor / frío", FAN_ONLY: "Solo ventilador", DRY: "Deshumidificar", ON: "Encendido", LOW: "Bajo", MEDIUM: "Medio", HIGH: "Alto", MIDDLE: "Intermedio", FOCUS: "Dirigido", DIFFUSE: "Difuso", QUIET: "Silencioso", BOTH: "Ambos", VERTICAL: "Vertical", HORIZONTAL: "Horizontal", NONE: "Ninguno", ECO: "Eco", AWAY: "Ausente", BOOST: "Potencia", COMFORT: "Confort", HOME: "Casa", SLEEP: "Sueño", ACTIVITY: "Actividad" };
-  var ICONS = { OFF: "⏻", HEAT: "☀", COOL: "❄", AUTO: "A", HEAT_COOL: "↔", FAN_ONLY: "✣", DRY: "💧", ON: "⏻", LOW: "Ⅰ", MEDIUM: "Ⅱ", HIGH: "Ⅲ", MIDDLE: "Ⅱ", QUIET: "◌", FOCUS: "➤", DIFFUSE: "✣", BOTH: "↕", VERTICAL: "↕", HORIZONTAL: "↔", NONE: "—", ECO: "♧", AWAY: "⌂", BOOST: "⚡", COMFORT: "♥", HOME: "⌂", SLEEP: "☾", ACTIVITY: "↗" };
   function getClimatePresentation(entity) {
     const a = entity.attributes || {}, modes = list2(a.modes), fanModes = list2([...a.fan_modes || [], ...a.custom_fan_modes || []]), swingModes = list2(a.swing_modes), presets = list2([...a.presets || [], ...a.custom_presets || []]);
     const low = number(a.target_temperature_low), high = number(a.target_temperature_high), target = number(a.target_temperature);
@@ -548,11 +718,11 @@
     return p;
   }
   var label = (value) => LABELS[value] || String(value).replaceAll("_", " ");
-  var decorate = (value) => [value === "OFF" || value === "ON" ? svg(["M12 2v10M6.2 6.2a8 8 0 1 0 11.6 0"]) : ICONS[value] || "•", " " + label(value)];
+  var decorate = (value) => [optionIcon(value) && icon(optionIcon(value)), label(value)];
   var FIELDS = [["mode", "Modo", "modes"], ["fan_mode", "Ventilador", "fanModes", "fanMode"], ["swing_mode", "Oscilación", "swingModes", "swingMode"], ["preset", "Programa", "presets", "preset"]];
   var TARGETS = [["target_temperature", "Temperatura objetivo", "targetTemperature"], ["target_temperature_low", "Temperatura mínima", "targetLow"], ["target_temperature_high", "Temperatura máxima", "targetHigh"]];
   function createClimateCard(entity, onCommand) {
-    const card = createTile(entity, "climate-card", { icon: "♨", value: true, body: true });
+    const card = createTile(entity, "climate-card", { value: true, body: true });
     const send = (values) => {
       if (!values.mode && !values.fan_mode && !values.swing_mode && !values.preset) hold(card, values, 5e3);
       onCommand(entity.id, "set", buildClimateCommandParams(values));
@@ -627,7 +797,7 @@
   }
   var percent2 = (value) => Math.round(value) + " %";
   function createCoverCard(entity, onCommand) {
-    const card = createTile(entity, "cover-card", { icon: "▤", body: true });
+    const card = createTile(entity, "cover-card", { body: true });
     const command = (action) => () => onCommand(entity.id, action);
     const sendSlider = (key) => (value) => later(card, key, () => {
       hold(card, { [key]: value / 100 });
@@ -688,7 +858,7 @@
     return p;
   }
   function createNumberCard(entity, onCommand) {
-    const card = createTile(entity, "number-card", { icon: "±", body: true });
+    const card = createTile(entity, "number-card", { body: true });
     const send = (value) => {
       const v = card._view, params = buildNumberCommandParams(value, v.hasRange ? v.min : null, v.hasRange ? v.max : null);
       if (!params.has("value")) return;
@@ -725,7 +895,7 @@
     return p;
   }
   function createSelectCard(entity, onCommand) {
-    const card = createTile(entity, "select-card", { icon: "☷", body: true });
+    const card = createTile(entity, "select-card", { body: true });
     card._dropdown = dropdown("Opción");
     card._choose = (option) => {
       const params = buildSelectCommandParams(option, card._options || []);
@@ -749,7 +919,7 @@
 
   // web/src/generic-component.js
   function createGenericCard(entity) {
-    const card = createTile(entity, "generic-card", { icon: "•", value: true });
+    const card = createTile(entity, "generic-card", { value: true });
     updateGenericCard(card, entity);
     return card;
   }
@@ -806,7 +976,10 @@
     for (const [domain, [create, update, loadDetails = false]] of Object.entries(cards)) {
       components[domain] = {
         create: (entity, context) => create(entity, context.command, context.api),
-        update: (instance, entity, context) => update(instance, entity, context.command, context.api),
+        update: (instance, entity, context) => {
+          update(instance, entity, context.command, context.api);
+          setIcon(instance, entity);
+        },
         dispose: disposeComponentCard,
         loadDetails
       };
@@ -908,7 +1081,7 @@
       const groups = cloneGroups(this.config.groups || []);
       const domains = [...new Set([...BASE_DOMAINS, ...this.entities.map((entity) => entity.domain), ...groups.flatMap((group) => group.domains || [])].filter((domain) => typeof domain === "string" && domain.length))].sort((a, b) => a.localeCompare(b, "es"));
       const details = h("details", { className: "dashboard-editor" });
-      details.append(h("summary", null, "⚙ Configurar dashboard"));
+      details.append(h("summary", null, icon("tune"), " Configurar dashboard"));
       const body = h("div", { className: "editor-body" });
       body.append(h("p", { className: "editor-help" }, "Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
       const name = h("input", { type: "text", maxLength: "48", className: "input", value: this.config.deviceName || "" });
@@ -1385,11 +1558,7 @@
   var THEME_CHOICES = ["auto", "light", "dark"];
   var THEME_LABELS = { auto: "Auto", light: "Claro", dark: "Oscuro" };
   var THEME_NAMES = { auto: "automático", light: "claro", dark: "oscuro" };
-  var THEME_ICONS = {
-    auto: ["M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0", "*M12 3.5a8.5 8.5 0 0 1 0 17z"],
-    light: ["M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"],
-    dark: ["M20 14.5A8.5 8.5 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"]
-  };
+  var THEME_ICONS = { auto: "theme-light-dark", light: "weather-sunny", dark: "weather-night" };
   function readThemeChoice(storage) {
     try {
       const value = storage?.getItem(THEME_STORAGE_KEY);
@@ -1407,7 +1576,7 @@
       const theme = resolveTheme(choice, !!media?.matches);
       if (target) target.dataset.theme = theme;
       if (button2) {
-        button2.replaceChildren(svg(THEME_ICONS[choice]), h("span", { className: "theme-label" }, THEME_LABELS[choice]));
+        button2.replaceChildren(icon(THEME_ICONS[choice]), h("span", { className: "theme-label" }, THEME_LABELS[choice]));
         button2.setAttribute("aria-label", `Tema ${THEME_NAMES[choice]}. Cambiar tema`);
         button2.title = `Tema: ${THEME_NAMES[choice]}`;
       }
@@ -1502,7 +1671,7 @@
           )
         ),
         this._editor = h("dashboard-editor"),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.30.0"), " · Sin servicios externos")
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.31.0"), " · Sin servicios externos")
       ));
       this._sections = sections;
       this._logs = logs;

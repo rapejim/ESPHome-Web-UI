@@ -16,13 +16,13 @@ function h(tag, props, ...children) {
   return el;
 }
 
-// Inline SVG icon from path data (stroked with currentColor; a leading "*"
-// fills the path instead).
-function svg(paths, size = 24) {
+// Inline SVG icon from path data: paths separated by "|", stroked with
+// currentColor; a leading "*" fills the path instead (see icons.js).
+function svg(paths) {
   const ns = "http://www.w3.org/2000/svg", icon = document.createElementNS(ns, "svg");
-  icon.setAttribute("viewBox", `0 0 ${size} ${size}`);
+  icon.setAttribute("viewBox", "0 0 24 24");
   icon.setAttribute("aria-hidden", "true");
-  for (const d of paths) {
+  for (const d of paths.split("|")) {
     const path = document.createElementNS(ns, "path");
     path.setAttribute("d", d.replace("*", ""));
     if (d[0] === "*") path.setAttribute("class", "fill");

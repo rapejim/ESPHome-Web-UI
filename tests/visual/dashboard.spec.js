@@ -106,7 +106,7 @@ test("an entity tile size can be changed in the editor", async ({ page }) => {
   await openDashboard(page, "dark");
   const sensor = page.locator('[data-entity-id="sensor/Consumo"]');
   await expect(sensor).toHaveAttribute("data-size", "1x1");
-  await page.getByText("⚙ Configurar dashboard").click();
+  await page.getByText("Configurar dashboard").click();
   await page.getByText("Entidades", { exact: true }).click();
   const row = page.locator(".editor-entity", { hasText: "sensor/Consumo" });
   const height = (await sensor.boundingBox()).height;

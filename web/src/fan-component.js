@@ -1,4 +1,3 @@
-import { svg } from "./dom.js";
 import { toggle, setToggle, toggleRow, slider, setSlider, sliderValue } from "./controls.js";
 import { later, hold, pick } from "./draft.js";
 import { createTile, setTile } from "./tile.js";
@@ -22,10 +21,8 @@ function buildFanCommandParams(o) {
   if (o.supportsOscillation) p.set("oscillation", o.oscillation ? "ON" : "OFF");
   return p;
 }
-const ICON = ["M16 16c-1-8 7-12 11-7 3 4-1 9-7 8M16 16c8-1 12 7 7 11-4 3-9-1-8-7M16 16c1 8-7 12-11 7-3-4 1-9 7-8M16 16C8 17 4 9 9 5c4-3 9 1 8 7", "*M18.4 16a2.4 2.4 0 1 1-4.8 0a2.4 2.4 0 1 1 4.8 0"];
-
 function createFanCard(e, send) {
-  const card = createTile(e, "fan-card", { icon: svg(ICON, 32), body: true });
+  const card = createTile(e, "fan-card", { body: true });
   const schedule = () => later(card, "send", () => {
     const o = { ...card._view, speedLevel: sliderValue(card._speed), oscillation: card._osc.getAttribute("aria-checked") === "true" };
     hold(card, { speed: o.speedLevel, osc: o.oscillation });

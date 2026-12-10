@@ -8,7 +8,7 @@ function getSwitchPresentation(entity) {
   return { name: entity.name || entity.objectId || "Interruptor", isOn: isOn ? true : isOff ? false : null, state: isOn ? "Encendido" : isOff ? "Apagado" : "Desconocido", action: isOn ? "turn_off" : "turn_on" };
 }
 function createSwitchCard(entity, onCommand) {
-  const card = createTile(entity, "switch-card", { icon: "⏻" });
+  const card = createTile(entity, "switch-card");
   card._toggle = toggle(entity.name, () => onCommand(entity.id, card._action || "turn_on"));
   card._tile.head.append(card._toggle);
   updateSwitchCard(card, entity);

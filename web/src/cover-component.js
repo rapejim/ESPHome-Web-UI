@@ -35,7 +35,7 @@ function buildCoverCommandParams({ position, tilt } = {}) {
 const percent = (value) => Math.round(value) + " %";
 
 function createCoverCard(entity, onCommand) {
-  const card = createTile(entity, "cover-card", { icon: "▤", body: true });
+  const card = createTile(entity, "cover-card", { body: true });
   const command = (action) => () => onCommand(entity.id, action);
   const sendSlider = (key) => (value) => later(card, key, () => {
     hold(card, { [key]: value / 100 });

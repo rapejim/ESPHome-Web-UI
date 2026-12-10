@@ -1,4 +1,5 @@
-import { svg } from "./dom.js";
+import { icon } from "./icons.js";
+import { optionIcon } from "./icon-map.js";
 import { num, slider, setSlider } from "./controls.js";
 import { dropdown } from "./option-control.js";
 import { hold, pick } from "./draft.js";
@@ -7,7 +8,6 @@ import { createTile, setTile } from "./tile.js";
 const list = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.length))] : [];
 const number = num;
 const LABELS={HEATING:"Calentando",COOLING:"Enfriando",IDLE:"En reposo",DRYING:"Deshumidificando",FAN:"Ventilando",OFF:"Apagado",HEAT:"Calor",COOL:"Frío",AUTO:"Automático",HEAT_COOL:"Calor / frío",FAN_ONLY:"Solo ventilador",DRY:"Deshumidificar",ON:"Encendido",LOW:"Bajo",MEDIUM:"Medio",HIGH:"Alto",MIDDLE:"Intermedio",FOCUS:"Dirigido",DIFFUSE:"Difuso",QUIET:"Silencioso",BOTH:"Ambos",VERTICAL:"Vertical",HORIZONTAL:"Horizontal",NONE:"Ninguno",ECO:"Eco",AWAY:"Ausente",BOOST:"Potencia",COMFORT:"Confort",HOME:"Casa",SLEEP:"Sueño",ACTIVITY:"Actividad"};
-const ICONS={OFF:"⏻",HEAT:"☀",COOL:"❄",AUTO:"A",HEAT_COOL:"↔",FAN_ONLY:"✣",DRY:"💧",ON:"⏻",LOW:"Ⅰ",MEDIUM:"Ⅱ",HIGH:"Ⅲ",MIDDLE:"Ⅱ",QUIET:"◌",FOCUS:"➤",DIFFUSE:"✣",BOTH:"↕",VERTICAL:"↕",HORIZONTAL:"↔",NONE:"—",ECO:"♧",AWAY:"⌂",BOOST:"⚡",COMFORT:"♥",HOME:"⌂",SLEEP:"☾",ACTIVITY:"↗"};
 
 function getClimatePresentation(entity){
   const a=entity.attributes||{},modes=list(a.modes),fanModes=list([...(a.fan_modes||[]),...(a.custom_fan_modes||[])]),swingModes=list(a.swing_modes),presets=list([...(a.presets||[]),...(a.custom_presets||[])]);
@@ -21,15 +21,14 @@ function buildClimateCommandParams(values = {}) {
   return p;
 }
 const label = (value) => LABELS[value] || String(value).replaceAll("_", " ");
-// Chip content: icon and translated label. Power states use an SVG so they
-// render the same with every font.
-const decorate = (value) => [value === "OFF" || value === "ON" ? svg(["M12 2v10M6.2 6.2a8 8 0 1 0 11.6 0"]) : ICONS[value] || "•", " " + label(value)];
+// Chip content: icon (when the option has one) and translated label.
+const decorate = (value) => [optionIcon(value) && icon(optionIcon(value)), label(value)];
 
 const FIELDS = [["mode", "Modo", "modes"], ["fan_mode", "Ventilador", "fanModes", "fanMode"], ["swing_mode", "Oscilación", "swingModes", "swingMode"], ["preset", "Programa", "presets", "preset"]];
 const TARGETS = [["target_temperature", "Temperatura objetivo", "targetTemperature"], ["target_temperature_low", "Temperatura mínima", "targetLow"], ["target_temperature_high", "Temperatura máxima", "targetHigh"]];
 
 function createClimateCard(entity, onCommand) {
-  const card = createTile(entity, "climate-card", { icon: "♨", value: true, body: true });
+  const card = createTile(entity, "climate-card", { value: true, body: true });
   const send = (values) => {
     if (!values.mode && !values.fan_mode && !values.swing_mode && !values.preset) hold(card, values, 5000);
     onCommand(entity.id, "set", buildClimateCommandParams(values));
