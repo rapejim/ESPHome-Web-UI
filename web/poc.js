@@ -414,6 +414,32 @@
     }
     if (size) card.dataset.size = size;
   }
+  var TREND = 60;
+  function setTrend(card, n, now = Date.now()) {
+    const t = card._tile;
+    if (n === false) {
+      t.spark?.remove();
+      t.spark = t.trend = null;
+      return;
+    }
+    if (typeof n !== "number" || !Number.isFinite(n)) return;
+    const s = t.trend || (t.trend = { v: [], at: -1e9 });
+    if (Math.abs(now - s.at) < 1e3) {
+      s.v[s.v.length - 1] = n;
+      return;
+    }
+    s.at = now;
+    if (s.v.push(n) > TREND) s.v.shift();
+    if (s.v.length < 2) return;
+    if (!t.spark) {
+      const ns = "http://www.w3.org/2000/svg", spark = t.spark = document.createElementNS(ns, "svg");
+      for (const [key, value] of [["class", "spark"], ["viewBox", `0 0 ${TREND - 1} 20`], ["preserveAspectRatio", "none"], ["aria-hidden", "true"]]) spark.setAttribute(key, value);
+      spark.append(t.line = document.createElementNS(ns, "polyline"));
+      card.prepend(spark);
+    }
+    const min = Math.min(...s.v), span = Math.max(...s.v) - min || 1, x0 = TREND - s.v.length;
+    t.line.setAttribute("points", s.v.map((v, i) => `${x0 + i},${(19 - (v - min) / span * 18).toFixed(1)}`).join(" "));
+  }
 
   // web/src/light-component.js
   var channel = (value) => clamp(Math.round(num(value) ?? 0), 0, 255);
@@ -875,6 +901,7 @@
       const v = card._view = d.read(entity);
       card._entity = entity;
       setTile(card, v);
+      if ("trend" in v) setTrend(card, entity.spark !== false && v.trend);
       for (const control of controls) UPDATE[control]?.(card, v, d);
       if (controls.length === 1 && controls[0] === "options") card.hidden = !v.options.length;
     }
@@ -902,16 +929,26 @@
   var ALARM = { DISARMED: "Desarmada", ARMED_HOME: "En casa", ARMED_AWAY: "Ausente", ARMED_NIGHT: "Noche", ARMED_VACATION: "Vacaciones", PENDING: "Pendiente", ARMING: "Armando…", DISARMING: "Desarmando…", TRIGGERED: "¡Disparada!" };
   var UPDATE2 = { "NO UPDATE": "Al día", "UPDATE AVAILABLE": "Actualización disponible", INSTALLING: "Instalando…" };
   var HEATER = { OFF: "Apagado", ECO: "Eco", ELECTRIC: "Eléctrico", PERFORMANCE: "Rendimiento", HIGH_DEMAND: "Alta demanda", HEAT_PUMP: "Bomba de calor", GAS: "Gas" };
+  function duration(s) {
+    const d = Math.floor(s / 86400), hours = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+    return d ? `${d}d ${hours}h` : hours ? `${hours}h ${m}m` : `${m}m`;
+  }
   var list3 = (value) => Array.isArray(value) ? value.filter((x) => typeof x === "string") : [];
   var datetime = (kind, input, fallback) => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size: "2x1", input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
   var DOMAINS2 = {
     // ESPHome sends the state already formatted ("22.4 °C"); the unit is shown
     // small next to the number, so it is removed from the value.
+    // Durations in seconds (uptime) read as days, hours and minutes.
     sensor: { kind: "sensor", value: true, read(e) {
-      const unit2 = unitOf(e.attributes || {});
-      let value = text2(e.state);
+      const a = e.attributes || {};
+      let unit2 = unitOf(a), value = text2(e.state);
       if (unit2 && value.endsWith(unit2)) value = value.slice(0, -unit2.length).trim();
-      return { name: nameOf(e, "Sensor"), value, unit: unit2, state: e.description || "", size: "1x1" };
+      const n = num(value);
+      if (unit2 === "s" && a.device_class === "duration" && n !== null) {
+        value = duration(n);
+        unit2 = "";
+      }
+      return { name: nameOf(e, "Sensor"), value, unit: unit2, state: e.description || "", size: "1x1", trend: n };
     } },
     // Long texts take a wide tile.
     text_sensor: { kind: "text", value: true, read(e) {
@@ -932,7 +969,7 @@
     number: { kind: "number", control: "range", read(e) {
       const a = e.attributes || {}, value = num(a.value) ?? num(e.state), step = num(a.step);
       const range = { value, min: num(a.min_value) ?? num(a.min), max: num(a.max_value) ?? num(a.max), step: step > 0 ? step : 1, unit: unitOf(a), box: a.mode === 1 || a.mode === "box" };
-      return { name: nameOf(e, "Número"), state: value === null ? "Sin valor" : "", size: "2x1", range };
+      return { name: nameOf(e, "Número"), state: value === null ? "Sin valor" : "", size: "2x1", range, trend: value };
     } },
     select: { kind: "select", control: "options", read(e) {
       const a = e.attributes || {};
@@ -1061,7 +1098,7 @@
   }
 
   // web/src/dashboard-config.js
-  var DASHBOARD_CONFIG = { deviceName: "", subtitle: "", showUnconfiguredEntities: true, groups: [
+  var DASHBOARD_CONFIG = { deviceName: "", subtitle: "", showUnconfiguredEntities: true, sparklines: true, groups: [
     { id: "readings", title: "Estado ambiental", domains: ["sensor", "text_sensor", "event"], order: 10 },
     { id: "binary", title: "Sensores binarios", domains: ["binary_sensor"], order: 20 },
     { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover", "lock", "valve", "text", "date", "time", "datetime", "update", "alarm_control_panel", "water_heater"], order: 30 }
@@ -1081,6 +1118,7 @@
       deviceName: typeof saved.deviceName === "string" ? saved.deviceName : base.deviceName,
       subtitle: typeof saved.subtitle === "string" ? saved.subtitle : base.subtitle,
       showUnconfiguredEntities: typeof saved.showUnconfiguredEntities === "boolean" ? saved.showUnconfiguredEntities : base.showUnconfiguredEntities,
+      sparklines: saved.sparklines !== false,
       groups,
       entities: { ...base.entities, ...entities }
     };
@@ -1090,17 +1128,30 @@
     if (typeof a.sorting_group === "string" && a.sorting_group.trim()) return { id: "sg:" + a.sorting_group.trim(), title: a.sorting_group.trim(), order: 500 };
     if ([1, 2, "config", "diagnostic"].includes(a.entity_category)) return SYSTEM_GROUP;
   }
+  function isTopEntity({ domain, attributes: a = {} }) {
+    return domain === "sensor" ? [2, "diagnostic"].includes(a.entity_category) && ["temperature", "signal_strength", "duration"].includes(a.device_class) : domain === "button" && ([1, "config"].includes(a.entity_category) || a.device_class === "restart");
+  }
   function getDashboardEntityConfig(entity, config = DASHBOARD_CONFIG) {
     const custom = config.entities?.[entity.id] || {}, compatible = config.groups.filter((g) => g.domains.includes(entity.domain)), a = entity.attributes;
     const group = compatible.find((g) => g.id === custom.group) || metaGroup(a) || compatible[0] || { id: "other", title: "Otras entidades", order: 1e3 };
     const order = [custom.order, a?.sorting_weight].find((v) => v !== void 0 && v !== null && v !== "" && Number.isFinite(Number(v)));
-    return { visible: custom.visible === void 0 ? config.showUnconfiguredEntities !== false : custom.visible === true, label: custom.label || entity.name, description: custom.description || "", size: SIZES.includes(custom.size) ? custom.size : "", group, order: order === void 0 ? 1e3 : Number(order) };
+    return {
+      visible: custom.visible === void 0 ? config.showUnconfiguredEntities !== false : custom.visible === true,
+      label: custom.label || entity.name,
+      description: custom.description || "",
+      size: SIZES.includes(custom.size) ? custom.size : "",
+      group,
+      order: order === void 0 ? 1e3 : Number(order),
+      spark: config.sparklines !== false && custom.spark !== false,
+      top: typeof custom.top === "boolean" ? custom.top : isTopEntity(entity)
+    };
   }
   function serializeDashboardConfig(config, entityList = []) {
     const saved = {};
     if (config.deviceName) saved.deviceName = config.deviceName;
     if (config.subtitle) saved.subtitle = config.subtitle;
     if (config.showUnconfiguredEntities !== true) saved.showUnconfiguredEntities = config.showUnconfiguredEntities;
+    if (config.sparklines === false) saved.sparklines = false;
     const defaults = new Map(DASHBOARD_CONFIG.groups.map((g) => [g.id, g]));
     const groupDiff = config.groups.length !== DASHBOARD_CONFIG.groups.length || config.groups.some((g) => {
       const d = defaults.get(g.id);
@@ -1127,6 +1178,8 @@
         if (!compatible[0] || c.group !== compatible[0].id) d.group = c.group;
       }
       if (c.order !== void 0 && c.order !== 1e3) d.order = c.order;
+      if (c.spark === false) d.spark = false;
+      if (typeof c.top === "boolean" && (!e || c.top !== isTopEntity(e))) d.top = c.top;
       if (Object.keys(d).length) entities[id] = d;
     }
     if (Object.keys(entities).length) saved.entities = entities;
@@ -1166,7 +1219,8 @@
       const name = h("input", { type: "text", maxLength: "48", className: "input", value: this.config.deviceName || "" });
       const subtitle = h("input", { type: "text", maxLength: "64", className: "input", value: this.config.subtitle || "" });
       const show = h("input", { type: "checkbox", checked: this.config.showUnconfiguredEntities !== false });
-      body.append(this.field("Nombre del panel", name), this.field("Subtítulo", subtitle), this.field("Mostrar entidades nuevas automáticamente", show));
+      const sparklines = h("input", { type: "checkbox", checked: this.config.sparklines !== false });
+      body.append(this.field("Nombre del panel", name), this.field("Subtítulo", subtitle), this.field("Mostrar entidades nuevas automáticamente", show), this.field("Mostrar tendencias de sensores y números", sparklines));
       const groupSection = h("details", { className: "editor-subsection" });
       groupSection.append(h("summary", null, "Grupos"));
       const groupContent = h("div", { className: "editor-subsection-content" });
@@ -1203,8 +1257,13 @@
         size2.value = custom.size || "";
         const order = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: custom.order === void 0 ? "" : String(custom.order), placeholder: "Auto" });
         row.append(this.field("Mostrar", visible), copy, this.field("Etiqueta", label2), this.field("Descripción", description), this.field("Grupo", group), this.field("Tamaño", size2), this.field("Orden", order));
+        const spark = ["sensor", "number"].includes(entity.domain) && h("input", { type: "checkbox", checked: custom.spark !== false });
+        const top = ["sensor", "text_sensor", "button"].includes(entity.domain) && h("select", { className: "input" }, h("option", { value: "" }, "Auto"), h("option", { value: "1" }, "Sí"), h("option", { value: "0" }, "No"));
+        if (top) top.value = custom.top === void 0 ? "" : custom.top ? "1" : "0";
+        if (spark) row.append(this.field("Tendencia", spark));
+        if (top) row.append(this.field("Barra superior", top));
         list4.append(row);
-        rows.push({ entity, visible, label: label2, description, group, size: size2, order });
+        rows.push({ entity, visible, label: label2, description, group, size: size2, order, spark, top });
       });
       entityContent.append(list4);
       entitySection.append(entityContent);
@@ -1243,9 +1302,11 @@
           const fallback = defaultGroup(row.entity);
           if (row.group.value !== (fallback ? fallback.id : "other")) custom.group = row.group.value;
           if (row.order.value.trim() !== "") custom.order = Math.max(0, Math.min(999, Number(row.order.value) || 0));
+          if (row.spark && !row.spark.checked) custom.spark = false;
+          if (row.top?.value && row.top.value === "1" !== isTopEntity(row.entity)) custom.top = row.top.value === "1";
           if (Object.keys(custom).length) entities[row.entity.id] = custom;
         });
-        return serializeDashboardConfig({ deviceName: name.value.trim(), subtitle: subtitle.value.trim(), showUnconfiguredEntities: show.checked, groups: cloneGroups(groups), entities }, this.entities);
+        return serializeDashboardConfig({ deviceName: name.value.trim(), subtitle: subtitle.value.trim(), showUnconfiguredEntities: show.checked, sparklines: sparklines.checked, groups: cloneGroups(groups), entities }, this.entities);
       };
       const updateSize = () => {
         const bytes = new TextEncoder().encode(JSON.stringify(buildConfig())).length;
@@ -1307,7 +1368,7 @@
         rows.forEach((row) => row.visible.checked = show.checked);
         updateSize();
       });
-      [name, subtitle, show, ...rows.flatMap((row) => [row.visible, row.label, row.description, row.group, row.size, row.order])].forEach((input) => input.addEventListener("input", updateSize));
+      [name, subtitle, show, sparklines, ...rows.flatMap((row) => [row.visible, row.label, row.description, row.group, row.size, row.order, row.spark, row.top])].filter(Boolean).forEach((input) => input.addEventListener("input", updateSize));
       add.addEventListener("click", () => {
         const title = newName.value.trim();
         if (!title) {
@@ -1627,6 +1688,37 @@
     }
   };
 
+  // web/src/device-bar.js
+  var ask2 = (name) => typeof confirm !== "function" || confirm(`¿${name}?`);
+  function createDeviceBar(root, send) {
+    const items = /* @__PURE__ */ new Map();
+    return {
+      set(entity, name) {
+        let el = items.get(entity.id);
+        if (!el) {
+          const value = entity.domain !== "button" && h("span");
+          el = value ? h("span", { className: "metric" }, icon(iconFor(entity)), value) : h("button", { type: "button", className: "metric", onclick: () => ask2(el.title) && send(entity.id, "press") }, icon(iconFor(entity)));
+          el._value = value;
+          items.set(entity.id, el);
+          root.append(el);
+        }
+        el.title = name;
+        el.setAttribute("aria-label", name);
+        if (el._value) {
+          const v = DOMAINS2.sensor.read(entity);
+          el._value.textContent = `${v.value} ${v.unit}`.trim();
+        }
+      },
+      remove(id) {
+        items.get(id)?.remove();
+        items.delete(id);
+      },
+      clear() {
+        for (const id of [...items.keys()]) this.remove(id);
+      }
+    };
+  }
+
   // web/src/theme-control.js
   var THEME_STORAGE_KEY = "esphome-web-ui.theme";
   var THEME_CHOICES = ["auto", "light", "dark"];
@@ -1708,6 +1800,8 @@
       } }, "Limpiar");
       const timestamps = h("input", { type: "checkbox", checked: true, onchange: () => logs.classList.toggle("timestamps-hidden", !timestamps.checked) });
       const view = (id, text3) => h("button", { type: "button", "data-view": id, onclick: () => this._setView(id) }, text3);
+      const deviceActions = h("div", { id: "device-actions" });
+      this._bar = createDeviceBar(deviceActions, (entityId, action) => this._sendEntity(entityId, action));
       this.replaceChildren(this._shell = h(
         "div",
         { className: "shell", "data-view": "all" },
@@ -1724,8 +1818,8 @@
           h(
             "div",
             { className: "topbar-actions" },
-            // Reserved for device actions and metrics.
-            h("div", { id: "device-actions" }),
+            // Device metrics and buttons (device-bar.js).
+            deviceActions,
             this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
             this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…"))
           )
@@ -1762,7 +1856,7 @@
             logs
           )
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.34.0"), " · Sin servicios externos")
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.35.0"), " · Sin servicios externos")
       ));
       this._setView("all");
       this._sections = sections;
@@ -1778,9 +1872,11 @@
           this._renderEntity(entity);
           if (type === "added") this._renderEditor();
         } else if (type === "removed") {
+          this._bar.remove(entity.id);
           this._disposeEntityCard(entity.id);
           this._renderEditor();
         } else if (type === "cleared") {
+          this._bar.clear();
           this._disposeAllEntityCards();
           this._renderEditor();
         }
@@ -1891,12 +1987,14 @@
     }
     _renderEntity(entity) {
       const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
+      if (presentation.top) this._bar.set(entity, presentation.label || entity.name);
+      else this._bar.remove(entity.id);
       let record = this._entityCards.get(entity.id);
       if (!presentation.visible) {
         this._disposeEntityCard(entity.id);
         return;
       }
-      const displayEntity = { ...entity, name: presentation.label || entity.name, description: presentation.description };
+      const displayEntity = { ...entity, name: presentation.label || entity.name, description: presentation.description, spark: presentation.spark };
       const component = this._componentRegistry.get(entity.domain) || this._componentRegistry.get("*");
       if (!component) return;
       if (record && record.component !== component) {

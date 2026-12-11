@@ -22,7 +22,7 @@ test("simple domains are descriptors rendered by the engine; composite domains k
 });
 
 test("sensor keeps the unit apart and has safe fallbacks", () => {
-  assert.deepEqual(read("sensor", { name: "Humedad", state: "49.3 %", description: "Sonda interior", attributes: { unit_of_measurement: "%" } }), { name: "Humedad", value: "49.3", unit: "%", state: "Sonda interior", size: "1x1" });
+  assert.deepEqual(read("sensor", { name: "Humedad", state: "49.3 %", description: "Sonda interior", attributes: { unit_of_measurement: "%" } }), { name: "Humedad", value: "49.3", unit: "%", state: "Sonda interior", size: "1x1", trend: 49.3 });
   assert.equal(read("sensor", { objectId: "custom", state: null }).value, "—");
   assert.equal(read("sensor", { objectId: "custom", state: null }).name, "custom");
 });

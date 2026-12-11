@@ -144,3 +144,30 @@ test("group navigation filters the dashboard with keyboard and touch", async ({ 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("numeric tiles draw a trend as their value changes", async ({ page }) => {
+  await openDashboard(page, "dark");
+  const number = page.locator('[data-entity-id="number/Brillo pantalla"]');
+  const slider = number.getByRole("slider", { name: "Valor" });
+  await expect(number.locator(".spark")).toHaveCount(0);
+  for (let i = 1; i <= 3; i++) {
+    await page.clock.setFixedTime(FIXED_TIME.getTime() + i * 2000);
+    await slider.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(number.locator("output")).toHaveText(`${60 + i * 5} %`);
+  }
+  await expect(number.locator(".spark polyline")).toHaveAttribute("points", /^(\S+ ){2,}\S+$/);
+});
+
+test("the top bar shows device metrics and confirms a restart", async ({ page }) => {
+  await openDashboard(page, "dark");
+  const bar = page.locator("#device-actions");
+  await expect(bar.getByLabel("Señal WiFi")).toHaveText("-61 dBm");
+  await expect(bar.getByLabel("Tiempo activo")).toHaveText("3d 4h");
+  await expect(bar.getByLabel("Temperatura interna")).toHaveText("41.2 °C");
+  const dialogs = [];
+  page.on("dialog", (dialog) => { dialogs.push(dialog.message()); dialog.dismiss(); });
+  await bar.getByRole("button", { name: "Reiniciar" }).click();
+  expect(dialogs).toEqual(["¿Reiniciar?"]);
+  await expect(page.locator("#log-count")).toHaveText("3");
+});

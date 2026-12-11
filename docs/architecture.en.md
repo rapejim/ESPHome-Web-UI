@@ -64,6 +64,8 @@ Shared modules decouple interaction patterns from domains:
 - `dom.js`: `h(tag, props, ...children)` builds elements (text always becomes a text node, never HTML) and `svg(paths)` draws `currentColor` icons. No module uses `innerHTML`.
 - `icons.js` and `icon-map.js`: SVG icon set (Material Design Icons names, ≤ 6 KB with the mapping) and icon choice from the `icon` attribute, `device_class`, state, mode and domain. `tile.js` redraws it only when it changes.
 - `tile.js`: common anatomy. `createTile()` builds the head (icon top left, main action top right), the big value with a small unit, the name, the secondary state and the controls body; `setTile()` updates them, marks the tile active (`.on`, `--tint`) and sets its size in `data-size` (`1x1`, `2x1`, `2x2` or `2x3`, overridable per entity in the editor).
+- Trend (`setTrend()` in `tile.js`): `sensor` and `number` tiles keep the last 60 samples on the card itself (at most one per second) and draw them as a background SVG sparkline. The samples are freed with the card or when the trend is turned off (global `sparklines` or per entity `spark: false`).
+- `device-bar.js`: top bar with device metrics (diagnostic temperature, WiFi signal and uptime sensors) and device buttons (config category or `device_class: restart`), which always ask for confirmation. `isTopEntity()` in `dashboard-config.js` makes the default choice; the editor overrides it with `top`.
 - `controls.js`: button, large toggle (`role="switch"`), slider with value/min/max bubbles, number field and numeric helpers.
 - `draft.js`: per-tile timers (`later`) and drafts (`hold`/`pick`) that keep what the user just sent on screen until the device confirms it.
 - `option-control.js`: accessible drop-down selector with chips.

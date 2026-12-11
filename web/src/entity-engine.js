@@ -2,7 +2,7 @@ import { h } from "./dom.js";
 import { num, clamp, focused, formatNumber, button, toggle, setToggle, slider, setSlider, numberInput, setNumberInput } from "./controls.js";
 import { dropdown } from "./option-control.js";
 import { hold, pick } from "./draft.js";
-import { createTile, setTile } from "./tile.js";
+import { createTile, setTile, setTrend } from "./tile.js";
 
 // Declarative entity engine: a domain is described by a descriptor and
 // rendered with the shared tile and controls (see domains.js).
@@ -11,7 +11,8 @@ import { createTile, setTile } from "./tile.js";
 //   control  one control or a list of them:
 //            readonly (default) | toggle | momentary | range | options | actions | input
 //   details  load detail=all (always for range, options and input)
-//   read(entity) -> view: name, value, unit, state, active, size and the data
+//   read(entity) -> view: name, value, unit, state, active, size, trend (a
+//            number drawn as a sparkline, see tile.js) and the data
 //            of each control (see below)
 // Controls and the commands they send:
 //   toggle     head switch; view.active                -> turn_on / turn_off
@@ -142,6 +143,8 @@ function createEntityCard(d) {
     const v = card._view = d.read(entity);
     card._entity = entity;
     setTile(card, v);
+    // Numeric tiles keep a trend unless the dashboard turned it off.
+    if ("trend" in v) setTrend(card, entity.spark !== false && v.trend);
     for (const control of controls) UPDATE[control]?.(card, v, d);
     // A tile whose only control has nothing to offer is hidden (a select
     // without options).

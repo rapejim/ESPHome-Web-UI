@@ -1,4 +1,4 @@
-import { DASHBOARD_CONFIG, SIZES, serializeDashboardConfig } from "./dashboard-config.js";
+import { DASHBOARD_CONFIG, SIZES, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 
@@ -27,7 +27,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const name=h("input",{type:"text",maxLength:"48",className:"input",value:this.config.deviceName||""});
       const subtitle=h("input",{type:"text",maxLength:"64",className:"input",value:this.config.subtitle||""});
       const show=h("input",{type:"checkbox",checked:this.config.showUnconfiguredEntities!==false});
-      body.append(this.field("Nombre del panel",name),this.field("Subtítulo",subtitle),this.field("Mostrar entidades nuevas automáticamente",show));
+      const sparklines=h("input",{type:"checkbox",checked:this.config.sparklines!==false});
+      body.append(this.field("Nombre del panel",name),this.field("Subtítulo",subtitle),this.field("Mostrar entidades nuevas automáticamente",show),this.field("Mostrar tendencias de sensores y números",sparklines));
       const groupSection=h("details",{className:"editor-subsection"});
       groupSection.append(h("summary",null,"Grupos"));
       const groupContent=h("div",{className:"editor-subsection-content"});
@@ -58,7 +59,13 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
         const size=h("select",{className:"input"},h("option",{value:""},"Auto"),SIZES.map(value=>h("option",{value},value.replace("x","×"))));size.value=custom.size||"";
         const order=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:custom.order===undefined?"":String(custom.order),placeholder:"Auto"});
         row.append(this.field("Mostrar",visible),copy,this.field("Etiqueta",label),this.field("Descripción",description),this.field("Grupo",group),this.field("Tamaño",size),this.field("Orden",order));
-        list.append(row);rows.push({entity,visible,label,description,group,size,order});
+        // Trend for numeric tiles; top bar for sensors and buttons (Auto
+        // follows the ESPHome entity category and device class).
+        const spark=["sensor","number"].includes(entity.domain)&&h("input",{type:"checkbox",checked:custom.spark!==false});
+        const top=["sensor","text_sensor","button"].includes(entity.domain)&&h("select",{className:"input"},h("option",{value:""},"Auto"),h("option",{value:"1"},"Sí"),h("option",{value:"0"},"No"));
+        if(top)top.value=custom.top===undefined?"":custom.top?"1":"0";
+        if(spark)row.append(this.field("Tendencia",spark));if(top)row.append(this.field("Barra superior",top));
+        list.append(row);rows.push({entity,visible,label,description,group,size,order,spark,top});
       });
       entityContent.append(list);
       entitySection.append(entityContent);
@@ -92,9 +99,11 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           const fallback=defaultGroup(row.entity);
           if(row.group.value!==(fallback?fallback.id:"other"))custom.group=row.group.value;
           if(row.order.value.trim()!=="")custom.order=Math.max(0,Math.min(999,Number(row.order.value)||0));
+          if(row.spark&&!row.spark.checked)custom.spark=false;
+          if(row.top?.value&&(row.top.value==="1")!==isTopEntity(row.entity))custom.top=row.top.value==="1";
           if(Object.keys(custom).length)entities[row.entity.id]=custom;
         });
-        return serializeDashboardConfig({deviceName:name.value.trim(),subtitle:subtitle.value.trim(),showUnconfiguredEntities:show.checked,groups:cloneGroups(groups),entities},this.entities);
+        return serializeDashboardConfig({deviceName:name.value.trim(),subtitle:subtitle.value.trim(),showUnconfiguredEntities:show.checked,sparklines:sparklines.checked,groups:cloneGroups(groups),entities},this.entities);
       };
       const updateSize=()=>{
         const bytes=new TextEncoder().encode(JSON.stringify(buildConfig())).length;
@@ -131,7 +140,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       };
       refreshGroups();refreshGroupOptions();
       show.addEventListener("change",()=>{rows.forEach(row=>row.visible.checked=show.checked);updateSize();});
-      [name,subtitle,show,...rows.flatMap(row=>[row.visible,row.label,row.description,row.group,row.size,row.order])].forEach(input=>input.addEventListener("input",updateSize));
+      [name,subtitle,show,sparklines,...rows.flatMap(row=>[row.visible,row.label,row.description,row.group,row.size,row.order,row.spark,row.top])].filter(Boolean).forEach(input=>input.addEventListener("input",updateSize));
       add.addEventListener("click",()=>{
         const title=newName.value.trim();if(!title){status.textContent="Indica un nombre para el grupo.";return;}
         const id=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,18);
