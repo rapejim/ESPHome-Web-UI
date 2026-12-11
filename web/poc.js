@@ -97,6 +97,9 @@
   var GARAGE = "M3 21V9l9-6 9 6v12M7 21v-9h10v9";
   var ARROWS_V = "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4";
   var ARROWS_H = "M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4";
+  var DOOR = "M3 21h18M6 21V3h12v18";
+  var WINDOW = "M4 3h16v18H4z";
+  var LOCK = "M5 11h14v10H5zM8 11V7a4 4 0 0 1";
   var BARS = ["M6 20v-3", "M12 20v-8", "M18 20V7"];
   var ICONS = {
     "alert": "M12 3 2 20h20zM12 10v4M12 17h.01",
@@ -105,13 +108,16 @@
     "arrow-up-down": ARROWS_V,
     "autorenew": "M20 12a8 8 0 0 1-14.5 4.6M4 12a8 8 0 0 1 14.5-4.6M19 3v5h-5M5 21v-5h5",
     "battery": "M10 2h4M7 4h10v17H7z|*M9 12h6v7H9z",
+    "bell": "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
+    "calendar": "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
     "chevron-down": "M6 9l6 6 6-6",
     "circle-double": circle(12, 9) + "|*" + circle(12, 4),
     "clock": circle(12, 9) + "M12 7v5l3 2",
     "cloud": "M7 19a4 4 0 0 1-.6-8A6 6 0 0 1 18 10.5a4.3 4.3 0 0 1-.5 8.5z",
     "dots-horizontal": "*" + circle(5, 1.6) + circle(12, 1.6) + circle(19, 1.6),
-    "door": "M3 21h18M6 21V3h12v18M14 12h.01",
-    "door-open": "M3 21h18M6 21V3h12v18M6 3l7 3v15M11 13h.01",
+    "door": DOOR + "M14 12h.01",
+    "door-open": DOOR + "M6 3l7 3v15M11 13h.01",
+    "form-textbox": "M3 7h18v10H3zM7 10v4",
     "fan": "M12 12c-.75-6 5.25-9 8.25-5.25 2.25 3-.75 6.75-5.25 6M12 12c6-.75 9 5.25 5.25 8.25-3 2.25-6.75-.75-6-5.25M12 12c.75 6-5.25 9-8.25 5.25-2.25-3 .75-6.75 5.25-6M12 12c-6 .75-9-5.25-5.25-8.25 3-2.25 6.75.75 6 5.25",
     "fan-speed-1": BARS[0],
     "fan-speed-2": BARS[0] + BARS[1],
@@ -127,14 +133,15 @@
     "home": "M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6",
     "leaf": "M5 19C5 10 10 5 20 4c-1 10-6 15-15 15M5 19l8-8",
     "lightbulb": "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.4.3.6.8.6 1.2v1h6v-1c0-.4.2-.9.6-1.2A6 6 0 0 0 12 3",
-    "lock": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
-    "lock-open": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.7-1.5",
+    "lock": LOCK + " 8 0v4",
+    "lock-open": LOCK + " 7.7-1.5",
     "minus": "M5 12h14",
     "motion-sensor": "M12 4.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 8l-2 7 3 2 1 4M11 15l-3 6M8 11l3-3 4 1 2 3",
     "plus-minus": "M12 3v8M8 7h8M8 18h8",
     "power": "M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0",
     "power-plug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
     "restart": "M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 3.5v5h5",
+    "shield": "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z",
     "snowflake": "M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2",
     "target": circle(12, 9) + circle(12, 4) + "M12 12h.01",
     "text": "M5 6h14M5 11h14M5 16h9",
@@ -151,8 +158,8 @@
     "water": "M12 3c-3 4-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-3-7-6-11",
     "weather-windy": "M3 8h10a3 3 0 1 0-3-3M3 16h13a3 3 0 1 1-3 3M3 12h17",
     "wifi": "M2 8.5a14 14 0 0 1 20 0M5 12a9 9 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01",
-    "window-closed": "M4 3h16v18H4zM12 3v18M4 12h16",
-    "window-open": "M4 3h16v18H4zM4 3l6 3v15M20 3l-6 3v15",
+    "window-closed": WINDOW + "M12 3v18M4 12h16",
+    "window-open": WINDOW + "M4 3l6 3v15M20 3l-6 3v15",
     "window-shutter": "M3 4h18M5 4v16M19 4v16M5 8h14M5 12h14M5 16h14"
   };
   var icon = (name) => svg(ICONS[name]);
@@ -161,28 +168,28 @@
   var sequence = 0;
   function dropdown(title, decorate2 = (value) => [value]) {
     const current = h("span", { className: "dd-current" });
-    const list3 = h("div", { className: "chips", role: "group", id: "dd" + ++sequence, hidden: true, onkeydown });
+    const list4 = h("div", { className: "chips", role: "group", id: "dd" + ++sequence, hidden: true, onkeydown });
     const toggle2 = h(
       "button",
-      { type: "button", className: "dd-toggle", "aria-haspopup": "true", "aria-controls": list3.id, "aria-expanded": "false", onclick: () => isOpen2() ? close() : open(), onkeydown: onToggleKey },
+      { type: "button", className: "dd-toggle", "aria-haspopup": "true", "aria-controls": list4.id, "aria-expanded": "false", onclick: () => isOpen2() ? close() : open(), onkeydown: onToggleKey },
       h("span", { className: "dd-title" }, title),
       current,
       h("span", { className: "dd-chevron" }, icon("chevron-down"))
     );
-    const field = h("div", { className: "field dd" }, toggle2, list3);
+    const field = h("div", { className: "field dd" }, toggle2, list4);
     let selected = null, signature = "", onSelect = null;
     const isOpen2 = () => toggle2.getAttribute("aria-expanded") === "true";
-    const chips = () => [...list3.children];
+    const chips = () => [...list4.children];
     function close(restoreFocus) {
       toggle2.setAttribute("aria-expanded", "false");
-      list3.hidden = true;
+      list4.hidden = true;
       field.classList.remove("open");
       if (restoreFocus) toggle2.focus();
     }
     function open(focusSelected) {
       for (const other of field.parentElement?.querySelectorAll(".dd.open") || []) other._close?.();
       toggle2.setAttribute("aria-expanded", "true");
-      list3.hidden = false;
+      list4.hidden = false;
       field.classList.add("open");
       const items = chips();
       (focusSelected && items.find((chip) => chip.dataset.value === selected) || items[0])?.focus();
@@ -215,7 +222,7 @@
       onSelect?.(value);
     }
     function mark() {
-      for (const chip of list3.children) chip.setAttribute("aria-pressed", String(chip.dataset.value === selected));
+      for (const chip of list4.children) chip.setAttribute("aria-pressed", String(chip.dataset.value === selected));
       current.replaceChildren(...selected ? decorate2(selected) : ["Seleccionar"]);
     }
     function update(values, value, handler) {
@@ -224,7 +231,7 @@
       onSelect = handler;
       if (JSON.stringify(options) !== signature) {
         signature = JSON.stringify(options);
-        list3.replaceChildren(...options.map((option) => h("button", { type: "button", className: "chip", "data-value": option, onclick: () => choose(option) }, decorate2(option))));
+        list4.replaceChildren(...options.map((option) => h("button", { type: "button", className: "chip", "data-value": option, onclick: () => choose(option) }, decorate2(option))));
       }
       mark();
       field.hidden = !options.length;
@@ -275,10 +282,18 @@
     number: "plus-minus",
     select: "format-list-bulleted",
     lock: "lock",
-    valve: "valve"
+    valve: "valve",
+    text: "form-textbox",
+    date: "calendar",
+    time: "clock",
+    datetime: "calendar",
+    event: "bell",
+    update: "update",
+    alarm_control_panel: "shield",
+    water_heater: "water"
   };
   var CLASSES = {};
-  for (const [icon2, list3] of Object.entries({
+  for (const [icon2, list4] of Object.entries({
     "thermometer": "temperature",
     "water": "humidity moisture water precipitation volume_storage",
     "battery": "battery battery_charging",
@@ -302,7 +317,7 @@
     "fire": "heat",
     "snowflake": "cold",
     "gauge": "pressure atmospheric_pressure"
-  })) for (const name of list3.split(" ")) CLASSES[name] = icon2;
+  })) for (const name of list4.split(" ")) CLASSES[name] = icon2;
   var OPEN = { "door": "door-open", "window-closed": "window-open", "garage": "garage-open", "lock": "lock-open" };
   var ALIASES = {
     "power-socket-eu": "power-plug",
@@ -314,9 +329,7 @@
     "lightning-bolt": "flash",
     "brightness-5": "weather-sunny",
     "timer": "clock",
-    "molecule-co2": "cloud",
-    "signal": "wifi",
-    "window-open-variant": "window-open"
+    "molecule-co2": "cloud"
   };
   var OPTIONS = {
     OFF: "power",
@@ -749,48 +762,73 @@
   }
 
   // web/src/entity-engine.js
+  var ask = (label2, name) => typeof confirm !== "function" || confirm(`¿${label2} ${name}?`);
   function rangeValue(value, min, max) {
     const n = num(value);
     return n === null ? null : clamp(n, num(min) ?? n, num(max) ?? n);
   }
-  var rangeParams = (value, r = {}) => {
+  var rangeParams = (value, r = {}, key = "value") => {
     const n = rangeValue(value, r.min, r.max), p = new URLSearchParams();
-    if (n !== null) p.set("value", String(n));
+    if (n !== null) p.set(key, String(n));
     return p;
   };
-  var optionParams = (option, options = []) => {
+  var optionParams = (option, options = [], key = "option") => {
     const p = new URLSearchParams();
-    if (typeof option === "string" && options.includes(option)) p.set("option", option);
+    if (typeof option === "string" && options.includes(option)) p.set(key, option);
     return p;
   };
+  var inputValue = (type, value) => type === "date" || type === "text" ? value : (value.length === 5 || value.length === 16 ? value + ":00" : value).replace("T", " ");
   var BUILD = {
-    toggle(card, entity, send) {
-      card._tile.head.append(card._toggle = toggle(entity.name, () => send(card._view.active ? "turn_off" : "turn_on")));
+    toggle(card, d, send) {
+      card._tile.head.append(card._toggle = toggle(card._entity.name, () => send(card._view.active ? "turn_off" : "turn_on")));
     },
-    momentary(card, entity, send, d) {
-      card._tile.head.append(button(d.label || "Pulsar", () => send(d.action || "press"), "primary"));
+    momentary(card, d, send) {
+      card._tile.head.append(card._button = button(d.label || "Pulsar", () => (!d.confirm || ask(d.label, card._view.name)) && send(d.action || "press"), "primary"));
     },
-    range(card, entity, send) {
+    range(card, d, send) {
       const set = (value) => {
-        const params = rangeParams(value, card._view.range);
-        if (!params.has("value")) return;
-        hold(card, { value: Number(params.get("value")) });
+        const params = rangeParams(value, card._view.range, d.rangeParam);
+        if (!params.size) return;
+        hold(card, { value: Number([...params.values()][0]) });
         send("set", params);
       };
-      card._slider = slider("Valor", { onChange: set });
+      card._slider = slider(d.rangeLabel || "Valor", { onChange: set });
       card._input = numberInput("Valor", () => set(card._input.value));
       card._box = h("label", { className: "field row" }, h("span", null, "Valor"), card._input);
       card._tile.body.append(card._slider, card._box);
     },
-    options(card, entity, send) {
-      card._dropdown = dropdown("Opción");
+    options(card, d, send) {
+      card._dropdown = dropdown(d.optionLabel || "Opción", d.decorate);
       card._choose = (option) => {
-        const params = optionParams(option, card._view.options);
-        if (!params.has("option")) return;
+        const params = optionParams(option, card._view.options, d.optionParam);
+        if (!params.size) return;
         hold(card, { option });
         send("set", params);
       };
       card._tile.body.append(card._dropdown.field);
+    },
+    actions(card, d, send) {
+      const code = d.code && h("input", { className: "input", type: "password", inputMode: "numeric", autocomplete: "off" });
+      card._actions = d.actions.map(([action, label2]) => button(label2, () => {
+        if (d.confirm?.includes(action) && !ask(label2, card._view.name)) return;
+        const params = new URLSearchParams();
+        if (code?.value) {
+          params.set("code", code.value);
+          code.value = "";
+        }
+        send(action, params);
+      }));
+      if (code) card._tile.body.append(h("label", { className: "field row" }, h("span", null, "Código"), code));
+      card._tile.body.append(h("div", { className: "actions" }, card._actions));
+    },
+    input(card, d, send) {
+      const type = d.input, input = card._field = h("input", { className: "input", type, step: type === "date" ? null : 1, "aria-label": card._entity.name, onchange() {
+        if (!input.value || input.checkValidity?.() === false) return input.reportValidity?.();
+        const value = inputValue(type, input.value);
+        hold(card, { input: value });
+        send("set", new URLSearchParams({ value }));
+      } });
+      card._tile.body.append(input);
     }
   };
   var UPDATE = {
@@ -798,36 +836,59 @@
       setToggle(card._toggle, v.active);
       card._toggle.setAttribute("aria-label", v.name);
     },
+    momentary(card, v) {
+      card._button.disabled = !!v.disabled;
+    },
     range(card, { range: r }) {
       const value = pick(card, "value", r.value, (a, b) => Math.abs(a - b) < 1e-6);
       const hasRange = r.min !== null && r.max !== null && r.max > r.min, box = r.box || !hasRange;
       card._slider.hidden = box || value === null;
       card._box.hidden = !box;
       if (box) setNumberInput(card._input, value, { min: hasRange ? r.min : null, max: hasRange ? r.max : null, step: r.step });
-      else setSlider(card._slider, rangeValue(value, r.min, r.max), { min: r.min, max: r.max, step: r.step, format: (n) => formatNumber(n, r.step, r.unit), force: card._draft && "value" in card._draft });
+      else setSlider(card._slider, rangeValue(value, r.min, r.max), { min: r.min, max: r.max, step: r.step, format: r.format || ((n) => formatNumber(n, r.step, r.unit)), force: card._draft && "value" in card._draft });
     },
     options(card, v) {
       card._dropdown.update(v.options, pick(card, "option", v.selected), card._choose);
-      card.hidden = !v.options.length;
+      card._dropdown.field.hidden = !v.options.length;
+    },
+    actions(card, v, d) {
+      card._actions.forEach((el, i) => {
+        const action = d.actions[i][0];
+        el.disabled = !!v.disabled?.includes(action);
+        el.className = "button " + (v.primary === action ? "primary" : "secondary");
+      });
+    },
+    input(card, { input: i }) {
+      const field = card._field;
+      if (i.max) field.maxLength = i.max;
+      if (i.min) field.minLength = i.min;
+      if (i.pattern) field.pattern = i.pattern;
+      if (i.password) field.type = "password";
+      if (!focused(field)) field.value = String(pick(card, "input", i.value) ?? "").replace(" ", "T");
     }
   };
+  var controlsOf = (d) => [].concat(d.control || []);
+  var BODY = ["range", "options", "actions", "input"];
   function createEntityCard(d) {
-    const control = d.control || "readonly";
+    const controls = controlsOf(d);
     function update(card, entity) {
       const v = card._view = d.read(entity);
       card._entity = entity;
       setTile(card, v);
-      UPDATE[control]?.(card, v);
+      for (const control of controls) UPDATE[control]?.(card, v, d);
+      if (controls.length === 1 && controls[0] === "options") card.hidden = !v.options.length;
     }
     function create(entity, command) {
-      const card = createTile(entity, d.kind + "-card", { value: d.value, body: control === "range" || control === "options" });
-      BUILD[control]?.(card, entity, (action, params) => command(entity.id, action, params), d);
+      const card = createTile(entity, d.kind + "-card", { value: d.value, body: controls.some((c) => BODY.includes(c)) });
+      card._entity = entity;
+      for (const control of controls) BUILD[control]?.(card, d, (action, params) => command(entity.id, action, params));
       card._refresh = () => update(card, card._entity);
       update(card, entity);
       return card;
     }
     return [create, update];
   }
+  var needsDetails = (d) => !!d.details || controlsOf(d).some((c) => c === "range" || c === "options" || c === "input");
 
   // web/src/domains.js
   var ON = [true, 1, "ON", "on", "true", "True"];
@@ -836,6 +897,13 @@
   var nameOf = (e, fallback) => e.name || e.objectId || fallback;
   var unitOf = (a) => typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : typeof a.uom === "string" ? a.uom : "";
   var text2 = (value) => value == null || value === "" ? "—" : String(value);
+  var upper = (e) => String(e.state ?? e.attributes?.state ?? "").toUpperCase();
+  var LOCK2 = { LOCKED: "Bloqueada", UNLOCKED: "Desbloqueada", JAMMED: "Atascada", LOCKING: "Bloqueando…", UNLOCKING: "Desbloqueando…", OPENING: "Abriendo…", OPEN: "Abierta" };
+  var ALARM = { DISARMED: "Desarmada", ARMED_HOME: "En casa", ARMED_AWAY: "Ausente", ARMED_NIGHT: "Noche", ARMED_VACATION: "Vacaciones", PENDING: "Pendiente", ARMING: "Armando…", DISARMING: "Desarmando…", TRIGGERED: "¡Disparada!" };
+  var UPDATE2 = { "NO UPDATE": "Al día", "UPDATE AVAILABLE": "Actualización disponible", INSTALLING: "Instalando…" };
+  var HEATER = { OFF: "Apagado", ECO: "Eco", ELECTRIC: "Eléctrico", PERFORMANCE: "Rendimiento", HIGH_DEMAND: "Alta demanda", HEAT_PUMP: "Bomba de calor", GAS: "Gas" };
+  var list3 = (value) => Array.isArray(value) ? value.filter((x) => typeof x === "string") : [];
+  var datetime = (kind, input, fallback) => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size: "2x1", input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
   var DOMAINS2 = {
     // ESPHome sends the state already formatted ("22.4 °C"); the unit is shown
     // small next to the number, so it is removed from the value.
@@ -869,6 +937,69 @@
     select: { kind: "select", control: "options", read(e) {
       const a = e.attributes || {};
       return { name: nameOf(e, "Selector"), size: "2x1", options: Array.isArray(a.option) ? [...new Set(a.option.filter((x) => typeof x === "string"))] : [], selected: typeof a.value === "string" ? a.value : typeof e.state === "string" ? e.state : "" };
+    } },
+    // Lock: unlocking and opening ask for confirmation; busy states disable all.
+    lock: { kind: "lock", control: "actions", actions: [["lock", "Bloquear"], ["unlock", "Desbloquear"], ["open", "Abrir"]], confirm: ["unlock", "open"], read(e) {
+      const s = upper(e), busy = s.endsWith("ING");
+      return {
+        name: nameOf(e, "Cerradura"),
+        state: LOCK2[s] || s,
+        active: s === "UNLOCKED" || s === "OPEN" || s === "JAMMED",
+        size: "2x1",
+        disabled: busy ? ["lock", "unlock", "open"] : [{ LOCKED: "lock", UNLOCKED: "unlock", OPEN: "unlock" }[s]]
+      };
+    } },
+    // Valve: like a cover; position (0-1) only when the valve reports it.
+    valve: { kind: "valve", control: ["actions", "range"], actions: [["open", "Abrir"], ["stop", "Detener"], ["close", "Cerrar"]], rangeParam: "position", rangeLabel: "Posición", read(e) {
+      const a = e.attributes || {}, moving = a.current_operation === "OPENING" || a.current_operation === "CLOSING", position = num(a.position), closed = upper(e) === "CLOSED";
+      return {
+        name: nameOf(e, "Válvula"),
+        active: !closed,
+        size: position === null ? "2x1" : "2x2",
+        state: moving ? a.current_operation === "OPENING" ? "Abriendo…" : "Cerrando…" : closed ? "Cerrada" : position === null ? "Abierta" : `Abierta · ${Math.round(position * 100)} %`,
+        primary: moving ? "stop" : null,
+        disabled: moving ? [] : ["stop"],
+        range: { value: position, min: 0, max: 1, step: 0.01, format: (n) => Math.round(n * 100) + " %" }
+      };
+    } },
+    // Text: password entities are masked by ESPHome and edited blank.
+    text: { kind: "text-input", control: "input", input: "text", read(e) {
+      const a = e.attributes || {};
+      return { name: nameOf(e, "Texto"), size: "2x1", input: { value: a.mode === 1 ? "" : String(a.value ?? e.state ?? ""), min: num(a.min_length), max: num(a.max_length), pattern: a.pattern, password: a.mode === 1 } };
+    } },
+    date: datetime("date", "date", "Fecha"),
+    time: datetime("time", "time", "Hora"),
+    datetime: datetime("datetime", "datetime-local", "Fecha y hora"),
+    // Event: the last event type, which ESPHome sends when the event fires.
+    event: { kind: "event", value: true, details: true, read: (e) => ({ name: nameOf(e, "Evento"), value: text2(e.attributes?.event_type), state: e.attributes?.device_class || "Último evento", size: "1x1" }) },
+    update: { kind: "update", value: true, details: true, control: "momentary", label: "Instalar", action: "install", confirm: true, read(e) {
+      const a = e.attributes || {}, s = upper(e);
+      return { name: nameOf(e, a.title || "Actualización"), value: text2(a.current_version || a.value), state: s === "UPDATE AVAILABLE" ? `${UPDATE2[s]}: ${a.value}` : UPDATE2[s] || s, active: s === "UPDATE AVAILABLE", disabled: s !== "UPDATE AVAILABLE", size: "2x1" };
+    } },
+    // Alarm panel: an optional code goes with every action.
+    alarm_control_panel: { kind: "alarm", control: "actions", code: true, actions: [["disarm", "Desarmar"], ["arm_home", ALARM.ARMED_HOME], ["arm_away", ALARM.ARMED_AWAY], ["arm_night", ALARM.ARMED_NIGHT]], read(e) {
+      const s = upper(e);
+      return {
+        name: nameOf(e, "Alarma"),
+        state: ALARM[s] || s,
+        active: s !== "DISARMED" && s in ALARM,
+        size: "2x2",
+        disabled: [s === "DISARMED" ? "disarm" : s.replace("ARMED_", "arm_").toLowerCase()]
+      };
+    } },
+    water_heater: { kind: "heater", value: true, control: ["range", "options"], rangeParam: "target_temperature", rangeLabel: "Temperatura objetivo", optionParam: "mode", optionLabel: "Modo", decorate: (m) => [HEATER[m] || m], read(e) {
+      const a = e.attributes || {}, current = num(a.current_temperature), s = upper(e), unit2 = a.temperature_unit === 1 ? "°F" : "°C";
+      return {
+        name: nameOf(e, "Calentador"),
+        value: current === null ? "—" : current.toFixed(1),
+        unit: current === null ? "" : unit2,
+        state: HEATER[s] || s,
+        active: s !== "OFF",
+        size: "2x2",
+        options: list3(a.modes),
+        selected: s,
+        range: { value: num(a.target_temperature), min: num(a.min_temp), max: num(a.max_temp), step: num(a.step) || 0.5, unit: unit2 }
+      };
     } },
     // Read-only tile for any domain without a descriptor.
     "*": { kind: "generic", value: true, read(e) {
@@ -907,7 +1038,7 @@
     }
   };
   var DEFAULT_CARDS = {
-    ...Object.fromEntries(Object.entries(DOMAINS2).map(([domain, d]) => [domain, [...createEntityCard(d), d.control === "range" || d.control === "options"]])),
+    ...Object.fromEntries(Object.entries(DOMAINS2).map(([domain, d]) => [domain, [...createEntityCard(d), needsDetails(d)]])),
     light: [createLightCard, updateLightCard, true],
     fan: [createFanCard, updateFanCard],
     climate: [createClimateCard, updateClimateCard, true],
@@ -917,9 +1048,9 @@
     const components = {};
     for (const [domain, [create, update, loadDetails = false]] of Object.entries(cards)) {
       components[domain] = {
-        create: (entity, context) => create(entity, context.command, context.api),
+        create: (entity, context) => create(entity, context.command),
         update: (instance, entity, context) => {
-          update(instance, entity, context.command, context.api);
+          update(instance, entity, context.command);
           setIcon(instance, entity);
         },
         dispose: disposeComponentCard,
@@ -931,9 +1062,9 @@
 
   // web/src/dashboard-config.js
   var DASHBOARD_CONFIG = { deviceName: "", subtitle: "", showUnconfiguredEntities: true, groups: [
-    { id: "readings", title: "Estado ambiental", domains: ["sensor", "text_sensor"], order: 10 },
+    { id: "readings", title: "Estado ambiental", domains: ["sensor", "text_sensor", "event"], order: 10 },
     { id: "binary", title: "Sensores binarios", domains: ["binary_sensor"], order: 20 },
-    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover"], order: 30 }
+    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover", "lock", "valve", "text", "date", "time", "datetime", "update", "alarm_control_panel", "water_heater"], order: 30 }
   ], entities: {} };
   var SIZES = ["1x1", "2x1", "2x2", "2x3"];
   var clone = (value) => JSON.parse(JSON.stringify(value));
@@ -1003,7 +1134,7 @@
   }
 
   // web/src/dashboard-editor.js
-  var BASE_DOMAINS = ["sensor", "text_sensor", "binary_sensor", "switch", "button", "light", "fan", "climate", "number", "select", "cover"];
+  var BASE_DOMAINS = DASHBOARD_CONFIG.groups.flatMap((group) => group.domains);
   var cloneGroups = (groups) => groups.map((group) => ({ ...group, domains: [...group.domains] }));
   var domainChip = (domain, checked, onChange) => {
     const chip = h("label", { className: "editor-domain-chip" });
@@ -1058,7 +1189,7 @@
       const entitySection = h("details", { className: "editor-subsection" });
       entitySection.append(h("summary", null, "Entidades"));
       const entityContent = h("div", { className: "editor-subsection-content" });
-      const list3 = h("div", { className: "editor-entities" }), rows = [];
+      const list4 = h("div", { className: "editor-entities" }), rows = [];
       this.entities.slice().sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "es")).forEach((entity) => {
         const custom = this.config.entities[entity.id] || {};
         const row = h("div", { className: "editor-entity" });
@@ -1072,10 +1203,10 @@
         size2.value = custom.size || "";
         const order = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: custom.order === void 0 ? "" : String(custom.order), placeholder: "Auto" });
         row.append(this.field("Mostrar", visible), copy, this.field("Etiqueta", label2), this.field("Descripción", description), this.field("Grupo", group), this.field("Tamaño", size2), this.field("Orden", order));
-        list3.append(row);
+        list4.append(row);
         rows.push({ entity, visible, label: label2, description, group, size: size2, order });
       });
-      entityContent.append(list3);
+      entityContent.append(list4);
       entitySection.append(entityContent);
       body.append(entitySection);
       const footer = h("div", { className: "editor-footer" });
@@ -1405,11 +1536,6 @@
       this.entityGenerations = /* @__PURE__ */ new Map();
       this.controllers = /* @__PURE__ */ new Set();
       this.closed = false;
-      this.componentApi = Object.freeze({
-        executeCommand: (id, action, params) => this.executeEntityCommand(id, action, params),
-        getCapabilities: (id) => this.getCapabilities(id),
-        loadCapabilities: (id) => this.loadEntityCapabilities(id)
-      });
     }
     on(type, callback) {
       return this.client.on(type, callback);
@@ -1636,7 +1762,7 @@
             logs
           )
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.33.0"), " · Sin servicios externos")
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.34.0"), " · Sin servicios externos")
       ));
       this._setView("all");
       this._sections = sections;
@@ -1778,7 +1904,7 @@
         record = null;
       }
       const grid = this._getGroupContainer(presentation.group).grid;
-      const context = { api: this._adapter.componentApi, command: (entityId, action, params) => this._sendEntity(entityId, action, params) };
+      const context = { command: (entityId, action, params) => this._sendEntity(entityId, action, params) };
       let card;
       const previousParent = record?.instance.parentElement || null;
       if (!record) {

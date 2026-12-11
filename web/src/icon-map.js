@@ -10,7 +10,8 @@ import { ICONS } from "./icons.js";
 const DOMAINS = {
   sensor: "gauge", text_sensor: "text", binary_sensor: "circle-double", switch: "toggle-switch",
   button: "gesture-tap", light: "lightbulb", fan: "fan", cover: "window-shutter", climate: "thermometer",
-  number: "plus-minus", select: "format-list-bulleted", lock: "lock", valve: "valve",
+  number: "plus-minus", select: "format-list-bulleted", lock: "lock", valve: "valve", text: "form-textbox",
+  date: "calendar", time: "clock", datetime: "calendar", event: "bell", update: "update", alarm_control_panel: "shield", water_heater: "water",
 };
 const CLASSES = {};
 for (const [icon, list] of Object.entries({
@@ -43,7 +44,7 @@ const OPEN = { "door": "door-open", "window-closed": "window-open", "garage": "g
 const ALIASES = {
   "power-socket-eu": "power-plug", "water-percent": "water", "thermostat": "thermometer", "blinds": "window-shutter",
   "run": "motion-sensor", "walk": "motion-sensor", "lightning-bolt": "flash", "brightness-5": "weather-sunny",
-  "timer": "clock", "molecule-co2": "cloud", "signal": "wifi", "window-open-variant": "window-open",
+  "timer": "clock", "molecule-co2": "cloud",
 };
 // Options of climate drop-downs (modes, fan, swing, presets).
 const OPTIONS = {

@@ -47,7 +47,7 @@ test("icons follow domain, device_class, state and the ESPHome icon attribute", 
   assert.equal(iconFor(entity("climate", { mode: "COOL" })), "snowflake");
   assert.equal(iconFor(entity("climate", { mode: "OFF" })), "thermometer");
   assert.equal(iconFor(entity("valve")), "valve");
-  assert.equal(iconFor(entity("event")), "dots-horizontal", "unknown domains get the generic icon");
+  assert.equal(iconFor(entity("media_player")), "dots-horizontal", "unknown domains get the generic icon");
   assert.equal(iconFor(entity("sensor", { device_class: "nonsense" })), "gauge");
   // The entity's own icon wins when the set has it, also through aliases and
   // -outline variants; otherwise the mapping applies.

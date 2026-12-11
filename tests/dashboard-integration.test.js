@@ -57,7 +57,6 @@ function createAppHarness({ adapter = null } = {}) {
   app._deviceInfo = {};
   app._registry = new ESPHomeEntityRegistry();
   app._adapter = adapter || {
-    componentApi: Object.freeze({}),
     forgetEntity() {},
     loadEntityCapabilities: () => new Promise(() => {}),
   };
@@ -131,7 +130,6 @@ test("entity group changes move the existing card without creating a duplicate",
 test("remove and clear dispose cards, release adapter entity state and remove empty groups", async () => {
   const forgotten = [];
   const { app, loaded, dashboardSections } = createAppHarness({
-    componentApi: Object.freeze({}),
     forgetEntity: (id) => forgotten.push(id),
     loadEntityCapabilities: () => new Promise(() => {}),
   });
@@ -163,7 +161,6 @@ test("loaded entity capabilities flow back through the registry and update the e
   let resolveDetails;
   const { app, loaded } = createAppHarness({
     adapter: {
-      componentApi: Object.freeze({}),
       forgetEntity() {},
       loadEntityCapabilities: () => new Promise((resolve) => { resolveDetails = resolve; }),
     },
@@ -189,7 +186,6 @@ test("late capability responses cannot recreate an entity removed from the regis
   let resolveDetails;
   const { app } = createAppHarness({
     adapter: {
-      componentApi: Object.freeze({}),
       forgetEntity() {},
       loadEntityCapabilities: () => new Promise((resolve) => { resolveDetails = resolve; }),
     },
@@ -209,7 +205,6 @@ class FakeAdapter {
     this.listeners = new Map();
     this.closed = false;
     this.connectCount = 0;
-    this.componentApi = Object.freeze({});
   }
   on(type, callback) {
     if (!this.listeners.has(type)) this.listeners.set(type, new Set());

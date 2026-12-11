@@ -35,7 +35,7 @@ No conoce rutas REST específicas, entidades, tarjetas ni estilos.
 - Construir rutas y codificar identificadores/parámetros de comandos.
 - Cancelar peticiones pendientes y limpiar capacidades al cerrar o retirar entidades.
 
-Su `componentApi` expone `executeCommand`, `getCapabilities` y `loadCapabilities`. Los componentes no deben implementar peticiones HTTP directamente.
+Los componentes envían órdenes con `context.command` y no deben implementar peticiones HTTP directamente.
 
 ### 3. Registro de entidades — `web/src/entity-registry.js`
 

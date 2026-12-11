@@ -26,11 +26,23 @@ const entities = [
   { name_id: "number/Brillo pantalla", name: "Brillo pantalla", state: "60", value: 60, min_value: 0, max_value: 100, step: 5, mode: 2, uom: "%" },
   { name_id: "number/Consigna humedad", name: "Consigna humedad", state: "50", value: 50, min_value: 30, max_value: 80, step: 1, mode: 1, uom: "%" },
   { name_id: "select/Modo", name: "Modo", state: "Auto", value: "Auto", option: ["Auto", "Eco", "Turbo", "Noche"] },
-  { name_id: "lock/Cerradura", name: "Cerradura", state: "LOCKED" },
+  { name_id: "lock/Cerradura", name: "Cerradura", state: "LOCKED", value: 1 },
+  { name_id: "valve/Válvula riego", name: "Válvula riego", state: "OPEN", value: 0.4, position: 0.4, current_operation: "IDLE" },
+  { name_id: "text/Mensaje pantalla", name: "Mensaje pantalla", state: "Hola", value: "Hola", min_length: 0, max_length: 32, pattern: "" },
+  { name_id: "date/Fecha riego", name: "Fecha riego", state: "2026-01-20", value: "2026-01-20" },
+  { name_id: "time/Hora despertador", name: "Hora despertador", state: "07:30:00", value: "07:30:00" },
+  { name_id: "datetime/Próximo riego", name: "Próximo riego", state: "2026-01-20 07:30:00", value: "2026-01-20 07:30:00" },
+  { name_id: "event/Timbre", name: "Timbre", event_type: "single" },
+  { name_id: "update/Firmware", name: "Firmware", state: "UPDATE AVAILABLE", value: "2026.12.1", entity_category: 1 },
+  { name_id: "alarm_control_panel/Alarma", name: "Alarma", state: "DISARMED", value: 0 },
+  { name_id: "water_heater/Termo", name: "Termo", state: "ECO", value: 1, current_temperature: 48, target_temperature: 55 },
 ];
 
 const details = {
   "light/Luz RGB": { effects: ["None", "Arcoíris", "Pulso lento"] },
+  "event/Timbre": { event_types: ["single", "double"], device_class: "doorbell" },
+  "update/Firmware": { current_version: "2026.12.0", title: "Firmware", release_url: "" },
+  "water_heater/Termo": { modes: ["OFF", "ECO", "PERFORMANCE"], min_temp: 30, max_temp: 70, step: 1, temperature_unit: 0 },
   "climate/Climatización": {
     modes: ["OFF", "HEAT", "COOL", "HEAT_COOL", "FAN_ONLY"],
     fan_modes: ["AUTO", "LOW", "MEDIUM", "HIGH"],

@@ -26,9 +26,6 @@ The component must implement the same contract for all three operations. `instan
 The application-provided context contains:
 
 - `context.command(entityId, action, params)`: sends an action through the application and adapter.
-- `context.api.executeCommand(entityId, action, params)`: adapter command API.
-- `context.api.getCapabilities(entityId)`: returns cached capabilities or `null`.
-- `context.api.loadCapabilities(entityId)`: requests `detail=all` and deduplicates concurrent requests.
 
 For domain controls, normally use `context.command`, the entry point used by current components. Do not build URLs, call `fetch`, or open an `EventSource` from a component.
 
@@ -47,8 +44,12 @@ If the domain fits one of the controls of the declarative engine (`web/src/entit
 | `readonly` (default) | the tile only | — |
 | `toggle` | switch in the head | `turn_on` / `turn_off` |
 | `momentary` | button in the head (`label`, default "Pulsar") | `action`, default `press` |
-| `range` | slider, or a number box without a range or with `range.box` | `set?value=` (clamped to the range) |
-| `options` | drop-down | `set?option=` (advertised options only) |
+| `range` | slider, or a number box without a range or with `range.box` | `set?<rangeParam>=`, default `value` (clamped to the range) |
+| `options` | drop-down | `set?<optionParam>=`, default `option` (advertised options only) |
+| `actions` | button row `actions: [[action, label]]`; `confirm` lists the ones that ask for confirmation and `code` adds a code field | `<action>[?code=]` |
+| `input` | `input` field: `text`, `date`, `time` or `datetime-local` | `set?value=` in ESPHome format (`HH:MM:SS`, `YYYY-MM-DD HH:MM:SS`) |
+
+`control` can be a list (`["actions", "range"]` in `valve`). `range` accepts `rangeParam` and `rangeLabel`; `options`, `optionParam`, `optionLabel` and `decorate`; `momentary`, `label`, `action` and `confirm`.
 
 ```js
 my_domain: { kind: "my-domain", control: "toggle", read(e) {
@@ -57,7 +58,7 @@ my_domain: { kind: "my-domain", control: "toggle", read(e) {
 } },
 ```
 
-`read(entity)` returns what the tile shows (`name`, `value`, `unit`, `state`, `active`, `size`) and the control data: `range: { value, min, max, step, unit, box }` or `options` and `selected`. `range` and `options` controls load `detail=all` and keep drafts safe from SSE updates. Test the descriptor in `tests/domains.test.js`.
+`read(entity)` returns what the tile shows (`name`, `value`, `unit`, `state`, `active`, `size`) and the control data: `range: { value, min, max, step, unit, box, format }`, `options` and `selected`, `disabled` (disabled actions) and `primary`, or `input: { value, min, max, pattern, password }`. `range`, `options` and `input` controls (and `details: true`) load `detail=all` and keep drafts safe from SSE updates. Test the descriptor in `tests/domains.test.js`.
 
 ## Composite domains: implementation procedure
 

@@ -24,11 +24,6 @@ class ESPHomeRequestError extends Error {
       this.entityGenerations = new Map();
       this.controllers = new Set();
       this.closed = false;
-      this.componentApi = Object.freeze({
-        executeCommand: (id, action, params) => this.executeEntityCommand(id, action, params),
-        getCapabilities: (id) => this.getCapabilities(id),
-        loadCapabilities: (id) => this.loadEntityCapabilities(id),
-      });
     }
 
     on(type, callback) { return this.client.on(type, callback); }

@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { setupDom, fire } = require("./fixtures/dom.js");
 const { DOMAINS } = require("../web/src/domains.js");
-const { createEntityCard, rangeValue, rangeParams, optionParams } = require("../web/src/entity-engine.js");
+const { createEntityCard, needsDetails, rangeValue, rangeParams, optionParams, inputValue } = require("../web/src/entity-engine.js");
 const { DEFAULT_CARDS } = require("../web/src/component-registry.js");
 const { getDashboardEntityConfig, DASHBOARD_CONFIG } = require("../web/src/dashboard-config.js");
 const { clearTimers } = require("../web/src/draft.js");
@@ -129,4 +129,115 @@ test("ESPHome metadata groups and orders entities unless the saved configuration
   const saved = getDashboardEntityConfig(entity({ entity_category: "diagnostic", sorting_weight: 15 }), config);
   assert.equal(saved.group.id, "readings");
   assert.equal(saved.order, 3);
+});
+
+// R8: new ESPHome domains on the declarative engine.
+const calls = () => { const list = []; return [list, (...args) => list.push([...args.slice(0, 2), String(args[2] ?? "")])]; };
+const mount = (domain, entity) => {
+  setupDom();
+  const [list, command] = calls(), [create, update] = createEntityCard(DOMAINS[domain]);
+  const card = create({ id: `${domain}/x`, name: "X", attributes: {}, ...entity }, command);
+  return { card, list, update: (e) => update(card, { id: `${domain}/x`, name: "X", attributes: {}, ...e }), buttons: () => [...card.querySelectorAll(".actions .button")] };
+};
+
+test("new domains have a descriptor, an editor chip and a default group", () => {
+  const all = DASHBOARD_CONFIG.groups.flatMap((g) => g.domains);
+  for (const domain of ["lock", "valve", "text", "date", "time", "datetime", "event", "update", "alarm_control_panel", "water_heater"]) {
+    assert.equal(typeof DOMAINS[domain].read, "function", domain);
+    assert.ok(DEFAULT_CARDS[domain], domain);
+    assert.ok(all.includes(domain), domain);
+  }
+  assert.equal(needsDetails(DOMAINS.text), true);
+  assert.equal(needsDetails(DOMAINS.event), true);
+  assert.equal(needsDetails(DOMAINS.lock), false);
+});
+
+test("lock sends lock/unlock/open, confirms unlocking and disables what does not apply", () => {
+  const { card, list, update, buttons } = mount("lock", { state: "LOCKED" });
+  globalThis.confirm = () => false;
+  assert.equal(card.querySelector(".tile-state").textContent, "Bloqueada");
+  assert.deepEqual(buttons().map((b) => b.disabled), [true, false, false]);
+  buttons()[1].click();
+  assert.equal(list.length, 0, "cancelled confirmation sends nothing");
+  globalThis.confirm = () => true;
+  buttons()[1].click();
+  update({ state: "UNLOCKING" });
+  assert.ok(buttons().every((b) => b.disabled));
+  update({ state: "UNLOCKED" });
+  buttons()[0].click();
+  delete globalThis.confirm;
+  assert.deepEqual(list, [["lock/x", "unlock", ""], ["lock/x", "lock", ""]]);
+  assert.equal(card.classList.contains("on"), true);
+});
+
+test("valve opens, stops, closes and sets the position", () => {
+  const { card, list, update, buttons } = mount("valve", { state: "OPEN", attributes: { position: 0.4, current_operation: "IDLE" } });
+  assert.match(card.querySelector(".tile-state").textContent, /40 %/);
+  assert.deepEqual(buttons().map((b) => b.disabled), [false, true, false]);
+  buttons()[2].click();
+  update({ state: "OPEN", attributes: { position: 0.4, current_operation: "CLOSING" } });
+  assert.equal(buttons()[1].disabled, false);
+  assert.ok(buttons()[1].classList.contains("primary"));
+  assert.deepEqual(rangeParams(1.5, read("valve", { attributes: { position: 0.4 } }).range, "position").toString(), "position=1");
+  assert.deepEqual(list[0], ["valve/x", "close", ""]);
+  assert.equal(read("valve", { state: "CLOSED" }).size, "2x1", "without position there is no slider");
+});
+
+test("text, date, time and datetime edit their value in ESPHome format", () => {
+  assert.equal(inputValue("text", "12:34"), "12:34");
+  assert.equal(inputValue("time", "07:30"), "07:30:00");
+  assert.equal(inputValue("datetime-local", "2026-01-20T07:30"), "2026-01-20 07:30:00");
+  assert.equal(inputValue("date", "2026-01-20"), "2026-01-20");
+  const { card, list } = mount("datetime", { state: "2026-01-20 07:30:00", attributes: { value: "2026-01-20 07:30:00" } });
+  const input = card.querySelector("input");
+  assert.equal(input.type, "datetime-local");
+  assert.equal(input.value, "2026-01-20T07:30:00");
+  input.value = "2026-02-01T08:00";
+  fire(input, "change");
+  assert.deepEqual(list, [["datetime/x", "set", "value=2026-02-01+08%3A00%3A00"]]);
+  const text = read("text", { attributes: { value: "Hola", min_length: 1, max_length: 8, pattern: "[a-z]+", mode: 0 } });
+  assert.deepEqual(text.input, { value: "Hola", min: 1, max: 8, pattern: "[a-z]+", password: false });
+  assert.equal(read("text", { attributes: { value: "", mode: 1 } }).input.password, true);
+  const t = mount("text", { state: "Hola", attributes: { value: "Hola", max_length: 8, mode: 1 } });
+  assert.equal(t.card.querySelector("input").type, "password");
+  assert.equal(t.card.querySelector("input").maxLength, 8);
+});
+
+test("event shows the last event type and update installs only when available", () => {
+  assert.equal(read("event", { attributes: { event_type: "double" } }).value, "double");
+  assert.equal(read("event", {}).value, "—");
+  globalThis.confirm = () => true;
+  const { card, list, update } = mount("update", { state: "UPDATE AVAILABLE", attributes: { value: "2026.12.1", current_version: "2026.12.0" } });
+  assert.equal(card.querySelector(".tile-value").textContent, "2026.12.0");
+  assert.match(card.querySelector(".tile-state").textContent, /2026\.12\.1/);
+  card.querySelector(".button").click();
+  update({ state: "NO UPDATE", attributes: { value: "2026.12.1", current_version: "2026.12.1" } });
+  assert.equal(card.querySelector(".button").disabled, true);
+  delete globalThis.confirm;
+  assert.deepEqual(list, [["update/x", "install", ""]]);
+});
+
+test("alarm panel arms and disarms with an optional code that is cleared after sending", () => {
+  const { card, list, update, buttons } = mount("alarm_control_panel", { state: "DISARMED" });
+  assert.equal(card.querySelector(".tile-state").textContent, "Desarmada");
+  assert.equal(buttons()[0].disabled, true);
+  const code = card.querySelector("input[type=password]");
+  code.value = "1234";
+  buttons()[2].click();
+  assert.equal(code.value, "");
+  update({ state: "ARMED_AWAY" });
+  assert.deepEqual(buttons().map((b) => b.disabled), [false, false, true, false]);
+  buttons()[0].click();
+  assert.deepEqual(list, [["alarm_control_panel/x", "arm_away", "code=1234"], ["alarm_control_panel/x", "disarm", ""]]);
+  assert.equal(card.classList.contains("on"), true);
+});
+
+test("water heater sets the target temperature and the mode", () => {
+  const view = read("water_heater", { state: "ECO", attributes: { current_temperature: 48, target_temperature: 55, modes: ["OFF", "ECO"], min_temp: 30, max_temp: 70, step: 1 } });
+  assert.equal(view.value, "48.0");
+  assert.equal(view.state, "Eco");
+  assert.deepEqual(view.range, { value: 55, min: 30, max: 70, step: 1, unit: "°C" });
+  assert.equal(rangeParams(80, view.range, "target_temperature").toString(), "target_temperature=70");
+  assert.equal(optionParams("ECO", view.options, "mode").toString(), "mode=ECO");
+  assert.equal(optionParams("GAS", view.options, "mode").size, 0);
 });
