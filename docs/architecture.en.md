@@ -35,7 +35,7 @@ It knows nothing about application-specific REST routes, entities, cards or styl
 - Build routes and safely encode command identifiers/parameters.
 - Abort pending requests and clear capabilities when closing or removing entities.
 
-Its `componentApi` exposes `executeCommand`, `getCapabilities` and `loadCapabilities`. Components must not implement HTTP requests directly.
+Components send commands with `context.command` and must not implement HTTP requests directly.
 
 ### 3. Entity registry — `web/src/entity-registry.js`
 

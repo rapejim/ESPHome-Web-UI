@@ -211,7 +211,7 @@ class ESPHomeWebUI extends HTMLElement {
       record = null;
     }
     const grid = this._getGroupContainer(presentation.group).grid;
-    const context = { api: this._adapter.componentApi, command: (entityId, action, params) => this._sendEntity(entityId, action, params) };
+    const context = { command: (entityId, action, params) => this._sendEntity(entityId, action, params) };
     let card;
     const previousParent = record?.instance.parentElement || null;
     if (!record) {

@@ -18,7 +18,23 @@ The project aims to replace the native ESPHome web interface with a custom respo
 
 The frontend architecture has been consolidated and documented. The PoC has been validated on ESP32-C6 Mini hardware; automated tests cover transport, adapter, entity registry, components, dashboard composition and lifecycle.
 
-The UI provides dedicated components for `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` and `select`. Domains without a dedicated implementation use a generic fallback card.
+Supported domains:
+
+| Domain | Control | Actions |
+| --- | --- | --- |
+| `sensor`, `text_sensor`, `binary_sensor`, `event` | read-only | — |
+| `switch` | switch | `turn_on` / `turn_off` |
+| `button`, `update` | button (`update` asks for confirmation) | `press` / `install` |
+| `number` | slider or number box | `set?value=` |
+| `select` | drop-down | `set?option=` |
+| `lock` | buttons (unlock and open ask for confirmation) | `lock` / `unlock` / `open` |
+| `valve` | buttons and position | `open` / `stop` / `close` / `set?position=` |
+| `text`, `date`, `time`, `datetime` | text, date or time field | `set?value=` |
+| `alarm_control_panel` | buttons and optional code | `disarm` / `arm_home` / `arm_away` / `arm_night` |
+| `water_heater` | target temperature and mode | `set?target_temperature=` / `set?mode=` |
+| `light`, `fan`, `climate`, `cover` | composite modules | several |
+
+Domains without an implementation (for example `media_player` or `siren`, which `web_server` does not expose) use a generic read-only card.
 
 - [Current architecture](docs/architecture.en.md)
 - [Guide to adding a new domain](docs/adding-domains.en.md)

@@ -3,7 +3,7 @@ import { createFanCard, updateFanCard } from "./fan-component.js";
 import { createClimateCard, updateClimateCard } from "./climate-component.js";
 import { createCoverCard, updateCoverCard } from "./cover-component.js";
 import { clearTimers } from "./draft.js";
-import { createEntityCard } from "./entity-engine.js";
+import { createEntityCard, needsDetails } from "./entity-engine.js";
 import { DOMAINS } from "./domains.js";
 import { setIcon } from "./tile.js";
 
@@ -36,7 +36,7 @@ class ESPHomeComponentRegistry {
 // domains come from their descriptors (domains.js); light, fan, climate and
 // cover are composite. "*" renders any other domain as a read-only tile.
 const DEFAULT_CARDS = {
-  ...Object.fromEntries(Object.entries(DOMAINS).map(([domain, d]) => [domain, [...createEntityCard(d), d.control === "range" || d.control === "options"]])),
+  ...Object.fromEntries(Object.entries(DOMAINS).map(([domain, d]) => [domain, [...createEntityCard(d), needsDetails(d)]])),
   light: [createLightCard, updateLightCard, true],
   fan: [createFanCard, updateFanCard],
   climate: [createClimateCard, updateClimateCard, true],
@@ -47,8 +47,8 @@ function createDefaultESPHomeComponentRegistry(cards = DEFAULT_CARDS) {
   const components = {};
   for (const [domain, [create, update, loadDetails = false]] of Object.entries(cards)) {
     components[domain] = {
-      create: (entity, context) => create(entity, context.command, context.api),
-      update: (instance, entity, context) => { update(instance, entity, context.command, context.api); setIcon(instance, entity); },
+      create: (entity, context) => create(entity, context.command),
+      update: (instance, entity, context) => { update(instance, entity, context.command); setIcon(instance, entity); },
       dispose: disposeComponentCard,
       loadDetails,
     };

@@ -41,6 +41,7 @@ function applyCommand(entity, action, params) {
     entity.color = { ...entity.color, ...Object.fromEntries(["r", "g", "b"].filter((key) => key in values).map((key) => [key, values[key]])) };
     for (const key of ["r", "g", "b"]) delete values[key];
   }
+  delete values.code;
   if (domain === "fan" && "oscillation" in values) values.oscillation = values.oscillation === "ON" || values.oscillation === "true";
   Object.assign(entity, values);
   if (domain === "cover" && "position" in values) {
@@ -52,10 +53,17 @@ function applyCommand(entity, action, params) {
     // The simulated device reacts to the new mode like a real thermostat would.
     entity.action = CLIMATE_ACTIONS[values.mode] || "IDLE";
   }
-  if ((domain === "number" || domain === "select") && ("value" in values || "option" in values)) {
+  if (["number", "select", "text", "date", "time", "datetime"].includes(domain) && ("value" in values || "option" in values)) {
     entity.value = values.option ?? values.value;
     entity.state = String(entity.value);
   }
+  if (domain === "valve") {
+    if (action === "open" || action === "close") entity.position = entity.value = action === "open" ? 1 : 0;
+    entity.state = entity.position > 0 ? "OPEN" : "CLOSED";
+  }
+  if (domain === "alarm_control_panel") entity.state = action === "disarm" ? "DISARMED" : action.replace("arm_", "ARMED_").toUpperCase();
+  if (domain === "update" && action === "install") entity.state = "NO UPDATE";
+  if (domain === "water_heater" && values.mode) entity.state = values.mode;
   return `[D][${domain}]: '${entity.name}' ${action} ${params.toString()}`.trim();
 }
 

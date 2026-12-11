@@ -135,13 +135,11 @@ test("close aborts outstanding requests and closes the event stream", async () =
   await assert.rejects(pending, { name: "AbortError" });
 });
 
-test("exposes a stable component API for commands and capability lookup", async () => {
+test("caches the capabilities loaded with detail=all", async () => {
   const detail = { name_id: "fan/demo", speed_count: 3 };
   const { adapter } = makeAdapter(async () => response(200, detail));
-  const api = adapter.componentApi;
-  assert.equal(adapter.componentApi, api);
-  await api.loadCapabilities("fan/demo");
-  assert.deepEqual(api.getCapabilities("fan/demo"), detail);
+  await adapter.loadEntityCapabilities("fan/demo");
+  assert.deepEqual(adapter.getCapabilities("fan/demo"), detail);
 });
 
 

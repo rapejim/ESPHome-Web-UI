@@ -1,8 +1,9 @@
-import { SIZES, serializeDashboardConfig } from "./dashboard-config.js";
+import { DASHBOARD_CONFIG, SIZES, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 
-const BASE_DOMAINS=["sensor","text_sensor","binary_sensor","switch","button","light","fan","climate","number","select","cover"];
+// Domain chips: every domain of the default groups plus the ones in use.
+const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
   const cloneGroups=groups=>groups.map(group=>({...group,domains:[...group.domains]}));
   const domainChip=(domain,checked,onChange)=>{
     const chip=h("label",{className:"editor-domain-chip"});

@@ -26,11 +26,8 @@ El componente debe aceptar el mismo contrato en las tres operaciones. `instance`
 El contexto que proporciona la aplicación contiene:
 
 - `context.command(entityId, action, params)`: envía una acción a través de la aplicación y del adaptador.
-- `context.api.executeCommand(entityId, action, params)`: API de comandos del adaptador.
-- `context.api.getCapabilities(entityId)`: devuelve las capacidades ya almacenadas o `null`.
-- `context.api.loadCapabilities(entityId)`: consulta `detail=all` y deduplica solicitudes concurrentes.
 
-Para los controles de un dominio, utiliza normalmente `context.command`, que es el punto de entrada usado por los componentes actuales. No construyas URLs, no uses `fetch` ni abras un `EventSource` desde el componente.
+`context.command` es el único punto de entrada para los controles. No construyas URLs, no uses `fetch` ni abras un `EventSource` desde el componente.
 
 ### Capacidades adicionales
 
@@ -47,8 +44,12 @@ Si el dominio encaja en uno de los controles del motor declarativo (`web/src/ent
 | `readonly` (por defecto) | solo la tile | — |
 | `toggle` | interruptor en la cabecera | `turn_on` / `turn_off` |
 | `momentary` | botón en la cabecera (`label`, por defecto «Pulsar») | `action`, por defecto `press` |
-| `range` | deslizador, o caja numérica si no hay rango o `range.box` | `set?value=` (limitado al rango) |
-| `options` | desplegable | `set?option=` (solo opciones anunciadas) |
+| `range` | deslizador, o caja numérica si no hay rango o `range.box` | `set?<rangeParam>=`, por defecto `value` (limitado al rango) |
+| `options` | desplegable | `set?<optionParam>=`, por defecto `option` (solo opciones anunciadas) |
+| `actions` | fila de botones `actions: [[acción, etiqueta]]`; `confirm` lista las que piden confirmación y `code` añade un campo de código | `<acción>[?code=]` |
+| `input` | campo `input`: `text`, `date`, `time` o `datetime-local` | `set?value=` en formato ESPHome (`HH:MM:SS`, `YYYY-MM-DD HH:MM:SS`) |
+
+`control` puede ser una lista (`["actions", "range"]` en `valve`). `range` admite `rangeParam` y `rangeLabel`; `options`, `optionParam`, `optionLabel` y `decorate`; `momentary`, `label`, `action` y `confirm`.
 
 ```js
 mi_dominio: { kind: "mi-dominio", control: "toggle", read(e) {
@@ -57,7 +58,7 @@ mi_dominio: { kind: "mi-dominio", control: "toggle", read(e) {
 } },
 ```
 
-`read(entity)` devuelve lo que muestra la tile (`name`, `value`, `unit`, `state`, `active`, `size`) y los datos del control: `range: { value, min, max, step, unit, box }` u `options` y `selected`. Los controles `range` y `options` cargan `detail=all` y protegen los borradores frente a las actualizaciones SSE. Prueba el descriptor en `tests/domains.test.js`.
+`read(entity)` devuelve lo que muestra la tile (`name`, `value`, `unit`, `state`, `active`, `size`) y los datos del control: `range: { value, min, max, step, unit, box, format }`, `options` y `selected`, `disabled` (acciones desactivadas) y `primary`, o `input: { value, min, max, pattern, password }`. Los controles `range`, `options` e `input` (y `details: true`) cargan `detail=all` y protegen los borradores frente a las actualizaciones SSE. Prueba el descriptor en `tests/domains.test.js`.
 
 ## Dominios compuestos: procedimiento de implementación
 

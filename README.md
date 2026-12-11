@@ -18,7 +18,23 @@ El objetivo del proyecto es sustituir la interfaz web nativa de ESPHome por una 
 
 La arquitectura del frontend está consolidada y documentada. La PoC se ha validado en hardware ESP32-C6 Mini; las pruebas automatizadas cubren transporte, adaptador, registro de entidades, componentes, composición del dashboard y ciclo de vida.
 
-La interfaz incluye componentes específicos para `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` y `select`. Los dominios no implementados utilizan una tarjeta genérica.
+Dominios soportados:
+
+| Dominio | Control | Acciones |
+| --- | --- | --- |
+| `sensor`, `text_sensor`, `binary_sensor`, `event` | solo lectura | — |
+| `switch` | interruptor | `turn_on` / `turn_off` |
+| `button`, `update` | botón (`update` pide confirmación) | `press` / `install` |
+| `number` | deslizador o caja numérica | `set?value=` |
+| `select` | desplegable | `set?option=` |
+| `lock` | botones (desbloquear y abrir piden confirmación) | `lock` / `unlock` / `open` |
+| `valve` | botones y posición | `open` / `stop` / `close` / `set?position=` |
+| `text`, `date`, `time`, `datetime` | campo de texto, fecha u hora | `set?value=` |
+| `alarm_control_panel` | botones y código opcional | `disarm` / `arm_home` / `arm_away` / `arm_night` |
+| `water_heater` | temperatura objetivo y modo | `set?target_temperature=` / `set?mode=` |
+| `light`, `fan`, `climate`, `cover` | módulos compuestos | varias |
+
+Los dominios no implementados (por ejemplo `media_player` o `siren`, que `web_server` no expone) utilizan una tarjeta genérica de solo lectura.
 
 - [Arquitectura actual](docs/arquitectura.md)
 - [Guía para incorporar un nuevo dominio](docs/adding-domains.md)

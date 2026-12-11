@@ -231,7 +231,8 @@ svg .fill { fill: currentColor; stroke: none; }
 /* The fan turns while on, even with reduced motion: it is the state cue. */
 .fan-card.on .tile-icon svg { animation: spin .85s linear infinite !important; }
 .climate-card .tile-body { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
-.climate-card .slider, .tile-body .open, .tile-body .actions { grid-column: 1 / -1; }
+.climate-card .slider, .tile-body .open, .tile-body .actions, .tile-body .input { grid-column: 1 / -1; }
+.tile-body .input { width: 100%; }
 
 /* Command feedback: pending while the order is sent, then ok or error. */
 [data-command="pending"] { --cmd: var(--ac); }

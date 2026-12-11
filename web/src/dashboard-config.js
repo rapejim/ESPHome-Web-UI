@@ -1,7 +1,7 @@
 const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,groups:[
-  {id:"readings",title:"Estado ambiental",domains:["sensor","text_sensor"],order:10},
+  {id:"readings",title:"Estado ambiental",domains:["sensor","text_sensor","event"],order:10},
   {id:"binary",title:"Sensores binarios",domains:["binary_sensor"],order:20},
-  {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate","number","select","cover"],order:30}],entities:{}};
+  {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate","number","select","cover","lock","valve","text","date","time","datetime","update","alarm_control_panel","water_heater"],order:30}],entities:{}};
  // Tile sizes (columns x rows) an entity can be given in the editor.
  const SIZES=["1x1","2x1","2x2","2x3"];
  const clone=value=>JSON.parse(JSON.stringify(value));
