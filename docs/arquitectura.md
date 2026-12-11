@@ -78,6 +78,17 @@ Compartir una primitiva no implica compartir semántica de dominio: cada compone
 - Al ocultar o eliminar una entidad, llama a `dispose`, libera capacidades y retira la tarjeta.
 - Al desconectarse del DOM, elimina tarjetas, desuscribe listeners y cierra el adaptador; al reconectarse, restaura las tarjetas desde el registro conservado.
 
+**Layout adaptativo.** El shell tiene cabecera, navegación (`.nav`), contenido (grupos, avisos y editor), registro y pie. `01-base.css` los coloca según el ancho, sin JavaScript:
+
+| Ancho | Navegación | Rejilla | Registro |
+| --- | --- | --- | --- |
+| < 600 px | pestañas desplazables arriba | 3 columnas; los tiles anchos ocupan la fila | al final |
+| 600–1023 px | pestañas desplazables | 4 columnas | al final |
+| 1024–1439 px | barra lateral | 4 columnas | al final |
+| ≥ 1440 px | barra lateral | `auto-fill` de 150 px (6–8 columnas) | acoplado a la derecha |
+
+La navegación es el único JS de layout. `_setView()` acepta `all`, `g:<grupo>`, `logs` o `editor`, escribe `data-view` en `.shell` y marca con `.off` los grupos que no están en vista; el CSS oculta lo demás. Plegado, el registro muestra el último mensaje en una línea. `#device-actions` queda reservado para las acciones del dispositivo.
+
 La configuración declarativa y el editor visual se encuentran en `dashboard-config.js` y `dashboard-editor.js`. Los ajustes persistidos se guardan en NVS a través del endpoint `/dashboard-config`.
 
 ### 6. Presentación — `web/styles/`

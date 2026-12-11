@@ -112,7 +112,9 @@
   --tint-ink: var(--fg-3);
 }
 
-/* Page, header, group sections and the tile grid. */
+/* Page layout per form factor, header, navigation, group sections and the
+   tile grid. Mobile first: < 600 px phone, 600 tablet, 1024 laptop (side
+   navigation), 1440 desktop (log docked on the right). */
 :root { font-family: var(--font); background: var(--bg); color: var(--fg); font-synthesis: none; }
 * { box-sizing: border-box; }
 /* The hidden attribute always wins over component display rules. */
@@ -120,14 +122,15 @@
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 85% 0%, var(--bg-glow), transparent 34rem), var(--bg); }
 esp-app { display: block; }
 h1, h2, h3, p { margin: 0; }
-.shell { width: min(100% - 24px, 760px); margin: 0 auto; padding: 32px 0 20px; }
+.shell { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100% - 24px, 760px); margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) env(safe-area-inset-right) max(16px, env(safe-area-inset-bottom)) env(safe-area-inset-left); }
 
-.topbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 20px; margin-bottom: 36px; }
+.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 20px; margin-bottom: 16px; }
 .topbar > div:first-child { min-width: 0; }
-.eyebrow { margin-bottom: 8px; color: var(--fg-4); font-size: .7rem; font-weight: 750; letter-spacing: .16em; }
-h1 { margin-bottom: 6px; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.eyebrow { display: none; margin-bottom: 8px; color: var(--fg-4); font-size: .7rem; font-weight: 750; letter-spacing: .16em; }
+h1 { margin-bottom: 4px; font-size: clamp(1.6rem, 6vw, 2.8rem); letter-spacing: -.045em; overflow-wrap: anywhere; }
 .subtitle { color: var(--fg-4); font-size: .88rem; }
-.topbar-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+#device-actions:empty { display: none; }
 .connection, .theme-toggle { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); color: var(--fg-3); font: inherit; font-size: .75rem; white-space: nowrap; }
 .connection { border-color: var(--bd); }
 .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
@@ -135,13 +138,22 @@ h1 { margin-bottom: 6px; font-size: clamp(2rem, 7vw, 2.8rem); letter-spacing: -.
 .theme-toggle { background: none; cursor: pointer; }
 .theme-toggle svg { width: 16px; height: 16px; }
 
-.section { margin-bottom: 30px; }
+/* Group navigation: scrollable tabs on top, a side bar from 1024 px. */
+.nav { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; margin: 0 -12px 16px; padding: 8px 12px; overflow-x: auto; background: var(--bg); scrollbar-width: none; }
+.nav-groups { display: contents; }
+.nav button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--bd); border-radius: var(--r-pill); background: var(--sf); color: var(--fg-3); font: inherit; font-size: .8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.nav [aria-current] { border-color: var(--ac); background: var(--ac-bg); color: var(--fg); }
+/* Views: data-view on .shell hides what the chosen view leaves out. */
+.off, [data-view="logs"] .content, [data-view="editor"] #dashboard-sections, :is([data-view="group"], [data-view="logs"]) dashboard-editor, :is([data-view="group"], [data-view="editor"]) .logs-section { display: none; }
+
+.section { margin-bottom: 26px; }
 h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
 /* Tiles flow in equal columns and rows: a CxR size spans C columns and R
    rows. A row grows when a tile needs more room, and every tile in it takes
-   the same height. Per-device column counts come with the adaptive layout. */
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); grid-auto-rows: minmax(170px, auto); grid-auto-flow: dense; gap: 12px; }
-.tile[data-size^="2"] { grid-column: span 2; }
+   the same height. Phones show three 1x1 tiles per row and wide tiles take
+   the whole row. */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(140px, auto); grid-auto-flow: dense; gap: 8px; }
+.tile[data-size^="2"] { grid-column: 1 / -1; }
 .tile[data-size$="2"] { grid-row: span 2; }
 .tile[data-size$="3"] { grid-row: span 3; }
 #dashboard-sections[inert] { opacity: .55; filter: grayscale(.6); }
@@ -150,7 +162,32 @@ h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
 footer { padding-top: 14px; border-top: 1px solid var(--bd); color: var(--fg-5); font-size: .72rem; text-align: center; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 svg .fill { fill: currentColor; stroke: none; }
-@media (max-width: 520px) { .shell { padding-top: 24px; } .topbar { margin-bottom: 28px; } .theme-label { display: none; } .theme-toggle { padding: 0 10px; } }
+@media (max-width: 599px) { .theme-label { display: none; } .theme-toggle { padding: 0 10px; } }
+@media (min-width: 600px) {
+  .shell { width: min(100% - 32px, 1000px); padding-top: max(28px, env(safe-area-inset-top)); }
+  .topbar { margin-bottom: 20px; }
+  .eyebrow { display: block; }
+  .nav { margin-inline: -16px; padding-inline: 16px; }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(165px, auto); gap: 12px; }
+  .tile[data-size^="2"] { grid-column: span 2; }
+}
+@media (min-width: 1024px) {
+  /* Side bar in the first column; the rest flows down the second one. */
+  .shell { grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 32px; width: min(100% - 48px, 1240px); }
+  .shell > * { grid-column: 2; }
+  .shell > .nav { grid-area: 1 / 1 / span 4; top: 24px; flex-direction: column; align-self: start; margin: 0; padding: 0; overflow: visible; background: none; }
+  .nav button { border-color: transparent; border-radius: var(--r-md); background: none; text-align: left; }
+  .nav-groups + button { margin-top: 12px; }
+}
+@media (min-width: 1440px) {
+  .shell { grid-template-columns: 184px minmax(0, 1fr) 340px; width: calc(100% - 48px); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  /* The log stays docked on the right in every view. */
+  .shell .logs-section, [data-view="logs"] .content { display: block; }
+  .nav [data-view="logs"] { display: none; }
+  .shell > .logs-section { grid-area: 1 / 3 / span 3; position: sticky; top: 24px; align-self: start; margin: 0; }
+  .device-logs { max-height: calc(100vh - 160px); }
+}
 
 /* Tile anatomy: icon and main action on top, big value, name, state and an
    optional body of controls. Active tiles take the tint of their domain or
@@ -158,8 +195,8 @@ svg .fill { fill: currentColor; stroke: none; }
 .card { min-width: 0; border: 1px solid var(--bd); border-radius: var(--r-xl); background: var(--sf); box-shadow: var(--shadow); }
 /* --accent is the tint used for controls: in the light theme it is mixed with
    --tint-ink so near-white tints (cool white lights) stay visible. */
-.tile { --tint: var(--t-ac); --accent: color-mix(in srgb, rgb(var(--tint)) 72%, var(--tint-ink)); display: flex; flex-direction: column; gap: 3px; padding: 14px; text-align: center; }
-.tile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 6px; }
+.tile { --tint: var(--t-ac); --accent: color-mix(in srgb, rgb(var(--tint)) 72%, var(--tint-ink)); display: flex; flex-direction: column; gap: 3px; padding: clamp(10px, 2.6vw, 14px); text-align: center; }
+.tile-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 6px; }
 .tile-icon { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: var(--r-md); background: var(--ac-bg); color: var(--ac-2); }
 .tile-icon svg { width: 24px; height: 24px; }
 .tile-value { margin: 2px 0 4px; font-size: clamp(1.7rem, 6vw, 2.2rem); font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -170,7 +207,7 @@ svg .fill { fill: currentColor; stroke: none; }
 /* When the row is taller than the content, the value and name stay centred. */
 .tile-head + *, .tile::after { margin-top: auto; }
 .tile::after { content: ""; }
-.text-card .tile-value, .binary-card .tile-value, .generic-card .tile-value { font-size: 1.2rem; letter-spacing: -.01em; }
+.text-card .tile-value, .binary-card .tile-value, .generic-card .tile-value { font-size: clamp(.9rem, 3.6vw, 1.2rem); letter-spacing: -.01em; overflow-wrap: break-word; }
 
 .light-card { --tint: var(--t-light); }
 .fan-card { --tint: var(--t-fan); }
@@ -262,7 +299,9 @@ svg .fill { fill: currentColor; stroke: none; }
 /* Device log panel. */
 .logs-section { margin: 8px 0 24px; }
 .logs-panel, .dashboard-editor { overflow: hidden; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--sf-ov); }
-.logs-panel summary { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; color: var(--fg-2); font-size: .88rem; font-weight: 650; cursor: pointer; }
+/* Collapsed, the summary is a one-line log with the latest message. */
+.logs-panel summary { display: flex; min-height: 54px; align-items: center; gap: 12px; padding: 0 18px; color: var(--fg-2); font-size: .88rem; font-weight: 650; cursor: pointer; }
+.log-last { flex: 1; min-width: 0; overflow: hidden; color: var(--fg-4); font-family: var(--font-mono); font-size: .7rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .log-count { min-width: 28px; padding: 3px 8px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); color: var(--ac-2); font-size: .72rem; text-align: center; }
 .logs-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 8px 14px; border-block: 1px solid var(--bd); }
 .logs-status { flex: 1 1 150px; color: var(--fg-4); font-size: .72rem; }

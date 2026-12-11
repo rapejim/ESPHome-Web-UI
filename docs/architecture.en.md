@@ -77,6 +77,17 @@ Sharing a primitive does not mean sharing domain semantics: each component retai
 - When an entity is hidden or removed, it calls `dispose`, releases capabilities and removes the card.
 - When disconnected from the DOM, it removes cards, unsubscribes listeners and closes the adapter; on reconnect, it recreates cards from the retained registry.
 
+**Adaptive layout.** The shell holds a header, navigation (`.nav`), content (groups, feedback and editor), the log and a footer. `01-base.css` places them by width, without JavaScript:
+
+| Width | Navigation | Grid | Log |
+| --- | --- | --- | --- |
+| < 600 px | scrollable tabs on top | 3 columns; wide tiles take the row | at the end |
+| 600–1023 px | scrollable tabs | 4 columns | at the end |
+| 1024–1439 px | side bar | 4 columns | at the end |
+| ≥ 1440 px | side bar | 150 px `auto-fill` (6–8 columns) | docked on the right |
+
+Navigation is the only layout JS. `_setView()` takes `all`, `g:<group>`, `logs` or `editor`, writes `data-view` on `.shell` and marks groups out of view with `.off`; CSS hides the rest. Collapsed, the log shows its latest message on one line. `#device-actions` is reserved for device actions.
+
 Declarative configuration and the visual editor live in `dashboard-config.js` and `dashboard-editor.js`. Persisted settings are stored in NVS through the `/dashboard-config` endpoint.
 
 ### 6. Presentation — `web/styles/`

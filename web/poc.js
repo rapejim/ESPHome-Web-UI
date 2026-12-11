@@ -1080,7 +1080,7 @@
       if (!this.config || !this.entities) return;
       const groups = cloneGroups(this.config.groups || []);
       const domains = [...new Set([...BASE_DOMAINS, ...this.entities.map((entity) => entity.domain), ...groups.flatMap((group) => group.domains || [])].filter((domain) => typeof domain === "string" && domain.length))].sort((a, b) => a.localeCompare(b, "es"));
-      const details = h("details", { className: "dashboard-editor" });
+      const details = h("details", { className: "dashboard-editor", open: !!this.querySelector(".dashboard-editor")?.open });
       details.append(h("summary", null, icon("tune"), " Configurar dashboard"));
       const body = h("div", { className: "editor-body" });
       body.append(h("p", { className: "editor-help" }, "Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
@@ -1628,13 +1628,15 @@
       );
       const clear = h("button", { type: "button", className: "button secondary", onclick: () => {
         logs.replaceChildren();
+        this._logLast.textContent = "";
         this._logCount.textContent = "0";
         this._logStatus.textContent = "Registro limpiado";
       } }, "Limpiar");
       const timestamps = h("input", { type: "checkbox", checked: true, onchange: () => logs.classList.toggle("timestamps-hidden", !timestamps.checked) });
-      this.replaceChildren(h(
-        "main",
-        { className: "shell" },
+      const view = (id, text2) => h("button", { type: "button", "data-view": id, onclick: () => this._setView(id) }, text2);
+      this.replaceChildren(this._shell = h(
+        "div",
+        { className: "shell", "data-view": "all" },
         h(
           "header",
           { className: "topbar" },
@@ -1648,19 +1650,35 @@
           h(
             "div",
             { className: "topbar-actions" },
+            // Reserved for device actions and metrics.
+            h("div", { id: "device-actions" }),
             this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
             this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…"))
           )
         ),
-        sections,
-        this._feedback = h("p", { id: "feedback", className: "feedback", role: "status", "aria-live": "polite" }),
+        this._nav = h(
+          "nav",
+          { className: "nav", "aria-label": "Secciones" },
+          view("all", "Todo"),
+          this._navGroups = h("div", { className: "nav-groups" }),
+          view("logs", "Registro"),
+          view("editor", "Configuración")
+        ),
+        h(
+          "main",
+          { className: "content" },
+          sections,
+          this._feedback = h("p", { id: "feedback", className: "feedback", role: "status", "aria-live": "polite" }),
+          this._editor = h("dashboard-editor")
+        ),
         h(
           "section",
           { className: "logs-section", "aria-label": "Registro del dispositivo" },
-          h(
+          // Docked and open from the start on wide screens.
+          this._logsPanel = h(
             "details",
-            { className: "logs-panel" },
-            h("summary", null, h("span", null, "Registro del dispositivo"), this._logCount = h("span", { id: "log-count", className: "log-count" }, "0")),
+            { className: "logs-panel", open: typeof matchMedia === "function" && matchMedia("(min-width: 1440px)").matches },
+            h("summary", null, h("span", null, "Registro"), this._logLast = h("span", { className: "log-last" }), this._logCount = h("span", { id: "log-count", className: "log-count" }, "0")),
             h(
               "div",
               { className: "logs-toolbar" },
@@ -1670,9 +1688,9 @@
             logs
           )
         ),
-        this._editor = h("dashboard-editor"),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.31.0"), " · Sin servicios externos")
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.32.0"), " · Sin servicios externos")
       ));
+      this._setView("all");
       this._sections = sections;
       this._logs = logs;
       this._entityCards = /* @__PURE__ */ new Map();
@@ -1793,6 +1811,7 @@
       logs.append(line);
       while (logs.children.length > 250) logs.firstElementChild.remove();
       this._logCount.textContent = String(logs.children.length);
+      this._logLast.textContent = text2;
       this._logStatus.textContent = "Recibiendo mensajes en tiempo real";
       if (wasNearBottom) logs.scrollTop = logs.scrollHeight;
     }
@@ -1858,7 +1877,9 @@
       for (const [id, group] of this._groupContainers) {
         if (!group.grid.children.length) {
           group.section.remove();
+          group.tab.remove();
           this._groupContainers.delete(id);
+          if (this._view === "g:" + id) this._setView("all");
         }
       }
     }
@@ -1868,12 +1889,16 @@
       if (!group) {
         group = { title: h("h2", null), grid: h("div", { className: "grid" }) };
         group.section = h("section", { className: "section", "data-group-id": id }, group.title, group.grid);
+        group.tab = h("button", { type: "button", "data-view": "g:" + id, onclick: () => this._setView("g:" + id) });
         this._groupContainers.set(id, group);
         this._sections.append(group.section);
+        this._navGroups?.append(group.tab);
+        this._setView(this._view);
       }
-      group.title.textContent = title;
-      group.section.dataset.order = String(order);
+      group.title.textContent = group.tab.textContent = title;
+      group.section.dataset.order = group.tab.dataset.order = String(order);
       this._sortChildren(this._sections);
+      if (this._navGroups) this._sortChildren(this._navGroups);
       return group;
     }
     // Do not detach/reappend nodes that are already in place: doing so on every
@@ -1914,6 +1939,23 @@
             delete el.dataset.command;
           }, state === "error" ? 2400 : 1200);
         }
+      }
+    }
+    // Navigation: "all", "g:<group id>", "logs" or "editor". Only the visibility
+    // changes; data-view on .shell lets the CSS hide what is not in view.
+    _setView(view = "all") {
+      this._view = view;
+      const group = view.startsWith("g:");
+      if (this._shell) this._shell.dataset.view = group ? "group" : view;
+      for (const [id, item] of this._groupContainers || []) item.section.classList.toggle("off", group && "g:" + id !== view);
+      for (const button2 of this._nav?.querySelectorAll("button") || []) {
+        if (button2.dataset.view === view) button2.setAttribute("aria-current", "page");
+        else button2.removeAttribute("aria-current");
+      }
+      if (view === "logs") this._logsPanel.open = true;
+      if (view === "editor") {
+        const details = this._editor.querySelector("details");
+        if (details) details.open = true;
       }
     }
     // Without connection the tiles cannot be used: they are dimmed and inert.

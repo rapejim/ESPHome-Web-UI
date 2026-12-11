@@ -68,7 +68,7 @@ npm run dev -- --readable    # serve web/poc.js and web/poc.css
 npm run dev -- --frozen      # no periodic updates
 ```
 
-Visual tests (Playwright) capture the dashboard on mobile (390×844), tablet (820×1180), laptop (1440×900) and desktop (1920×1080), in light and dark color schemes, and compare them with the reference screenshots in `tests/visual/__screenshots__/`. They need Chromium (`npx playwright install chromium`) and the Inter font installed, as in CI.
+Visual tests (Playwright) capture the dashboard on mobile (390×844), tablet (820×1180), laptop (1280×800) and desktop (1920×1080), in light and dark color schemes, and compare them with the reference screenshots in `tests/visual/__screenshots__/`. They need Chromium (`npx playwright install chromium`) and the Inter font installed, as in CI.
 
 ```bash
 npm run test:visual          # compare against the reference screenshots
