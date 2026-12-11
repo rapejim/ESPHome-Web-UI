@@ -15,10 +15,19 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
   return {...base,deviceName:typeof saved.deviceName==="string"?saved.deviceName:base.deviceName,subtitle:typeof saved.subtitle==="string"?saved.subtitle:base.subtitle,
    showUnconfiguredEntities:typeof saved.showUnconfiguredEntities==="boolean"?saved.showUnconfiguredEntities:base.showUnconfiguredEntities,groups,entities:{...base.entities,...entities}};
  }
+ // Without a saved choice, ESPHome metadata places the entity: entity_category
+ // config/diagnostic (1/2) goes to a system group, sorting_group to a group of
+ // that name and sorting_weight sets the order. Saved configuration wins.
+ const SYSTEM_GROUP={id:"system",title:"Sistema",order:900};
+ function metaGroup(a={}){
+  if(typeof a.sorting_group==="string"&&a.sorting_group.trim())return {id:"sg:"+a.sorting_group.trim(),title:a.sorting_group.trim(),order:500};
+  if([1,2,"config","diagnostic"].includes(a.entity_category))return SYSTEM_GROUP;
+ }
  function getDashboardEntityConfig(entity,config=DASHBOARD_CONFIG){
-  const custom=config.entities?.[entity.id]||{},compatible=config.groups.filter(g=>g.domains.includes(entity.domain));
-  const group=compatible.find(g=>g.id===custom.group)||compatible[0]||{id:"other",title:"Otras entidades",order:1000};
-  return {visible:custom.visible===undefined?config.showUnconfiguredEntities!==false:custom.visible===true,label:custom.label||entity.name,description:custom.description||"",size:SIZES.includes(custom.size)?custom.size:"",group,order:Number.isFinite(Number(custom.order))?Number(custom.order):1000};
+  const custom=config.entities?.[entity.id]||{},compatible=config.groups.filter(g=>g.domains.includes(entity.domain)),a=entity.attributes;
+  const group=compatible.find(g=>g.id===custom.group)||metaGroup(a)||compatible[0]||{id:"other",title:"Otras entidades",order:1000};
+  const order=[custom.order,a?.sorting_weight].find(v=>v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)));
+  return {visible:custom.visible===undefined?config.showUnconfiguredEntities!==false:custom.visible===true,label:custom.label||entity.name,description:custom.description||"",size:SIZES.includes(custom.size)?custom.size:"",group,order:order===undefined?1000:Number(order)};
  }
  function serializeDashboardConfig(config,entityList=[]){
   const saved={};if(config.deviceName)saved.deviceName=config.deviceName;if(config.subtitle)saved.subtitle=config.subtitle;

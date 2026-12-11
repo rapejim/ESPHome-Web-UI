@@ -1,20 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {getSwitchPresentation}=require("../web/src/switch-component.js");
-const {getButtonPresentation}=require("../web/src/button-component.js");
 const {getLightPresentation,buildLightCommandParams}=require("../web/src/light-component.js");
-
-test("switch derives explicit on/off commands without using toggle",()=>{
-  assert.deepEqual(getSwitchPresentation({name:"Relé",state:"ON"}),{name:"Relé",isOn:true,state:"Encendido",action:"turn_off"});
-  assert.equal(getSwitchPresentation({state:"OFF"}).action,"turn_on");
-  assert.equal(getSwitchPresentation({state:"unknown"}).action,"turn_on");
-});
-
-test("button presentation uses entity name and a safe fallback",()=>{
-  assert.deepEqual(getButtonPresentation({name:"Reiniciar WiFi",attributes:{device_class:"restart"}}),{name:"Reiniciar WiFi",description:"restart"});
-  assert.equal(getButtonPresentation({}).name,"Botón");
-});
 
 test("light detects brightness and RGB capabilities from reported attributes",()=>{
   const view=getLightPresentation({name:"Luz RGB",state:"ON",attributes:{brightness:128,color:{r:255,g:10,b:0}}});

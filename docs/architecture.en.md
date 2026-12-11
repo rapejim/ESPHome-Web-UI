@@ -45,7 +45,9 @@ The registry emits `added`, `updated`, `removed` and `cleared`; the application 
 
 ### 4. Domain components and registry — `web/src/component-registry.js`
 
-Each supported domain provides `create`, `update` and `dispose`. `ESPHomeComponentRegistry` validates these methods and stores the domain/component mapping. The default implementation includes `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` and `select`. The `*` entry renders unsupported domains through a safe fallback card.
+Each supported domain provides `create`, `update` and `dispose`. `ESPHomeComponentRegistry` validates these methods and stores the domain/component mapping. The default implementation includes `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` and `select`. Simple domains (`sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `number`, `select` and the generic `*`) are descriptors in `domains.js` rendered by the declarative engine `entity-engine.js`; `light`, `fan`, `climate` and `cover` are composite with their own module. `*` renders domains without a descriptor as a read-only tile.
+
+Without a saved configuration, ESPHome metadata places entities: `entity_category` `config`/`diagnostic` sends them to the "Sistema" group, `sorting_group` to a group of that name and `sorting_weight` sets the order. The NVS configuration always wins.
 
 The context passed by the application to each component includes:
 
