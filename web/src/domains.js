@@ -13,6 +13,10 @@ const LOCK = { LOCKED: "Bloqueada", UNLOCKED: "Desbloqueada", JAMMED: "Atascada"
 const ALARM = { DISARMED: "Desarmada", ARMED_HOME: "En casa", ARMED_AWAY: "Ausente", ARMED_NIGHT: "Noche", ARMED_VACATION: "Vacaciones", PENDING: "Pendiente", ARMING: "Armando…", DISARMING: "Desarmando…", TRIGGERED: "¡Disparada!" };
 const UPDATE = { "NO UPDATE": "Al día", "UPDATE AVAILABLE": "Actualización disponible", INSTALLING: "Instalando…" };
 const HEATER = { OFF: "Apagado", ECO: "Eco", ELECTRIC: "Eléctrico", PERFORMANCE: "Rendimiento", HIGH_DEMAND: "Alta demanda", HEAT_PUMP: "Bomba de calor", GAS: "Gas" };
+function duration(s) {
+  const d = Math.floor(s / 86400), hours = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+  return d ? `${d}d ${hours}h` : hours ? `${hours}h ${m}m` : `${m}m`;
+}
 const list = (value) => Array.isArray(value) ? value.filter((x) => typeof x === "string") : [];
 // Editable date and time values: ESPHome sends them in `value`.
 const datetime = (kind, input, fallback) => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size: "2x1", input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
@@ -20,11 +24,14 @@ const datetime = (kind, input, fallback) => ({ kind, control: "input", input, re
 const DOMAINS = {
   // ESPHome sends the state already formatted ("22.4 °C"); the unit is shown
   // small next to the number, so it is removed from the value.
+  // Durations in seconds (uptime) read as days, hours and minutes.
   sensor: { kind: "sensor", value: true, read(e) {
-    const unit = unitOf(e.attributes || {});
-    let value = text(e.state);
+    const a = e.attributes || {};
+    let unit = unitOf(a), value = text(e.state);
     if (unit && value.endsWith(unit)) value = value.slice(0, -unit.length).trim();
-    return { name: nameOf(e, "Sensor"), value, unit, state: e.description || "", size: "1x1" };
+    const n = num(value);
+    if (unit === "s" && a.device_class === "duration" && n !== null) { value = duration(n); unit = ""; }
+    return { name: nameOf(e, "Sensor"), value, unit, state: e.description || "", size: "1x1", trend: n };
   } },
   // Long texts take a wide tile.
   text_sensor: { kind: "text", value: true, read(e) {
@@ -45,7 +52,7 @@ const DOMAINS = {
   number: { kind: "number", control: "range", read(e) {
     const a = e.attributes || {}, value = num(a.value) ?? num(e.state), step = num(a.step);
     const range = { value, min: num(a.min_value) ?? num(a.min), max: num(a.max_value) ?? num(a.max), step: step > 0 ? step : 1, unit: unitOf(a), box: a.mode === 1 || a.mode === "box" };
-    return { name: nameOf(e, "Número"), state: value === null ? "Sin valor" : "", size: "2x1", range };
+    return { name: nameOf(e, "Número"), state: value === null ? "Sin valor" : "", size: "2x1", range, trend: value };
   } },
   select: { kind: "select", control: "options", read(e) {
     const a = e.attributes || {};
@@ -98,4 +105,4 @@ const DOMAINS = {
   } },
 };
 
-export { DOMAINS, onOff };
+export { DOMAINS, onOff, duration };
