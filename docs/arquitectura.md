@@ -45,7 +45,9 @@ El registro notifica `added`, `updated`, `removed` y `cleared`; la aplicación t
 
 ### 4. Componentes por dominio y registro — `web/src/component-registry.js`
 
-Cada dominio soportado proporciona `create`, `update` y `dispose`. `ESPHomeComponentRegistry` valida esos métodos y mantiene el mapeo dominio/componente. La implementación predeterminada incluye `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` y `select`. El registro `*` presenta dominios sin componente específico con un tile genérico de solo lectura (`generic-component.js`).
+Cada dominio soportado proporciona `create`, `update` y `dispose`. `ESPHomeComponentRegistry` valida esos métodos y mantiene el mapeo dominio/componente. La implementación predeterminada incluye `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `cover`, `number` y `select`. Los dominios simples (`sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `number`, `select` y el genérico `*`) son descriptores de `domains.js` que renderiza el motor declarativo `entity-engine.js`; `light`, `fan`, `climate` y `cover` son compuestos con módulo propio. `*` presenta los dominios sin descriptor con un tile de solo lectura.
+
+Sin configuración guardada, los metadatos de ESPHome colocan las entidades: `entity_category` `config`/`diagnostic` las lleva al grupo «Sistema», `sorting_group` a un grupo con ese nombre y `sorting_weight` fija el orden. La configuración NVS siempre manda.
 
 El contexto que la aplicación entrega a cada componente incluye:
 

@@ -38,7 +38,30 @@ Registra `loadDetails: true` únicamente si el componente necesita consultar `de
 
 La consulta puede fallar o responder tarde. El componente debe tolerar capacidades ausentes, parciales o desconocidas y mantener una presentación válida. No inicies consultas repetidas desde `update`.
 
-## Procedimiento de implementación
+## Dominios simples: un descriptor
+
+Si el dominio encaja en uno de los controles del motor declarativo (`web/src/entity-engine.js`), no necesita módulo propio: basta con añadir su descriptor a `DOMAINS` en `web/src/domains.js`. El registro lo convierte en tile automáticamente.
+
+| `control` | Interfaz | Acción REST |
+| --- | --- | --- |
+| `readonly` (por defecto) | solo la tile | — |
+| `toggle` | interruptor en la cabecera | `turn_on` / `turn_off` |
+| `momentary` | botón en la cabecera (`label`, por defecto «Pulsar») | `action`, por defecto `press` |
+| `range` | deslizador, o caja numérica si no hay rango o `range.box` | `set?value=` (limitado al rango) |
+| `options` | desplegable | `set?option=` (solo opciones anunciadas) |
+
+```js
+mi_dominio: { kind: "mi-dominio", control: "toggle", read(e) {
+  const active = onOff(e.state);
+  return { name: e.name, active, state: active ? "Abierto" : "Cerrado", size: "1x1" };
+} },
+```
+
+`read(entity)` devuelve lo que muestra la tile (`name`, `value`, `unit`, `state`, `active`, `size`) y los datos del control: `range: { value, min, max, step, unit, box }` u `options` y `selected`. Los controles `range` y `options` cargan `detail=all` y protegen los borradores frente a las actualizaciones SSE. Prueba el descriptor en `tests/domains.test.js`.
+
+## Dominios compuestos: procedimiento de implementación
+
+Los dominios con varios controles (`light`, `fan`, `climate`, `cover`) tienen su propio módulo, construido con las mismas primitivas.
 
 ### 1. Crear el módulo
 
@@ -83,7 +106,7 @@ Para añadir un icono, dibújalo en `icons.js` y añade su nombre al mapeo (`DOM
 
 ### 5. Integrar el bundle
 
-No hay que tocar `scripts/build.js`: esbuild empaqueta desde `web/src/poc-app.js` siguiendo los `import`, así que basta con que el registro importe el componente. El build genera `web/poc.js` y `web/dist/ui.min.js`; no edites esos ficheros a mano. Si añades estilos, hazlo en `web/styles/` usando solo las variables de `00-tokens.css` (sin colores literales) y mantén los estilos específicos del dominio acotados. Si el dominio tiene un color propio, añade un tinte `--t-*` en los tokens y asígnalo en `13-theme-tints.css`.
+No hay que tocar `scripts/build.js`: esbuild empaqueta desde `web/src/poc-app.js` siguiendo los `import`, así que basta con que el registro importe el componente. El build genera `web/poc.js` y `web/dist/ui.min.js`; no edites esos ficheros a mano. Si añades estilos, hazlo en `web/styles/` usando solo las variables de `00-tokens.css` (sin colores literales) y mantén los estilos específicos del dominio acotados. Si el dominio tiene un color propio, añade un tinte `--t-*` en los tokens y asígnalo en `02-tile.css`.
 
 ## Pruebas
 

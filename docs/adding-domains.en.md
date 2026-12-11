@@ -38,7 +38,30 @@ Set `loadDetails: true` only when the component needs to request `detail=all`. T
 
 The request may fail or return late. The component must tolerate missing, partial or unknown capabilities and keep a valid presentation. Do not start repeated requests from `update`.
 
-## Implementation procedure
+## Simple domains: a descriptor
+
+If the domain fits one of the controls of the declarative engine (`web/src/entity-engine.js`), it needs no module of its own: add its descriptor to `DOMAINS` in `web/src/domains.js` and the registry turns it into a tile.
+
+| `control` | UI | REST action |
+| --- | --- | --- |
+| `readonly` (default) | the tile only | — |
+| `toggle` | switch in the head | `turn_on` / `turn_off` |
+| `momentary` | button in the head (`label`, default "Pulsar") | `action`, default `press` |
+| `range` | slider, or a number box without a range or with `range.box` | `set?value=` (clamped to the range) |
+| `options` | drop-down | `set?option=` (advertised options only) |
+
+```js
+my_domain: { kind: "my-domain", control: "toggle", read(e) {
+  const active = onOff(e.state);
+  return { name: e.name, active, state: active ? "Open" : "Closed", size: "1x1" };
+} },
+```
+
+`read(entity)` returns what the tile shows (`name`, `value`, `unit`, `state`, `active`, `size`) and the control data: `range: { value, min, max, step, unit, box }` or `options` and `selected`. `range` and `options` controls load `detail=all` and keep drafts safe from SSE updates. Test the descriptor in `tests/domains.test.js`.
+
+## Composite domains: implementation procedure
+
+Domains with several controls (`light`, `fan`, `climate`, `cover`) have their own module, built with the same primitives.
 
 ### 1. Create the module
 
@@ -83,7 +106,7 @@ To add an icon, draw it in `icons.js` and add its name to the mapping (`DOMAINS`
 
 ### 5. Integrate the bundle
 
-There is nothing to change in `scripts/build.js`: esbuild bundles from `web/src/poc-app.js` following the `import` statements, so it is enough for the registry to import the component. The build generates `web/poc.js` and `web/dist/ui.min.js`; do not edit those files by hand. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `13-theme-tints.css`.
+There is nothing to change in `scripts/build.js`: esbuild bundles from `web/src/poc-app.js` following the `import` statements, so it is enough for the registry to import the component. The build generates `web/poc.js` and `web/dist/ui.min.js`; do not edit those files by hand. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `02-tile.css`.
 
 ## Tests
 

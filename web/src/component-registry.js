@@ -1,16 +1,10 @@
-import { createSensorCard, updateSensorCard } from "./sensor-component.js";
-import { createTextSensorCard, updateTextSensorCard } from "./text-sensor-component.js";
-import { createBinarySensorCard, updateBinarySensorCard } from "./binary-sensor-component.js";
-import { createSwitchCard, updateSwitchCard } from "./switch-component.js";
-import { createButtonCard, updateButtonCard } from "./button-component.js";
 import { createLightCard, updateLightCard } from "./light-component.js";
 import { createFanCard, updateFanCard } from "./fan-component.js";
 import { createClimateCard, updateClimateCard } from "./climate-component.js";
 import { createCoverCard, updateCoverCard } from "./cover-component.js";
-import { createNumberCard, updateNumberCard } from "./number-component.js";
-import { createSelectCard, updateSelectCard } from "./select-component.js";
-import { createGenericCard, updateGenericCard } from "./generic-component.js";
 import { clearTimers } from "./draft.js";
+import { createEntityCard } from "./entity-engine.js";
+import { DOMAINS } from "./domains.js";
 import { setIcon } from "./tile.js";
 
 // Pending timers (debounced commands, drafts) are cancelled with the card.
@@ -38,21 +32,15 @@ class ESPHomeComponentRegistry {
   getDomains() { return [...this.components.keys()].filter((domain) => domain !== "*"); }
 }
 
-// Card implementations per domain: [create, update, loadDetails]. "*" renders
-// any other domain as a read-only tile.
+// Card implementations per domain: [create, update, loadDetails]. Simple
+// domains come from their descriptors (domains.js); light, fan, climate and
+// cover are composite. "*" renders any other domain as a read-only tile.
 const DEFAULT_CARDS = {
-  sensor: [createSensorCard, updateSensorCard],
-  text_sensor: [createTextSensorCard, updateTextSensorCard],
-  binary_sensor: [createBinarySensorCard, updateBinarySensorCard],
-  switch: [createSwitchCard, updateSwitchCard],
-  button: [createButtonCard, updateButtonCard],
+  ...Object.fromEntries(Object.entries(DOMAINS).map(([domain, d]) => [domain, [...createEntityCard(d), d.control === "range" || d.control === "options"]])),
   light: [createLightCard, updateLightCard, true],
   fan: [createFanCard, updateFanCard],
   climate: [createClimateCard, updateClimateCard, true],
   cover: [createCoverCard, updateCoverCard, true],
-  number: [createNumberCard, updateNumberCard, true],
-  select: [createSelectCard, updateSelectCard, true],
-  "*": [createGenericCard, updateGenericCard],
 };
 
 function createDefaultESPHomeComponentRegistry(cards = DEFAULT_CARDS) {

@@ -130,7 +130,7 @@ test("group navigation filters the dashboard with keyboard and touch", async ({ 
   await nav.getByRole("button", { name: "Todo" }).focus();
   await page.keyboard.press("Enter");
   await expect(section("Estado ambiental")).toBeVisible();
-  await nav.getByRole("button", { name: "Configuración" }).focus();
+  await nav.getByRole("button", { name: "Configuración", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".dashboard-editor")).toHaveAttribute("open", "");
   await expect(page.locator("#dashboard-sections")).toBeHidden();
