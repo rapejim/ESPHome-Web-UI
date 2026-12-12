@@ -29,7 +29,10 @@
 .input, .color { min-width: 0; min-height: 40px; padding: 6px 9px; border: 1px solid var(--bd-2); border-radius: var(--r-sm); background: var(--sf-in); color: var(--fg); font: inherit; font-size: .8rem; }
 .color { width: 52px; padding: 2px; cursor: pointer; }
 .check { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-3); font-size: .72rem; white-space: nowrap; }
-.check input, .editor-field input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--ac); }
+/* Checkboxes of the log and the editor look like a small switch: the knob is
+   a radial gradient, so no pseudo-elements on the input are needed. */
+:is(.check, .editor-field) input[type="checkbox"] { flex: none; width: 40px; height: 24px; margin: 0; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: radial-gradient(circle at 11px, var(--fg-4) 7px, var(--btn) 8px); appearance: none; cursor: pointer; }
+:is(.check, .editor-field) input:checked { border-color: var(--ac); background: radial-gradient(circle at 27px, var(--thumb-bd) 7px, var(--ac) 8px); }
 
 /* Range slider; the filled part follows --p and the tint of the tile. */
 .range { display: block; width: 100%; height: 32px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }

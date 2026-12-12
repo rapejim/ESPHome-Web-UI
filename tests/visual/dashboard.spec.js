@@ -174,3 +174,85 @@ test("the top bar shows device metrics and confirms a restart", async ({ page })
   expect(dialogs).toEqual(["¿Reiniciar?"]);
   await expect(page.locator("#log-count")).toHaveText("3");
 });
+
+test("the editor previews changes live, discards them and has a balanced footer", async ({ page }, testInfo) => {
+  await openDashboard(page, "dark");
+  await page.getByText("Configurar dashboard").click();
+  await page.getByText("Entidades", { exact: true }).click();
+  const sensor = page.locator('[data-entity-id="sensor/Consumo"]');
+  const row = page.locator(".editor-entity", { hasText: "sensor/Consumo" });
+  await row.getByPlaceholder("Título", { exact: true }).fill("Energía");
+  await expect(sensor.locator(".tile-name")).toHaveText("Energía");
+  const footer = page.locator(".editor-footer");
+  await expect(footer).toHaveScreenshot(`editor-footer-${testInfo.project.name}.png`);
+  await footer.getByRole("button", { name: "Descartar" }).click();
+  await expect(sensor.locator(".tile-name")).toHaveText("Consumo");
+  await expect(footer.getByRole("button", { name: "Descartar" })).toBeDisabled();
+  // The WiFi signal is diagnostic: its group is the one ESPHome metadata gives.
+  const wifi = page.locator(".editor-entity", { hasText: "sensor/Señal WiFi" });
+  await expect(wifi.getByRole("radiogroup", { name: "Grupo" }).getByRole("radio", { name: "Sistema" })).toBeChecked();
+  // Group chips: choosing another one moves the tile in the preview.
+  await wifi.getByText("Estado ambiental", { exact: true }).click();
+  await expect(page.locator('#dashboard-sections .section[data-group-id="readings"] [data-entity-id="sensor/Señal WiFi"]')).toHaveCount(1);
+  // Top bar: three-position switch, Sí on the left and No on the right.
+  const top = wifi.getByRole("slider", { name: "Barra superior" });
+  await expect(top).toHaveAttribute("aria-valuetext", "Auto");
+  await top.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(top).toHaveAttribute("aria-valuetext", "No");
+  await expect(page.locator("#device-actions").getByLabel("Señal WiFi")).toHaveCount(0);
+  await page.keyboard.press("Home");
+  await expect(top).toHaveAttribute("aria-valuetext", "Sí");
+  await expect(page.locator("#device-actions").getByLabel("Señal WiFi")).toHaveCount(1);
+});
+
+test("the log filters by level, pauses and opens as a bottom sheet on phones", async ({ page }, testInfo) => {
+  await openDashboard(page, "dark");
+  const nav = page.getByRole("navigation", { name: "Secciones" });
+  const logs = nav.getByRole("button", { name: "Registro" });
+  if (await logs.isVisible()) await logs.click();
+  const panel = page.locator(".logs-panel");
+  await expect(panel).toHaveAttribute("open", "");
+  const warning = panel.locator('.log-line[data-level="W"]');
+  await expect(warning).toBeVisible();
+  await panel.getByRole("button", { name: "W", exact: true }).click();
+  await expect(warning).toBeHidden();
+  await panel.getByRole("button", { name: "Pausar" }).click();
+  await expect(panel.locator("#log-status")).toHaveText("En pausa");
+  if (testInfo.project.name === "mobile") {
+    const box = await page.locator(".logs-section").boundingBox();
+    expect(Math.round(box.y + box.height), "docked to the bottom of the screen").toBe(page.viewportSize().height);
+    await expect(page.locator("#dashboard-sections")).toBeVisible();
+    await expect(page).toHaveScreenshot("log-sheet-mobile.png");
+  }
+});
+
+test("a floating button goes back to the top and can be dragged to the other side", async ({ page }, testInfo) => {
+  await openDashboard(page, "dark");
+  await page.getByText("Configurar dashboard").click();
+  await page.getByText("Entidades", { exact: true }).click();
+  const toTop = page.getByRole("button", { name: "Volver arriba" });
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(toTop).toBeHidden();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(toTop).toBeVisible();
+  await expect(toTop).toHaveAttribute("data-side", "right");
+  if (testInfo.project.name === "mobile") await expect(page).toHaveScreenshot("to-top-mobile.png");
+  // Dragging it past the middle of the screen moves it to the left edge.
+  const box = await toTop.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 100, y, { steps: 4 });
+  await page.mouse.move(40, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(toTop).toHaveAttribute("data-side", "left");
+  expect(await page.evaluate(() => scrollY), "a drag does not scroll").toBeGreaterThan(600);
+  expect((await toTop.boundingBox()).x).toBeLessThan(page.viewportSize().width / 2);
+  await toTop.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(toTop).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#connection-status")).toHaveClass(/online/);
+  await expect(page.locator(".to-top")).toHaveAttribute("data-side", "left");
+});

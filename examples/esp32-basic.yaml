@@ -57,6 +57,20 @@ sensor:
     lambda: |-
       return 48.0 + (float)(millis() % 10000) / 1000.0;
 
+  # Device metrics shown in the top bar (diagnostic sensors).
+  - platform: uptime
+    name: "Tiempo activo"
+    entity_category: diagnostic
+    update_interval: 60s
+
+  - platform: wifi_signal
+    name: "Señal WiFi"
+    update_interval: 60s
+
+  - platform: internal_temperature
+    name: "Temperatura interna"
+    update_interval: 60s
+
 text_sensor:
   - platform: template
     name: "Estado de conexión demo"
@@ -221,3 +235,90 @@ light:
     red: demo_red
     green: demo_green
     blue: demo_blue
+
+# Safe mode (needed by the safe mode button): boots into a minimal
+# firmware after repeated boot failures.
+safe_mode:
+
+# Device buttons shown in the top bar.
+button:
+  - platform: restart
+    name: "Reiniciar"
+
+  - platform: safe_mode
+    name: "Modo seguro"
+
+# Domains added in R8, so CI validates and compiles them.
+lock:
+  - platform: template
+    name: "Cerradura demo"
+    id: demo_lock
+    optimistic: true
+    lock_action:
+      - logger.log: "Demo lock locked"
+    unlock_action:
+      - logger.log: "Demo lock unlocked"
+    open_action:
+      - logger.log: "Demo lock opened"
+
+valve:
+  - platform: template
+    name: "Válvula demo"
+    id: demo_valve
+    optimistic: true
+    has_position: true
+    open_action:
+      - logger.log: "Demo valve open requested"
+    close_action:
+      - logger.log: "Demo valve close requested"
+    stop_action:
+      - logger.log: "Demo valve stop requested"
+
+text:
+  - platform: template
+    name: "Mensaje demo"
+    id: demo_text
+    optimistic: true
+    mode: text
+    min_length: 0
+    max_length: 32
+    initial_value: "Hola"
+
+datetime:
+  - platform: template
+    name: "Fecha demo"
+    id: demo_date
+    type: date
+    optimistic: true
+    initial_value: "2026-01-20"
+
+  - platform: template
+    name: "Hora demo"
+    id: demo_time
+    type: time
+    optimistic: true
+    initial_value: "07:30:00"
+
+  - platform: template
+    name: "Próximo riego demo"
+    id: demo_datetime
+    type: datetime
+    optimistic: true
+    initial_value: "2026-01-20 07:30:00"
+
+event:
+  - platform: template
+    name: "Timbre demo"
+    id: demo_event
+    device_class: doorbell
+    event_types:
+      - single
+      - double
+
+alarm_control_panel:
+  - platform: template
+    name: "Alarma demo"
+    id: demo_alarm
+    codes:
+      - "1234"
+    requires_code_to_arm: false

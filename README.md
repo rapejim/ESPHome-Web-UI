@@ -37,6 +37,7 @@ Dominios soportados:
 Los dominios no implementados (por ejemplo `media_player` o `siren`, que `web_server` no expone) utilizan una tarjeta genérica de solo lectura.
 
 - [Arquitectura actual](docs/arquitectura.md)
+- [Sistema de diseño: tokens, primitivas y tamaños](docs/sistema-diseno.md)
 - [Guía para incorporar un nuevo dominio](docs/adding-domains.md)
 - [Ejemplos y configuración ESPHome](examples/README.md)
 ## Prueba de concepto
@@ -57,6 +58,8 @@ La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `bin
 El dashboard incluye un editor visual accesible desde «Configurar dashboard». Permite cambiar el nombre y subtítulo, decidir si se muestran automáticamente las entidades nuevas, ajustar visibilidad, etiquetas, descripciones, grupos y orden, crear grupos con dominios seleccionados, renombrarlos, ordenarlos, eliminarlos y reasignar sus entidades. También permite restablecer los valores de fábrica guardando una configuración vacía (`{}`). Los cambios se guardan mediante `POST /dashboard-config` en las preferencias NVS del ESP32 y sobreviven a reinicios. El límite actual de almacenamiento es de 768 bytes; el editor muestra el tamaño antes de guardar. La configuración inicial del firmware sigue disponible en `web/src/dashboard-config.js`.
 
 Los sensores y números muestran su tendencia reciente como sparkline de fondo (solo en el navegador, sin guardar historial en el ESP). La barra superior resume las métricas del dispositivo (temperatura interna, señal WiFi, tiempo activo) y sus botones (reiniciar, modo seguro), que piden confirmación. Ambas cosas se ajustan en el editor, globalmente o por entidad.
+
+Los cambios del editor se ven en el dashboard mientras se hacen; «Descartar» (o cerrar el editor sin guardar) vuelve a la configuración guardada. El registro del dispositivo se puede filtrar por nivel (error, aviso, info, depuración, detalle) y pausar; guarda como máximo 250 líneas. En el móvil se abre como hoja inferior. En páginas largas aparece un botón flotante para volver arriba, que se puede arrastrar al lado izquierdo o derecho.
 
 ## Temas y tokens de diseño
 
