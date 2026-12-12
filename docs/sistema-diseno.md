@@ -30,7 +30,8 @@ Un test comprueba el contraste WCAG AA del texto sobre las superficies en los do
 | Interruptor pequeño | `input[type=checkbox]` dentro de `.check` o `.editor-field` | Opciones del registro y del editor |
 | Deslizador | `.slider` / `.range` | Valores numéricos, brillo, posición, temperatura |
 | Desplegable | `.dd` (`option-control.js`) | Opciones con icono |
-| Chips | `.chip`, `.editor-domain-chip`, `.log-level` | Selección múltiple: dominios de un grupo, niveles del registro |
+| Interruptor de tres posiciones | `.tri` (`input type=range` de 0 a 2) | «Barra superior» del editor: Sí, Auto, No |
+| Chips | `.chip`, `.editor-domain-chip`, `.log-level` | Selección múltiple (dominios de un grupo, niveles del registro) o única con `radio` (grupo de una entidad) |
 | Campo | `.input`, `.field` | Texto, números, fechas |
 | Píldora | `.metric`, `.connection`, `.theme-toggle` | Barra superior |
 

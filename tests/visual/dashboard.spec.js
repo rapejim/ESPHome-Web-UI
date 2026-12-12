@@ -181,7 +181,7 @@ test("the editor previews changes live, discards them and has a balanced footer"
   await page.getByText("Entidades", { exact: true }).click();
   const sensor = page.locator('[data-entity-id="sensor/Consumo"]');
   const row = page.locator(".editor-entity", { hasText: "sensor/Consumo" });
-  await row.getByPlaceholder("Etiqueta").fill("Energía");
+  await row.getByPlaceholder("Título", { exact: true }).fill("Energía");
   await expect(sensor.locator(".tile-name")).toHaveText("Energía");
   const footer = page.locator(".editor-footer");
   await expect(footer).toHaveScreenshot(`editor-footer-${testInfo.project.name}.png`);
@@ -189,7 +189,21 @@ test("the editor previews changes live, discards them and has a balanced footer"
   await expect(sensor.locator(".tile-name")).toHaveText("Consumo");
   await expect(footer.getByRole("button", { name: "Descartar" })).toBeDisabled();
   // The WiFi signal is diagnostic: its group is the one ESPHome metadata gives.
-  await expect(page.locator(".editor-entity", { hasText: "sensor/Señal WiFi" }).getByLabel("Grupo")).toHaveValue("system");
+  const wifi = page.locator(".editor-entity", { hasText: "sensor/Señal WiFi" });
+  await expect(wifi.getByRole("radiogroup", { name: "Grupo" }).getByRole("radio", { name: "Sistema" })).toBeChecked();
+  // Group chips: choosing another one moves the tile in the preview.
+  await wifi.getByText("Estado ambiental", { exact: true }).click();
+  await expect(page.locator('#dashboard-sections .section[data-group-id="readings"] [data-entity-id="sensor/Señal WiFi"]')).toHaveCount(1);
+  // Top bar: three-position switch, Sí on the left and No on the right.
+  const top = wifi.getByRole("slider", { name: "Barra superior" });
+  await expect(top).toHaveAttribute("aria-valuetext", "Auto");
+  await top.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(top).toHaveAttribute("aria-valuetext", "No");
+  await expect(page.locator("#device-actions").getByLabel("Señal WiFi")).toHaveCount(0);
+  await page.keyboard.press("Home");
+  await expect(top).toHaveAttribute("aria-valuetext", "Sí");
+  await expect(page.locator("#device-actions").getByLabel("Señal WiFi")).toHaveCount(1);
 });
 
 test("the log filters by level, pauses and opens as a bottom sheet on phones", async ({ page }, testInfo) => {

@@ -30,7 +30,8 @@ A test checks WCAG AA text contrast on the surfaces in both themes.
 | Small switch | `input[type=checkbox]` inside `.check` or `.editor-field` | Log and editor options |
 | Slider | `.slider` / `.range` | Numbers, brightness, position, temperature |
 | Drop-down | `.dd` (`option-control.js`) | Options with an icon |
-| Chips | `.chip`, `.editor-domain-chip`, `.log-level` | Multiple choice: group domains, log levels |
+| Three-position switch | `.tri` (`input type=range` from 0 to 2) | Editor “Barra superior”: Sí, Auto, No |
+| Chips | `.chip`, `.editor-domain-chip`, `.log-level` | Multiple choice (group domains, log levels) or single choice with `radio` (an entity's group) |
 | Field | `.input`, `.field` | Text, numbers, dates |
 | Pill | `.metric`, `.connection`, `.theme-toggle` | Top bar |
 

@@ -12,6 +12,22 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
     chip.append(input,h("span",null,domain));
     return chip;
   };
+  // Single choice among chips (radio inputs): `value` reads and sets the
+  // checked one and setOptions([[value,label]]) rebuilds them.
+  const chipChoice=(name,label)=>{
+    const box=h("div",{className:"editor-domain-options",role:"radiogroup","aria-label":label});
+    Object.defineProperty(box,"value",{get:()=>box.querySelector("input:checked")?.value||"",set:value=>box.querySelectorAll("input").forEach(input=>input.checked=input.value===value)});
+    box.setOptions=options=>box.replaceChildren(...options.map(([value,text])=>{const chip=domainChip(text,false,()=>{}),input=chip.querySelector("input");input.type="radio";input.name=name;input.value=value;return chip;}));
+    return box;
+  };
+  // Three-position switch for the top bar: Sí (left), Auto (centre), No (right).
+  const TOP=["1","","0"],TOP_TEXT=["Sí","Auto","No"];
+  const triSwitch=value=>{
+    const input=h("input",{type:"range",min:"0",max:"2",step:"1",value:String(TOP.indexOf(value)),"aria-label":"Barra superior"});
+    const sync=()=>{input.dataset.pos=input.value;input.setAttribute("aria-valuetext",TOP_TEXT[input.value]);};
+    input.addEventListener("input",sync);sync();
+    return input;
+  };
   class DashboardEditor extends HTMLElement{
     // onPreview(config) applies unsaved changes to the dashboard as they are
     // made; onPreview(null) goes back to the saved configuration. `changed`
@@ -22,8 +38,9 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       if(!this.config||!this.entities)return;
       const groups=cloneGroups(this.config.groups||[]);
       const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,"es"));
-      // Re-rendering (new entities, saves) keeps the panel open.
-      const details=h("details",{className:"dashboard-editor",open:!!this.querySelector(".dashboard-editor")?.open});
+      // Re-rendering (new entities, saves, discards) keeps open what was open.
+      const wasOpen=[...this.querySelectorAll("details")].map(d=>d.open);
+      const details=h("details",{className:"dashboard-editor",open:!!wasOpen[0]});
       // Closing the editor without saving drops the preview.
       details.addEventListener("toggle",()=>{if(!details.open&&!discard.disabled)this.onPreview?.(null);});
       details.append(h("summary",null,icon("tune")," Configurar dashboard"));
@@ -33,8 +50,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const subtitle=h("input",{type:"text",maxLength:"64",className:"input",value:this.config.subtitle||""});
       const show=h("input",{type:"checkbox",checked:this.config.showUnconfiguredEntities!==false});
       const sparklines=h("input",{type:"checkbox",checked:this.config.sparklines!==false});
-      body.append(this.field("Nombre del panel",name),this.field("Subtítulo",subtitle),this.field("Mostrar entidades nuevas automáticamente",show),this.field("Mostrar tendencias de sensores y números",sparklines));
-      const groupSection=h("details",{className:"editor-subsection"});
+      body.append(this.field("Nombre del panel",name),this.field("Subtítulo",subtitle),this.field("Mostrar entidades nuevas automáticamente",show),this.field("Fondo con gráfica en sensores y números",sparklines));
+      const groupSection=h("details",{className:"editor-subsection",open:!!wasOpen[1]});
       groupSection.append(h("summary",null,"Grupos"));
       const groupContent=h("div",{className:"editor-subsection-content"});
       const groupList=h("div",{className:"editor-groups"});
@@ -48,28 +65,31 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       groupContent.append(create,groupList);
       groupSection.append(groupContent);
       body.append(groupSection);
-      const entitySection=h("details",{className:"editor-subsection"});
+      const entitySection=h("details",{className:"editor-subsection",open:!!wasOpen[2]});
       entitySection.append(h("summary",null,"Entidades"));
       const entityContent=h("div",{className:"editor-subsection-content"});
       const list=h("div",{className:"editor-entities"}),rows=[];
       this.entities.slice().sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id,"es")).forEach(entity=>{
         const custom=this.config.entities[entity.id]||{};
+        // Entity card: name and visibility on top, then the fields in as many
+        // columns as fit; the group chips take a whole row.
         const row=h("div",{className:"editor-entity"});
         const visible=h("input",{type:"checkbox",checked:custom.visible===undefined?show.checked:custom.visible===true});
         const copy=h("div",{className:"editor-entity-copy"});
         copy.append(h("strong",null,entity.name||entity.id),h("small",null,entity.id));
-        const label=h("input",{type:"text",maxLength:"32",className:"input",placeholder:"Etiqueta",value:custom.label||""});
-        const description=h("input",{type:"text",maxLength:"40",className:"input",placeholder:"Descripción",value:custom.description||""});
-        const group=h("select",{className:"input"});
+        const label=h("input",{type:"text",maxLength:"32",className:"input",placeholder:"Título",value:custom.label||""});
+        const description=h("input",{type:"text",maxLength:"40",className:"input",placeholder:"Subtítulo",value:custom.description||""});
+        const group=chipChoice("group-"+entity.id,"Grupo");
         const size=h("select",{className:"input"},h("option",{value:""},"Auto"),SIZES.map(value=>h("option",{value},value.replace("x","×"))));size.value=custom.size||"";
         const order=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:custom.order===undefined?"":String(custom.order),placeholder:"Auto"});
-        row.append(this.field("Mostrar",visible),copy,this.field("Etiqueta",label),this.field("Descripción",description),this.field("Grupo",group),this.field("Tamaño",size),this.field("Orden",order));
-        // Trend for numeric tiles; top bar for sensors and buttons (Auto
-        // follows the ESPHome entity category and device class).
+        row.append(h("div",{className:"editor-entity-head"},copy,h("label",{className:"check"},visible," Mostrar")),this.field("Título",label),this.field("Subtítulo",description),this.field("Tamaño",size),this.field("Orden",order));
+        // Background chart for numeric tiles; top bar for sensors and buttons
+        // (Auto follows the ESPHome entity category and device class).
         const spark=["sensor","number"].includes(entity.domain)&&h("input",{type:"checkbox",checked:custom.spark!==false});
-        const top=["sensor","text_sensor","button"].includes(entity.domain)&&h("select",{className:"input"},h("option",{value:""},"Auto"),h("option",{value:"1"},"Sí"),h("option",{value:"0"},"No"));
-        if(top)top.value=custom.top===undefined?"":custom.top?"1":"0";
-        if(spark)row.append(this.field("Tendencia",spark));if(top)row.append(this.field("Barra superior",top));
+        const top=["sensor","text_sensor","button"].includes(entity.domain)&&triSwitch(custom.top===undefined?"":custom.top?"1":"0");
+        if(spark)row.append(this.field("Fondo con gráfica",spark));
+        if(top)row.append(this.field("Barra superior",h("span",{className:"tri"},top,TOP_TEXT.map(text=>h("small",null,text)))));
+        const groupField=h("div",{className:"editor-field editor-entity-group"});groupField.append(h("span",null,"Grupo"),group);row.append(groupField);
         list.append(row);rows.push({entity,visible,label,description,group,size,order,spark,top});
       });
       entityContent.append(list);
@@ -90,11 +110,9 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const refreshGroupOptions=()=>{
         rows.forEach(row=>{
           const previous=row.group.value||this.config.entities?.[row.entity.id]?.group;
-          row.group.replaceChildren();
           const fallback=defaultGroup(row.entity,groups);
           const options=[...groups.filter(g=>g.domains.includes(row.entity.domain)),fallback].filter((g,i,list)=>list.findIndex(x=>x.id===g.id)===i);
-          options.forEach(group=>row.group.append(h("option",{value:group.id},group.title)));
-          if(!options.some(g=>g.id==="other"))row.group.append(h("option",{value:"other"},"Otras entidades"));
+          row.group.setOptions([...options.map(g=>[g.id,g.title]),...options.some(g=>g.id==="other")?[]:[["other","Otras entidades"]]]);
           row.group.value=options.some(g=>g.id===previous)?previous:fallback.id;
         });
       };
@@ -108,7 +126,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           if(row.group.value!==groupOf(row.entity))custom.group=row.group.value;
           if(row.order.value.trim()!=="")custom.order=Math.max(0,Math.min(999,Number(row.order.value)||0));
           if(row.spark&&!row.spark.checked)custom.spark=false;
-          if(row.top?.value&&(row.top.value==="1")!==isTopEntity(row.entity))custom.top=row.top.value==="1";
+          const top=row.top&&TOP[row.top.value];if(top&&(top==="1")!==isTopEntity(row.entity))custom.top=top==="1";
           if(Object.keys(custom).length)entities[row.entity.id]=custom;
         });
         return serializeDashboardConfig({deviceName:name.value.trim(),subtitle:subtitle.value.trim(),showUnconfiguredEntities:show.checked,sparklines:sparklines.checked,groups:cloneGroups(groups),entities},this.entities);

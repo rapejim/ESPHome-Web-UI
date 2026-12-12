@@ -3,11 +3,11 @@
   "files": {
     "web/dist/ui.min.js": {
       "raw": 66560,
-      "gzip": 24064
+      "gzip": 24320
     },
     "web/dist/ui.min.css": {
-      "raw": 20480,
-      "gzip": 5632
+      "raw": 20992,
+      "gzip": 5760
     }
   }
 }

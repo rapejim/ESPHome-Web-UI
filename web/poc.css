@@ -351,7 +351,17 @@ svg .fill { fill: currentColor; stroke: none; }
 .editor-subsection > summary { padding: 11px 12px; color: var(--fg-2); font-size: .82rem; font-weight: 650; cursor: pointer; }
 .editor-subsection-content, .editor-entities, .editor-groups { display: grid; gap: 9px; }
 .editor-subsection-content { padding: 10px; border-top: 1px solid var(--bd); }
-.editor-entity { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(100px, 1fr); align-items: center; gap: 8px; padding: 10px; }
+/* Entity cards: as many per row as fit, fields in auto columns inside. */
+.editor-entities { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
+.editor-entity { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); align-items: start; gap: 8px 10px; padding: 10px; }
+.editor-entity-head, .editor-entity-group { grid-column: 1 / -1; }
+.editor-entity-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Three-position switch (range 0-2): Sí, Auto, No. */
+.tri { display: grid; grid-template-columns: repeat(3, 1fr); width: 96px; color: var(--fg-4); font-size: .62rem; text-align: center; }
+.tri input { grid-column: 1 / -1; height: 24px; margin: 0 0 3px; padding: 0 3px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--btn); color: var(--fg-4); appearance: none; cursor: pointer; }
+.tri input::-webkit-slider-thumb { width: 16px; height: 16px; border-radius: 50%; background: currentColor; appearance: none; }
+.tri input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: currentColor; }
+.tri [data-pos="0"] { border-color: var(--ac); background: var(--ac); color: var(--thumb-bd); }
 .editor-entity-copy { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; font-size: .78rem; }
 .editor-entity-copy small { color: var(--fg-4); font-size: .62rem; }
 .editor-group, .editor-group-create { display: grid; gap: 8px; padding: 10px; }
@@ -369,7 +379,6 @@ svg .fill { fill: currentColor; stroke: none; }
 .editor-domain-chip span, .log-level { display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); color: var(--fg-3); font-size: .72rem; font-weight: 600; cursor: pointer; }
 .editor-domain-chip input:checked + span, .log-level[aria-pressed="true"] { border-color: var(--ac); background: var(--ac-bg); color: var(--fg-2); }
 .editor-domain-chip input:focus-visible + span { outline: 2px solid var(--ac-2); outline-offset: 2px; }
-@media (max-width: 520px) { .editor-entity { grid-template-columns: auto minmax(0, 1fr); } .editor-entity .editor-field { grid-column: 1 / -1; } }
 @media (min-width: 600px) { .editor-footer { display: flex; flex-wrap: wrap; } .editor-size { margin-right: auto; } .editor-footer .danger { order: 0; } }
 
 /* Visible keyboard focus and reduced motion for every control. */
