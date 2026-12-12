@@ -56,6 +56,8 @@ La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `bin
 
 El dashboard incluye un editor visual accesible desde «Configurar dashboard». Permite cambiar el nombre y subtítulo, decidir si se muestran automáticamente las entidades nuevas, ajustar visibilidad, etiquetas, descripciones, grupos y orden, crear grupos con dominios seleccionados, renombrarlos, ordenarlos, eliminarlos y reasignar sus entidades. También permite restablecer los valores de fábrica guardando una configuración vacía (`{}`). Los cambios se guardan mediante `POST /dashboard-config` en las preferencias NVS del ESP32 y sobreviven a reinicios. El límite actual de almacenamiento es de 768 bytes; el editor muestra el tamaño antes de guardar. La configuración inicial del firmware sigue disponible en `web/src/dashboard-config.js`.
 
+Los sensores y números muestran su tendencia reciente como sparkline de fondo (solo en el navegador, sin guardar historial en el ESP). La barra superior resume las métricas del dispositivo (temperatura interna, señal WiFi, tiempo activo) y sus botones (reiniciar, modo seguro), que piden confirmación. Ambas cosas se ajustan en el editor, globalmente o por entidad.
+
 ## Temas y tokens de diseño
 
 Todos los colores, radios y fuentes salen de las variables CSS de [web/styles/00-tokens.css](web/styles/00-tokens.css), el único fichero donde se escriben colores literales (un test lo comprueba). Hay tema oscuro y claro. Por defecto se sigue la preferencia del sistema, y el botón de la cabecera alterna entre automático, claro y oscuro. La elección se guarda en el navegador (`localStorage`), no en el ESP.

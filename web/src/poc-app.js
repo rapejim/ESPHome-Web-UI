@@ -3,6 +3,7 @@ import { DASHBOARD_CONFIG, getDashboardEntityConfig, mergeDashboardConfig } from
 import "./dashboard-editor.js";
 import { ESPHomeEntityRegistry } from "./entity-registry.js";
 import { ESPHomeAdapter } from "./esphome-adapter.js";
+import { createDeviceBar } from "./device-bar.js";
 import { createThemeController } from "./theme-control.js";
 import { h } from "./dom.js";
 
@@ -41,6 +42,8 @@ class ESPHomeWebUI extends HTMLElement {
     const view = (id, text) => h("button", { type: "button", "data-view": id, onclick: () => this._setView(id) }, text);
     // Layout: header, group navigation, content, log and footer are grid areas
     // of .shell placed per form factor by CSS (01-base.css).
+    const deviceActions = h("div", { id: "device-actions" });
+    this._bar = createDeviceBar(deviceActions, (entityId, action) => this._sendEntity(entityId, action));
     this.replaceChildren(this._shell = h("div", { className: "shell", "data-view": "all" },
       h("header", { className: "topbar" },
         h("div", null,
@@ -48,8 +51,8 @@ class ESPHomeWebUI extends HTMLElement {
           this._title = h("h1", { id: "device-title" }, "Mi dispositivo"),
           this._subtitle = h("p", { id: "device-subtitle", className: "subtitle" }, "Panel de control independiente")),
         h("div", { className: "topbar-actions" },
-          // Reserved for device actions and metrics.
-          h("div", { id: "device-actions" }),
+          // Device metrics and buttons (device-bar.js).
+          deviceActions,
           this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
           this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…")))),
       this._nav = h("nav", { className: "nav", "aria-label": "Secciones" },
@@ -81,9 +84,11 @@ class ESPHomeWebUI extends HTMLElement {
         this._renderEntity(entity);
         if (type === "added") this._renderEditor();
       } else if (type === "removed") {
+        this._bar.remove(entity.id);
         this._disposeEntityCard(entity.id);
         this._renderEditor();
       } else if (type === "cleared") {
+        this._bar.clear();
         this._disposeAllEntityCards();
         this._renderEditor();
       }
@@ -198,12 +203,15 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEntity(entity) {
     const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
+    // The top bar mirrors the entity whether or not its tile is visible.
+    if (presentation.top) this._bar.set(entity, presentation.label || entity.name);
+    else this._bar.remove(entity.id);
     let record = this._entityCards.get(entity.id);
     if (!presentation.visible) {
       this._disposeEntityCard(entity.id);
       return;
     }
-    const displayEntity = { ...entity, name: presentation.label || entity.name, description: presentation.description };
+    const displayEntity = { ...entity, name: presentation.label || entity.name, description: presentation.description, spark: presentation.spark };
     const component = this._componentRegistry.get(entity.domain) || this._componentRegistry.get("*");
     if (!component) return;
     if (record && record.component !== component) {

@@ -55,6 +55,7 @@ function createAppHarness({ adapter = null } = {}) {
   app._componentRegistry = loaded.createComponents();
   app._dashboardConfig = DASHBOARD_CONFIG;
   app._deviceInfo = {};
+  app._bar = { set() {}, remove() {}, clear() {} };
   app._registry = new ESPHomeEntityRegistry();
   app._adapter = adapter || {
     forgetEntity() {},
@@ -233,6 +234,7 @@ test("application disconnect disposes cards and unsubscribes adapter listeners; 
   app._componentRegistry = loaded.createComponents();
   app._dashboardConfig = DASHBOARD_CONFIG;
   app._deviceInfo = {};
+  app._bar = { set() {}, remove() {}, clear() {} };
   app._registry = new ESPHomeEntityRegistry();
   app._editor = null;
   // A DOM reconnect retains the registry created during the first mount.

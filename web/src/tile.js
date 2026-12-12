@@ -46,4 +46,29 @@ function setTile(card, { name, state, value, unit, active, size }) {
   if (size) card.dataset.size = size;
 }
 
-export { createTile, setTile, setIcon };
+// Trend of a numeric value drawn behind the tile: a ring of TREND samples kept
+// on the card (freed with it). Values that arrive within the same second only
+// replace the last sample, so a tile is redrawn at most once per second.
+// n === false removes the trend and its samples.
+const TREND = 60;
+function setTrend(card, n, now = Date.now()) {
+  const t = card._tile;
+  if (n === false) { t.spark?.remove(); t.spark = t.trend = null; return; }
+  if (typeof n !== "number" || !Number.isFinite(n)) return;
+  const s = t.trend || (t.trend = { v: [], at: -1e9 });
+  // abs(): a clock set back must not freeze the trend.
+  if (Math.abs(now - s.at) < 1000) { s.v[s.v.length - 1] = n; return; }
+  s.at = now;
+  if (s.v.push(n) > TREND) s.v.shift();
+  if (s.v.length < 2) return;
+  if (!t.spark) {
+    const ns = "http://www.w3.org/2000/svg", spark = t.spark = document.createElementNS(ns, "svg");
+    for (const [key, value] of [["class", "spark"], ["viewBox", `0 0 ${TREND - 1} 20`], ["preserveAspectRatio", "none"], ["aria-hidden", "true"]]) spark.setAttribute(key, value);
+    spark.append(t.line = document.createElementNS(ns, "polyline"));
+    card.prepend(spark);
+  }
+  const min = Math.min(...s.v), span = Math.max(...s.v) - min || 1, x0 = TREND - s.v.length;
+  t.line.setAttribute("points", s.v.map((v, i) => `${x0 + i},${(19 - (v - min) / span * 18).toFixed(1)}`).join(" "));
+}
+
+export { createTile, setTile, setIcon, setTrend, TREND };

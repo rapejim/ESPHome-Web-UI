@@ -4,7 +4,7 @@
 .card { min-width: 0; border: 1px solid var(--bd); border-radius: var(--r-xl); background: var(--sf); box-shadow: var(--shadow); }
 /* --accent is the tint used for controls: in the light theme it is mixed with
    --tint-ink so near-white tints (cool white lights) stay visible. */
-.tile { --tint: var(--t-ac); --accent: color-mix(in srgb, rgb(var(--tint)) 72%, var(--tint-ink)); display: flex; flex-direction: column; gap: 3px; padding: clamp(10px, 2.6vw, 14px); text-align: center; }
+.tile { position: relative; isolation: isolate; --tint: var(--t-ac); --accent: color-mix(in srgb, rgb(var(--tint)) 72%, var(--tint-ink)); display: flex; flex-direction: column; gap: 3px; padding: clamp(10px, 2.6vw, 14px); text-align: center; }
 .tile-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 6px; }
 .tile-icon { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: var(--r-md); background: var(--ac-bg); color: var(--ac-2); }
 .tile-icon svg { width: 24px; height: 24px; }
@@ -50,3 +50,6 @@
 .card[data-command], .button[data-command], .toggle[data-command]::before { box-shadow: 0 0 0 2px var(--cmd); }
 .card[data-command="pending"] { box-shadow: 0 0 0 1px var(--cmd); }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Trend sparkline behind the tile content (R11). */
+.spark { position: absolute; inset: auto 0 8px; z-index: -1; width: 100%; height: 45%; pointer-events: none; }
+.spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; opacity: .45; vector-effect: non-scaling-stroke; }
