@@ -1131,9 +1131,11 @@
   function isTopEntity({ domain, attributes: a = {} }) {
     return domain === "sensor" ? [2, "diagnostic"].includes(a.entity_category) && ["temperature", "signal_strength", "duration"].includes(a.device_class) : domain === "button" && ([1, "config"].includes(a.entity_category) || a.device_class === "restart");
   }
+  var OTHER = { id: "other", title: "Otras entidades", order: 1e3 };
+  var defaultGroup = (entity, groups) => metaGroup(entity.attributes) || groups.find((g) => g.domains.includes(entity.domain)) || OTHER;
   function getDashboardEntityConfig(entity, config = DASHBOARD_CONFIG) {
     const custom = config.entities?.[entity.id] || {}, compatible = config.groups.filter((g) => g.domains.includes(entity.domain)), a = entity.attributes;
-    const group = compatible.find((g) => g.id === custom.group) || metaGroup(a) || compatible[0] || { id: "other", title: "Otras entidades", order: 1e3 };
+    const group = compatible.find((g) => g.id === custom.group) || defaultGroup(entity, config.groups);
     const order = [custom.order, a?.sorting_weight].find((v) => v !== void 0 && v !== null && v !== "" && Number.isFinite(Number(v)));
     return {
       visible: custom.visible === void 0 ? config.showUnconfiguredEntities !== false : custom.visible === true,
@@ -1173,10 +1175,7 @@
       if (c.label && (!e || c.label !== e.name)) d.label = c.label;
       if (c.description) d.description = c.description;
       if (SIZES.includes(c.size)) d.size = c.size;
-      if (c.group) {
-        const compatible = config.groups.filter((g) => e && g.domains.includes(e.domain));
-        if (!compatible[0] || c.group !== compatible[0].id) d.group = c.group;
-      }
+      if (c.group && (!e || c.group !== defaultGroup(e, config.groups).id)) d.group = c.group;
       if (c.order !== void 0 && c.order !== 1e3) d.order = c.order;
       if (c.spark === false) d.spark = false;
       if (typeof c.top === "boolean" && (!e || c.top !== isTopEntity(e))) d.top = c.top;
@@ -1197,10 +1196,15 @@
     return chip;
   };
   var DashboardEditor = class extends HTMLElement {
-    setData(config, entities, onSave) {
+    // onPreview(config) applies unsaved changes to the dashboard as they are
+    // made; onPreview(null) goes back to the saved configuration. `changed`
+    // says that the config shown is such an unsaved preview.
+    setData(config, entities, onSave, onPreview, changed = false) {
       this.config = config;
       this.entities = entities;
       this.onSave = onSave;
+      this.onPreview = onPreview;
+      this.changed = changed;
       this.render();
     }
     field(label2, control) {
@@ -1213,6 +1217,9 @@
       const groups = cloneGroups(this.config.groups || []);
       const domains = [...new Set([...BASE_DOMAINS, ...this.entities.map((entity) => entity.domain), ...groups.flatMap((group) => group.domains || [])].filter((domain) => typeof domain === "string" && domain.length))].sort((a, b) => a.localeCompare(b, "es"));
       const details = h("details", { className: "dashboard-editor", open: !!this.querySelector(".dashboard-editor")?.open });
+      details.addEventListener("toggle", () => {
+        if (!details.open && !discard.disabled) this.onPreview?.(null);
+      });
       details.append(h("summary", null, icon("tune"), " Configurar dashboard"));
       const body = h("div", { className: "editor-body" });
       body.append(h("p", { className: "editor-help" }, "Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
@@ -1271,22 +1278,22 @@
       const footer = h("div", { className: "editor-footer" });
       const size = h("span", { className: "editor-size" });
       const save = h("button", { type: "button", className: "button primary" }, "Guardar cambios");
-      const reset = h("button", { type: "button", className: "button secondary" }, "Restablecer valores de fábrica");
+      const discard = h("button", { type: "button", className: "button secondary", disabled: !this.changed, onclick: () => this.onPreview?.(null) }, "Descartar");
+      const reset = h("button", { type: "button", className: "button danger" }, "Restablecer");
       const status = h("span", { className: "editor-status", "aria-live": "polite" });
-      footer.append(size, save, reset, status);
+      footer.append(size, status, reset, discard, save);
       body.append(footer);
       details.append(body);
-      const compatibleGroups = (entity) => groups.filter((g) => g.domains.includes(entity.domain));
-      const defaultGroup = (entity) => compatibleGroups(entity)[0];
+      const groupOf = (entity) => defaultGroup(entity, groups).id;
       const refreshGroupOptions = () => {
         rows.forEach((row) => {
           const previous = row.group.value || this.config.entities?.[row.entity.id]?.group;
           row.group.replaceChildren();
-          const compatible = compatibleGroups(row.entity);
-          compatible.forEach((group) => row.group.append(h("option", { value: group.id }, group.title)));
-          row.group.append(h("option", { value: "other" }, "Otras entidades"));
-          const fallback = defaultGroup(row.entity);
-          row.group.value = compatible.some((g) => g.id === previous) ? previous : fallback ? fallback.id : "other";
+          const fallback = defaultGroup(row.entity, groups);
+          const options = [...groups.filter((g) => g.domains.includes(row.entity.domain)), fallback].filter((g, i, list5) => list5.findIndex((x) => x.id === g.id) === i);
+          options.forEach((group) => row.group.append(h("option", { value: group.id }, group.title)));
+          if (!options.some((g) => g.id === "other")) row.group.append(h("option", { value: "other" }, "Otras entidades"));
+          row.group.value = options.some((g) => g.id === previous) ? previous : fallback.id;
         });
       };
       const buildConfig = () => {
@@ -1299,8 +1306,7 @@
           const description = row.description.value.trim();
           if (description) custom.description = description;
           if (row.size.value) custom.size = row.size.value;
-          const fallback = defaultGroup(row.entity);
-          if (row.group.value !== (fallback ? fallback.id : "other")) custom.group = row.group.value;
+          if (row.group.value !== groupOf(row.entity)) custom.group = row.group.value;
           if (row.order.value.trim() !== "") custom.order = Math.max(0, Math.min(999, Number(row.order.value) || 0));
           if (row.spark && !row.spark.checked) custom.spark = false;
           if (row.top?.value && row.top.value === "1" !== isTopEntity(row.entity)) custom.top = row.top.value === "1";
@@ -1314,6 +1320,11 @@
         size.classList.toggle("over-limit", bytes > 768);
         save.disabled = bytes > 768;
       };
+      const changed = () => {
+        updateSize();
+        discard.disabled = false;
+        this.onPreview?.(buildConfig());
+      };
       const refreshGroups = () => {
         groupList.replaceChildren();
         groups.forEach((group, index) => {
@@ -1323,21 +1334,18 @@
           const groupOrder = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(group.order ?? (index + 1) * 10), "aria-label": "Orden de " + group.title });
           groupOrder.addEventListener("input", () => {
             group.order = Math.max(0, Math.min(999, Number(groupOrder.value) || 0));
-            updateSize();
+            changed();
           });
           const remove = h("button", { type: "button", className: "button danger" }, "Eliminar");
           remove.addEventListener("click", () => {
             const index2 = groups.findIndex((item) => item.id === group.id);
             if (index2 >= 0) groups.splice(index2, 1);
             rows.forEach((row) => {
-              if (row.group.value === group.id) {
-                const fallback = defaultGroup(row.entity);
-                row.group.value = fallback ? fallback.id : "other";
-              }
+              if (row.group.value === group.id) row.group.value = groupOf(row.entity);
             });
             refreshGroups();
             refreshGroupOptions();
-            updateSize();
+            changed();
           });
           heading.append(this.field("Orden", groupOrder), remove);
           const title = h("input", { type: "text", maxLength: "24", className: "input", value: group.title });
@@ -1345,14 +1353,14 @@
             group.title = title.value;
             heading.querySelector("strong").textContent = group.title;
             refreshGroupOptions();
-            updateSize();
+            changed();
           });
           const domainOptions = h("div", { className: "editor-domain-options" });
           domains.forEach((domain) => {
             const chip = domainChip(domain, group.domains.includes(domain), (checked) => {
               group.domains = checked ? [.../* @__PURE__ */ new Set([...group.domains, domain])] : group.domains.filter((item) => item !== domain);
               refreshGroupOptions();
-              updateSize();
+              changed();
             });
             domainOptions.append(chip);
           });
@@ -1366,9 +1374,9 @@
       refreshGroupOptions();
       show.addEventListener("change", () => {
         rows.forEach((row) => row.visible.checked = show.checked);
-        updateSize();
+        changed();
       });
-      [name, subtitle, show, sparklines, ...rows.flatMap((row) => [row.visible, row.label, row.description, row.group, row.size, row.order, row.spark, row.top])].filter(Boolean).forEach((input) => input.addEventListener("input", updateSize));
+      [name, subtitle, show, sparklines, ...rows.flatMap((row) => [row.visible, row.label, row.description, row.group, row.size, row.order, row.spark, row.top])].filter(Boolean).forEach((input) => input.addEventListener("input", changed));
       add.addEventListener("click", () => {
         const title = newName.value.trim();
         if (!title) {
@@ -1385,7 +1393,7 @@
         newName.value = "";
         refreshGroups();
         refreshGroupOptions();
-        updateSize();
+        changed();
       });
       save.addEventListener("click", async () => {
         save.disabled = true;
@@ -1719,6 +1727,93 @@
     };
   }
 
+  // web/src/log-panel.js
+  var LIMIT = 250;
+  var LEVELS = [["E", "Error"], ["W", "Aviso"], ["I", "Info"], ["D", "Depuración"], ["V", "Detalle"]];
+  var stamp = (now) => now.toLocaleString("es-ES", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  function createLogPanel({ open = false } = {}) {
+    let paused = false, pending = [];
+    const hidden = /* @__PURE__ */ new Set();
+    const logs = h(
+      "div",
+      { id: "device-logs", className: "device-logs", role: "log", "aria-live": "off", "aria-relevant": "additions" },
+      h("p", { className: "logs-empty" }, "Los mensajes del dispositivo aparecerán aquí.")
+    );
+    const last = h("span", { className: "log-last" }), count = h("span", { id: "log-count", className: "log-count" }, "0");
+    const status = h("span", { id: "log-status", className: "logs-status" }, "Esperando mensajes…");
+    const timestamps = h("input", { type: "checkbox", checked: true, onchange: () => logs.classList.toggle("timestamps-hidden", !timestamps.checked) });
+    const show = (lines) => {
+      const nearBottom = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 48;
+      logs.querySelector(".logs-empty")?.remove();
+      logs.append(...lines);
+      while (logs.children.length > LIMIT) logs.firstElementChild.remove();
+      count.textContent = String(logs.children.length);
+      if (nearBottom) logs.scrollTop = logs.scrollHeight;
+    };
+    const pause = h("button", { type: "button", className: "button secondary", "aria-pressed": "false", onclick() {
+      paused = !paused;
+      pause.setAttribute("aria-pressed", String(paused));
+      pause.textContent = paused ? "Reanudar" : "Pausar";
+      if (!paused) {
+        show(pending);
+        pending = [];
+        status.textContent = "Recibiendo mensajes en tiempo real";
+      } else status.textContent = "En pausa";
+    } }, "Pausar");
+    const clear = h("button", { type: "button", className: "button secondary", onclick() {
+      logs.replaceChildren();
+      pending = [];
+      last.textContent = "";
+      count.textContent = "0";
+      status.textContent = "Registro limpiado";
+    } }, "Limpiar");
+    const filters = LEVELS.map(([level, label2]) => h("button", { type: "button", className: "log-level", "aria-pressed": "true", title: label2, "data-level": level, onclick(event) {
+      const on = hidden.has(level);
+      hidden[on ? "delete" : "add"](level);
+      event.currentTarget.setAttribute("aria-pressed", String(on));
+      logs.dataset.hide = [...hidden].join("");
+    } }, level));
+    const panel = h(
+      "details",
+      { className: "logs-panel", open },
+      h("summary", null, h("span", null, "Registro"), last, count),
+      h(
+        "div",
+        { className: "logs-toolbar" },
+        status,
+        h(
+          "div",
+          { className: "logs-actions" },
+          h("div", { className: "log-levels", role: "group", "aria-label": "Niveles" }, filters),
+          h("label", { className: "check" }, timestamps, " Fecha y hora"),
+          pause,
+          clear
+        )
+      ),
+      logs
+    );
+    function append(message, now = /* @__PURE__ */ new Date()) {
+      const text3 = String(message).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
+      const line = h(
+        "div",
+        { className: "log-line" },
+        h("time", { className: "log-timestamp", dateTime: now.toISOString() }, stamp(now)),
+        h("span", { className: "log-message" }, text3)
+      );
+      const level = text3.match(/\[([EWIDV])\]/)?.[1];
+      if (level) line.dataset.level = level;
+      last.textContent = text3;
+      if (paused) {
+        if (pending.push(line) > LIMIT) pending.shift();
+        status.textContent = `En pausa · ${pending.length} pendientes`;
+        return;
+      }
+      show([line]);
+      status.textContent = "Recibiendo mensajes en tiempo real";
+    }
+    return { panel, append };
+  }
+
   // web/src/theme-control.js
   var THEME_STORAGE_KEY = "esphome-web-ui.theme";
   var THEME_CHOICES = ["auto", "light", "dark"];
@@ -1787,18 +1882,7 @@
       }
       this.dataset.initialized = "true";
       const sections = h("div", { id: "dashboard-sections", inert: true });
-      const logs = h(
-        "div",
-        { id: "device-logs", className: "device-logs", role: "log", "aria-live": "off", "aria-relevant": "additions" },
-        h("p", { className: "logs-empty" }, "Los mensajes del dispositivo aparecerán aquí.")
-      );
-      const clear = h("button", { type: "button", className: "button secondary", onclick: () => {
-        logs.replaceChildren();
-        this._logLast.textContent = "";
-        this._logCount.textContent = "0";
-        this._logStatus.textContent = "Registro limpiado";
-      } }, "Limpiar");
-      const timestamps = h("input", { type: "checkbox", checked: true, onchange: () => logs.classList.toggle("timestamps-hidden", !timestamps.checked) });
+      const log = this._log = createLogPanel({ open: typeof matchMedia === "function" && matchMedia("(min-width: 1440px)").matches });
       const view = (id, text3) => h("button", { type: "button", "data-view": id, onclick: () => this._setView(id) }, text3);
       const deviceActions = h("div", { id: "device-actions" });
       this._bar = createDeviceBar(deviceActions, (entityId, action) => this._sendEntity(entityId, action));
@@ -1843,28 +1927,16 @@
           "section",
           { className: "logs-section", "aria-label": "Registro del dispositivo" },
           // Docked and open from the start on wide screens.
-          this._logsPanel = h(
-            "details",
-            { className: "logs-panel", open: typeof matchMedia === "function" && matchMedia("(min-width: 1440px)").matches },
-            h("summary", null, h("span", null, "Registro"), this._logLast = h("span", { className: "log-last" }), this._logCount = h("span", { id: "log-count", className: "log-count" }, "0")),
-            h(
-              "div",
-              { className: "logs-toolbar" },
-              this._logStatus = h("span", { id: "log-status", className: "logs-status" }, "Esperando mensajes…"),
-              h("div", { className: "logs-actions" }, h("label", { className: "check" }, timestamps, " Fecha y hora"), clear)
-            ),
-            logs
-          )
+          log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.35.0"), " · Sin servicios externos")
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.36.0"), " · Sin servicios externos")
       ));
       this._setView("all");
       this._sections = sections;
-      this._logs = logs;
       this._entityCards = /* @__PURE__ */ new Map();
       this._componentRegistry = this.constructor.createComponentRegistry();
       this._groupContainers = /* @__PURE__ */ new Map();
-      this._dashboardConfig = DASHBOARD_CONFIG;
+      this._savedConfig = this._dashboardConfig = DASHBOARD_CONFIG;
       this._deviceInfo = {};
       this._registry = new ESPHomeEntityRegistry();
       this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
@@ -1917,7 +1989,7 @@
           for (const key of ["title", "comment"]) if (typeof config?.[key] === "string" && config[key].trim()) this._deviceInfo[key] = config[key].trim();
           this._renderDeviceHeader();
         }),
-        this._adapter.on("log", (message) => this._appendLog(message)),
+        this._adapter.on("log", (message) => this._log.append(message)),
         this._adapter.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización."))
       ];
       for (const entity of this._registry.getAll()) this._renderEntity(entity);
@@ -1938,25 +2010,38 @@
         const saved = await this._adapter.getDashboardConfig();
         if (saved === null) return;
         if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-        this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
-        this._renderDeviceHeader();
-        for (const entity of this._registry.getAll()) this._renderEntity(entity);
+        this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
+        this._applyDashboardConfig();
         this._renderEditor();
-        this._removeEmptyGroups();
       } catch (error) {
       }
     }
     _renderEditor() {
       if (!this._editor) return;
-      this._editor.setData(this._dashboardConfig, this._registry.getAll(), (config) => this._saveDashboardConfig(config));
+      this._editor.setData(
+        this._dashboardConfig,
+        this._registry.getAll(),
+        (config) => this._saveDashboardConfig(config),
+        (config) => this._previewDashboardConfig(config),
+        this._dashboardConfig !== this._savedConfig
+      );
+    }
+    _applyDashboardConfig() {
+      this._renderDeviceHeader();
+      for (const entity of this._registry.getAll()) this._renderEntity(entity);
+      this._removeEmptyGroups();
+    }
+    // Live preview from the editor; null goes back to the saved configuration.
+    _previewDashboardConfig(config) {
+      this._dashboardConfig = config ? mergeDashboardConfig(DASHBOARD_CONFIG, config) : this._savedConfig;
+      this._applyDashboardConfig();
+      if (!config) this._renderEditor();
     }
     async _saveDashboardConfig(config) {
       if (new TextEncoder().encode(JSON.stringify(config)).length > 768) throw new Error("La configuración supera el límite de 768 bytes.");
       const result = await this._adapter.saveDashboardConfig(config);
-      this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
-      this._renderDeviceHeader();
-      for (const entity of this._registry.getAll()) this._renderEntity(entity);
-      this._removeEmptyGroups();
+      this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
+      this._applyDashboardConfig();
       this._renderEditor();
       this._showFeedback(result.changed ? "Configuración guardada." : "La configuración ya estaba guardada.");
     }
@@ -1964,26 +2049,6 @@
       const info = this._deviceInfo, config = this._dashboardConfig;
       this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
       this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
-    }
-    _appendLog(message) {
-      const logs = this._logs, wasNearBottom = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 48;
-      logs.querySelector(".logs-empty")?.remove();
-      const text3 = String(message).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
-      const now = /* @__PURE__ */ new Date();
-      const line = h(
-        "div",
-        { className: "log-line" },
-        h("time", { className: "log-timestamp", dateTime: now.toISOString() }, now.toLocaleString("es-ES", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })),
-        h("span", { className: "log-message" }, text3)
-      );
-      const level = text3.match(/\[([EWIDV])\]/)?.[1];
-      if (level) line.dataset.level = level;
-      logs.append(line);
-      while (logs.children.length > 250) logs.firstElementChild.remove();
-      this._logCount.textContent = String(logs.children.length);
-      this._logLast.textContent = text3;
-      this._logStatus.textContent = "Recibiendo mensajes en tiempo real";
-      if (wasNearBottom) logs.scrollTop = logs.scrollHeight;
     }
     _renderEntity(entity) {
       const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
@@ -2124,7 +2189,7 @@
         if (button2.dataset.view === view) button2.setAttribute("aria-current", "page");
         else button2.removeAttribute("aria-current");
       }
-      if (view === "logs") this._logsPanel.open = true;
+      if (view === "logs") this._log.panel.open = true;
       if (view === "editor") {
         const details = this._editor.querySelector("details");
         if (details) details.open = true;

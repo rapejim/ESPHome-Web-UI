@@ -174,3 +174,41 @@ test("the top bar shows device metrics and confirms a restart", async ({ page })
   expect(dialogs).toEqual(["¿Reiniciar?"]);
   await expect(page.locator("#log-count")).toHaveText("3");
 });
+
+test("the editor previews changes live, discards them and has a balanced footer", async ({ page }, testInfo) => {
+  await openDashboard(page, "dark");
+  await page.getByText("Configurar dashboard").click();
+  await page.getByText("Entidades", { exact: true }).click();
+  const sensor = page.locator('[data-entity-id="sensor/Consumo"]');
+  const row = page.locator(".editor-entity", { hasText: "sensor/Consumo" });
+  await row.getByPlaceholder("Etiqueta").fill("Energía");
+  await expect(sensor.locator(".tile-name")).toHaveText("Energía");
+  const footer = page.locator(".editor-footer");
+  await expect(footer).toHaveScreenshot(`editor-footer-${testInfo.project.name}.png`);
+  await footer.getByRole("button", { name: "Descartar" }).click();
+  await expect(sensor.locator(".tile-name")).toHaveText("Consumo");
+  await expect(footer.getByRole("button", { name: "Descartar" })).toBeDisabled();
+  // The WiFi signal is diagnostic: its group is the one ESPHome metadata gives.
+  await expect(page.locator(".editor-entity", { hasText: "sensor/Señal WiFi" }).getByLabel("Grupo")).toHaveValue("system");
+});
+
+test("the log filters by level, pauses and opens as a bottom sheet on phones", async ({ page }, testInfo) => {
+  await openDashboard(page, "dark");
+  const nav = page.getByRole("navigation", { name: "Secciones" });
+  const logs = nav.getByRole("button", { name: "Registro" });
+  if (await logs.isVisible()) await logs.click();
+  const panel = page.locator(".logs-panel");
+  await expect(panel).toHaveAttribute("open", "");
+  const warning = panel.locator('.log-line[data-level="W"]');
+  await expect(warning).toBeVisible();
+  await panel.getByRole("button", { name: "W", exact: true }).click();
+  await expect(warning).toBeHidden();
+  await panel.getByRole("button", { name: "Pausar" }).click();
+  await expect(panel.locator("#log-status")).toHaveText("En pausa");
+  if (testInfo.project.name === "mobile") {
+    const box = await page.locator(".logs-section").boundingBox();
+    expect(Math.round(box.y + box.height), "docked to the bottom of the screen").toBe(page.viewportSize().height);
+    await expect(page.locator("#dashboard-sections")).toBeVisible();
+    await expect(page).toHaveScreenshot("log-sheet-mobile.png");
+  }
+});

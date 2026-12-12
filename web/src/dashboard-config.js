@@ -30,9 +30,12 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
   return domain==="sensor"?[2,"diagnostic"].includes(a.entity_category)&&["temperature","signal_strength","duration"].includes(a.device_class)
    :domain==="button"&&([1,"config"].includes(a.entity_category)||a.device_class==="restart");
  }
+ // Group of an entity without a saved choice.
+ const OTHER={id:"other",title:"Otras entidades",order:1000};
+ const defaultGroup=(entity,groups)=>metaGroup(entity.attributes)||groups.find(g=>g.domains.includes(entity.domain))||OTHER;
  function getDashboardEntityConfig(entity,config=DASHBOARD_CONFIG){
   const custom=config.entities?.[entity.id]||{},compatible=config.groups.filter(g=>g.domains.includes(entity.domain)),a=entity.attributes;
-  const group=compatible.find(g=>g.id===custom.group)||metaGroup(a)||compatible[0]||{id:"other",title:"Otras entidades",order:1000};
+  const group=compatible.find(g=>g.id===custom.group)||defaultGroup(entity,config.groups);
   const order=[custom.order,a?.sorting_weight].find(v=>v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)));
   return {visible:custom.visible===undefined?config.showUnconfiguredEntities!==false:custom.visible===true,label:custom.label||entity.name,description:custom.description||"",size:SIZES.includes(custom.size)?custom.size:"",group,order:order===undefined?1000:Number(order),
    spark:config.sparklines!==false&&custom.spark!==false,top:typeof custom.top==="boolean"?custom.top:isTopEntity(entity)};
@@ -48,10 +51,10 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
   for(const [id,c] of Object.entries(config.entities||{})){const e=byId.get(id),d={};
    if(c.visible!==undefined&&c.visible!==(config.showUnconfiguredEntities!==false))d.visible=c.visible;
    if(c.label&&(!e||c.label!==e.name))d.label=c.label;if(c.description)d.description=c.description;if(SIZES.includes(c.size))d.size=c.size;
-   if(c.group){const compatible=config.groups.filter(g=>e&&g.domains.includes(e.domain));if(!compatible[0]||c.group!==compatible[0].id)d.group=c.group;}
+   if(c.group&&(!e||c.group!==defaultGroup(e,config.groups).id))d.group=c.group;
    if(c.order!==undefined&&c.order!==1000)d.order=c.order;if(c.spark===false)d.spark=false;
    if(typeof c.top==="boolean"&&(!e||c.top!==isTopEntity(e)))d.top=c.top;if(Object.keys(d).length)entities[id]=d;
   }
   if(Object.keys(entities).length)saved.entities=entities;return saved;
  }
- export { DASHBOARD_CONFIG, SIZES, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig };
+ export { DASHBOARD_CONFIG, SIZES, defaultGroup, metaGroup, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig };

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ESPHomeEntityRegistry } = require("../web/src/entity-registry.js");
-const { DASHBOARD_CONFIG, mergeDashboardConfig } = require("../web/src/dashboard-config.js");
+const { DASHBOARD_CONFIG, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig } = require("../web/src/dashboard-config.js");
 
 const { setupDom } = require("./fixtures/dom.js");
 const document = setupDom();
@@ -344,4 +344,53 @@ test("the shell offers group navigation and a one-line log with the latest messa
   assert.equal(shell.dataset.view, "all");
   assert.equal(app.querySelector(".nav [aria-current]").textContent, "Todo");
   app.disconnectedCallback();
+});
+
+test("the editor previews unsaved changes live and can go back to the saved configuration", () => {
+  const { app } = createAppHarness();
+  app._savedConfig = app._dashboardConfig;
+  app._title = element("h1");
+  app._subtitle = element("p");
+  let editorRenders = 0;
+  app._renderEditor = () => { editorRenders++; };
+  app._registry.update({ name_id: "custom_domain/room", name: "Sala", state: "20" });
+  const card = app._entityCards.get("custom_domain/room").instance;
+  app._previewDashboardConfig({ deviceName: "Vista previa", entities: { "custom_domain/room": { label: "Salón", size: "2x2" } } });
+  assert.equal(app._title.textContent, "Vista previa");
+  assert.equal(card.querySelector(".tile-name").textContent, "Salón");
+  assert.equal(card.dataset.size, "2x2");
+  assert.equal(editorRenders, 0, "previewing keeps the editor as it is");
+  app._previewDashboardConfig({ entities: { "custom_domain/room": { visible: false } } });
+  assert.equal(app._entityCards.has("custom_domain/room"), false);
+  app._previewDashboardConfig(null);
+  assert.equal(app._dashboardConfig, app._savedConfig);
+  assert.equal(app._entityCards.get("custom_domain/room").instance.querySelector(".tile-name").textContent, "Sala");
+  assert.equal(editorRenders, 1, "discarding resets the editor fields");
+});
+
+test("configurations saved by earlier versions still load", () => {
+  // Shape written by v0.2x: custom groups with domains, per-entity label,
+  // group, order and visibility; no size, spark or top.
+  const saved = { deviceName: "Casa", showUnconfiguredEntities: false,
+    groups: [{ id: "readings", title: "Lecturas" }, { id: "clima", title: "Clima", domains: ["sensor", "climate"], order: 5 }],
+    entities: { "sensor/t": { visible: true, label: "Temp", group: "clima", order: 2 }, "bad": "x" } };
+  const config = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
+  assert.deepEqual(config.groups.map((g) => g.id), ["readings", "clima"]);
+  assert.deepEqual(config.groups[0].domains, DASHBOARD_CONFIG.groups[0].domains);
+  assert.equal(config.sparklines, true);
+  assert.equal(config.entities.bad, undefined);
+  const entity = { id: "sensor/t", domain: "sensor", name: "t", attributes: {} };
+  const shown = getDashboardEntityConfig(entity, config);
+  assert.deepEqual([shown.visible, shown.label, shown.group.id, shown.order, shown.size, shown.spark, shown.top], [true, "Temp", "clima", 2, "", true, false]);
+  assert.equal(getDashboardEntityConfig({ id: "sensor/u", domain: "sensor", attributes: {} }, config).visible, false);
+});
+
+test("a group chosen against the ESPHome metadata group is saved; the metadata group itself is not", () => {
+  const wifi = { id: "sensor/wifi", domain: "sensor", name: "wifi", attributes: { entity_category: 2 } };
+  assert.equal(getDashboardEntityConfig(wifi, DASHBOARD_CONFIG).group.id, "system");
+  const save = (group) => serializeDashboardConfig({ ...DASHBOARD_CONFIG, entities: { "sensor/wifi": { group } } }, [wifi]);
+  assert.deepEqual(save("system"), {});
+  assert.deepEqual(save("readings"), { entities: { "sensor/wifi": { group: "readings" } } });
+  const moved = mergeDashboardConfig(DASHBOARD_CONFIG, save("readings"));
+  assert.equal(getDashboardEntityConfig(wifi, moved).group.id, "readings");
 });

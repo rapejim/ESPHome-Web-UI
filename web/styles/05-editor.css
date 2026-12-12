@@ -15,13 +15,19 @@
 .editor-entity-copy { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; font-size: .78rem; }
 .editor-entity-copy small { color: var(--fg-4); font-size: .62rem; }
 .editor-group, .editor-group-create { display: grid; gap: 8px; padding: 10px; }
-.editor-group-heading, .editor-domain-options, .editor-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.editor-group-heading, .editor-domain-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .editor-group-heading strong { flex: 1; font-size: .8rem; }
 .editor-group-heading .editor-field { display: flex; align-items: center; gap: 6px; }
-.editor-footer { padding-top: 8px; border-top: 1px solid var(--bd); }
+/* Footer: two equal columns on phones, actions on the right from 600 px.
+   Restablecer is destructive, so it goes last on phones. */
+.editor-footer { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--bd); }
+.editor-size, .editor-status, .editor-footer .danger { grid-column: 1 / -1; }
+.editor-footer .danger { order: 1; }
+.editor-status:empty { display: none; }
 .editor-size.over-limit { color: var(--err-2); }
 .editor-domain-chip input { position: absolute; opacity: 0; pointer-events: none; }
-.editor-domain-chip span { display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); color: var(--fg-3); font-size: .72rem; font-weight: 600; cursor: pointer; }
-.editor-domain-chip input:checked + span { border-color: var(--ac); background: var(--ac-bg); color: var(--fg-2); }
+.editor-domain-chip span, .log-level { display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); color: var(--fg-3); font-size: .72rem; font-weight: 600; cursor: pointer; }
+.editor-domain-chip input:checked + span, .log-level[aria-pressed="true"] { border-color: var(--ac); background: var(--ac-bg); color: var(--fg-2); }
 .editor-domain-chip input:focus-visible + span { outline: 2px solid var(--ac-2); outline-offset: 2px; }
 @media (max-width: 520px) { .editor-entity { grid-template-columns: auto minmax(0, 1fr); } .editor-entity .editor-field { grid-column: 1 / -1; } }
+@media (min-width: 600px) { .editor-footer { display: flex; flex-wrap: wrap; } .editor-size { margin-right: auto; } .editor-footer .danger { order: 0; } }

@@ -29,7 +29,7 @@ h1 { margin-bottom: 4px; font-size: clamp(1.6rem, 6vw, 2.8rem); letter-spacing: 
 .nav button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--bd); border-radius: var(--r-pill); background: var(--sf); color: var(--fg-3); font: inherit; font-size: .8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .nav [aria-current] { border-color: var(--ac); background: var(--ac-bg); color: var(--fg); }
 /* Views: data-view on .shell hides what the chosen view leaves out. */
-.off, [data-view="logs"] .content, [data-view="editor"] #dashboard-sections, :is([data-view="group"], [data-view="logs"]) dashboard-editor, :is([data-view="group"], [data-view="editor"]) .logs-section { display: none; }
+.off, [data-view="editor"] #dashboard-sections, :is([data-view="group"], [data-view="logs"]) dashboard-editor, :is([data-view="group"], [data-view="editor"]) .logs-section { display: none; }
 
 .section { margin-bottom: 26px; }
 h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
@@ -47,8 +47,15 @@ h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
 footer { padding-top: 14px; border-top: 1px solid var(--bd); color: var(--fg-5); font-size: .72rem; text-align: center; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 svg .fill { fill: currentColor; stroke: none; }
-@media (max-width: 599px) { .theme-label { display: none; } .theme-toggle { padding: 0 10px; } }
+@media (max-width: 599px) {
+  .theme-label { display: none; } .theme-toggle { padding: 0 10px; }
+  /* Phones: the log opens as a bottom sheet over the dashboard. */
+  [data-view="logs"] .logs-section { position: fixed; inset: auto 0 0; z-index: 3; margin: 0; }
+  [data-view="logs"] .logs-panel { padding-bottom: env(safe-area-inset-bottom); background: var(--sf-2); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow); }
+  [data-view="logs"] .device-logs { max-height: 55dvh; }
+}
 @media (min-width: 600px) {
+  [data-view="logs"] .content { display: none; }
   .shell { width: min(100% - 32px, 1000px); padding-top: max(28px, env(safe-area-inset-top)); }
   .topbar { margin-bottom: 20px; }
   .eyebrow { display: block; }

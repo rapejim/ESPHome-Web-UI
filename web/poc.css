@@ -143,7 +143,7 @@ h1 { margin-bottom: 4px; font-size: clamp(1.6rem, 6vw, 2.8rem); letter-spacing: 
 .nav button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--bd); border-radius: var(--r-pill); background: var(--sf); color: var(--fg-3); font: inherit; font-size: .8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .nav [aria-current] { border-color: var(--ac); background: var(--ac-bg); color: var(--fg); }
 /* Views: data-view on .shell hides what the chosen view leaves out. */
-.off, [data-view="logs"] .content, [data-view="editor"] #dashboard-sections, :is([data-view="group"], [data-view="logs"]) dashboard-editor, :is([data-view="group"], [data-view="editor"]) .logs-section { display: none; }
+.off, [data-view="editor"] #dashboard-sections, :is([data-view="group"], [data-view="logs"]) dashboard-editor, :is([data-view="group"], [data-view="editor"]) .logs-section { display: none; }
 
 .section { margin-bottom: 26px; }
 h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
@@ -161,8 +161,15 @@ h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
 footer { padding-top: 14px; border-top: 1px solid var(--bd); color: var(--fg-5); font-size: .72rem; text-align: center; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 svg .fill { fill: currentColor; stroke: none; }
-@media (max-width: 599px) { .theme-label { display: none; } .theme-toggle { padding: 0 10px; } }
+@media (max-width: 599px) {
+  .theme-label { display: none; } .theme-toggle { padding: 0 10px; }
+  /* Phones: the log opens as a bottom sheet over the dashboard. */
+  [data-view="logs"] .logs-section { position: fixed; inset: auto 0 0; z-index: 3; margin: 0; }
+  [data-view="logs"] .logs-panel { padding-bottom: env(safe-area-inset-bottom); background: var(--sf-2); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow); }
+  [data-view="logs"] .device-logs { max-height: 55dvh; }
+}
 @media (min-width: 600px) {
+  [data-view="logs"] .content { display: none; }
   .shell { width: min(100% - 32px, 1000px); padding-top: max(28px, env(safe-area-inset-top)); }
   .topbar { margin-bottom: 20px; }
   .eyebrow { display: block; }
@@ -278,7 +285,10 @@ svg .fill { fill: currentColor; stroke: none; }
 .input, .color { min-width: 0; min-height: 40px; padding: 6px 9px; border: 1px solid var(--bd-2); border-radius: var(--r-sm); background: var(--sf-in); color: var(--fg); font: inherit; font-size: .8rem; }
 .color { width: 52px; padding: 2px; cursor: pointer; }
 .check { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-3); font-size: .72rem; white-space: nowrap; }
-.check input, .editor-field input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--ac); }
+/* Checkboxes of the log and the editor look like a small switch: the knob is
+   a radial gradient, so no pseudo-elements on the input are needed. */
+:is(.check, .editor-field) input[type="checkbox"] { flex: none; width: 40px; height: 24px; margin: 0; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: radial-gradient(circle at 11px, var(--fg-4) 7px, var(--btn) 8px); appearance: none; cursor: pointer; }
+:is(.check, .editor-field) input:checked { border-color: var(--ac); background: radial-gradient(circle at 27px, var(--thumb-bd) 7px, var(--ac) 8px); }
 
 /* Range slider; the filled part follows --p and the tint of the tile. */
 .range { display: block; width: 100%; height: 32px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; }
@@ -323,6 +333,10 @@ svg .fill { fill: currentColor; stroke: none; }
 .log-line[data-level="I"] { border-left-color: var(--ok); }
 .log-line[data-level="D"], .log-line[data-level="V"] { border-left-color: var(--ac); }
 .logs-empty { color: var(--fg-5); font-family: var(--font); }
+/* Level filters: a level turned off is hidden by data-hide on the list. */
+.log-levels { display: flex; gap: 4px; }
+.log-level { justify-content: center; min-width: 30px; font-family: inherit; }
+[data-hide*="E"] [data-level="E"], [data-hide*="W"] [data-level="W"], [data-hide*="I"] [data-level="I"], [data-hide*="D"] [data-level="D"], [data-hide*="V"] [data-level="V"] { display: none; }
 
 /* Dashboard editor. */
 .dashboard-editor { margin: 28px 0 18px; border-color: var(--bd-2); }
@@ -341,16 +355,22 @@ svg .fill { fill: currentColor; stroke: none; }
 .editor-entity-copy { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; font-size: .78rem; }
 .editor-entity-copy small { color: var(--fg-4); font-size: .62rem; }
 .editor-group, .editor-group-create { display: grid; gap: 8px; padding: 10px; }
-.editor-group-heading, .editor-domain-options, .editor-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.editor-group-heading, .editor-domain-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .editor-group-heading strong { flex: 1; font-size: .8rem; }
 .editor-group-heading .editor-field { display: flex; align-items: center; gap: 6px; }
-.editor-footer { padding-top: 8px; border-top: 1px solid var(--bd); }
+/* Footer: two equal columns on phones, actions on the right from 600 px.
+   Restablecer is destructive, so it goes last on phones. */
+.editor-footer { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--bd); }
+.editor-size, .editor-status, .editor-footer .danger { grid-column: 1 / -1; }
+.editor-footer .danger { order: 1; }
+.editor-status:empty { display: none; }
 .editor-size.over-limit { color: var(--err-2); }
 .editor-domain-chip input { position: absolute; opacity: 0; pointer-events: none; }
-.editor-domain-chip span { display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); color: var(--fg-3); font-size: .72rem; font-weight: 600; cursor: pointer; }
-.editor-domain-chip input:checked + span { border-color: var(--ac); background: var(--ac-bg); color: var(--fg-2); }
+.editor-domain-chip span, .log-level { display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); color: var(--fg-3); font-size: .72rem; font-weight: 600; cursor: pointer; }
+.editor-domain-chip input:checked + span, .log-level[aria-pressed="true"] { border-color: var(--ac); background: var(--ac-bg); color: var(--fg-2); }
 .editor-domain-chip input:focus-visible + span { outline: 2px solid var(--ac-2); outline-offset: 2px; }
 @media (max-width: 520px) { .editor-entity { grid-template-columns: auto minmax(0, 1fr); } .editor-entity .editor-field { grid-column: 1 / -1; } }
+@media (min-width: 600px) { .editor-footer { display: flex; flex-wrap: wrap; } .editor-size { margin-right: auto; } .editor-footer .danger { order: 0; } }
 
 /* Visible keyboard focus and reduced motion for every control. */
 :is(button, input, select, summary):focus-visible { outline: 2px solid var(--ac-2); outline-offset: 3px; }

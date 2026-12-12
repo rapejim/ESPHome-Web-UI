@@ -19,3 +19,7 @@
 .log-line[data-level="I"] { border-left-color: var(--ok); }
 .log-line[data-level="D"], .log-line[data-level="V"] { border-left-color: var(--ac); }
 .logs-empty { color: var(--fg-5); font-family: var(--font); }
+/* Level filters: a level turned off is hidden by data-hide on the list. */
+.log-levels { display: flex; gap: 4px; }
+.log-level { justify-content: center; min-width: 30px; font-family: inherit; }
+[data-hide*="E"] [data-level="E"], [data-hide*="W"] [data-level="W"], [data-hide*="I"] [data-level="I"], [data-hide*="D"] [data-level="D"], [data-hide*="V"] [data-level="V"] { display: none; }

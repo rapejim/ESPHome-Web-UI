@@ -1,4 +1,4 @@
-import { DASHBOARD_CONFIG, SIZES, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
+import { DASHBOARD_CONFIG, SIZES, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 
@@ -13,7 +13,10 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
     return chip;
   };
   class DashboardEditor extends HTMLElement{
-    setData(config,entities,onSave){this.config=config;this.entities=entities;this.onSave=onSave;this.render();}
+    // onPreview(config) applies unsaved changes to the dashboard as they are
+    // made; onPreview(null) goes back to the saved configuration. `changed`
+    // says that the config shown is such an unsaved preview.
+    setData(config,entities,onSave,onPreview,changed=false){this.config=config;this.entities=entities;this.onSave=onSave;this.onPreview=onPreview;this.changed=changed;this.render();}
     field(label,control){const wrapper=h("label",{className:"editor-field"});wrapper.append(h("span",null,label),control);return wrapper;}
     render(){
       if(!this.config||!this.entities)return;
@@ -21,6 +24,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,"es"));
       // Re-rendering (new entities, saves) keeps the panel open.
       const details=h("details",{className:"dashboard-editor",open:!!this.querySelector(".dashboard-editor")?.open});
+      // Closing the editor without saving drops the preview.
+      details.addEventListener("toggle",()=>{if(!details.open&&!discard.disabled)this.onPreview?.(null);});
       details.append(h("summary",null,icon("tune")," Configurar dashboard"));
       const body=h("div",{className:"editor-body"});
       body.append(h("p",{className:"editor-help"},"Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
@@ -70,23 +75,27 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       entityContent.append(list);
       entitySection.append(entityContent);
       body.append(entitySection);
+      // Footer: size and status on their own line, then the actions.
       const footer=h("div",{className:"editor-footer"});
       const size=h("span",{className:"editor-size"});
       const save=h("button",{type:"button",className:"button primary"},"Guardar cambios");
-      const reset=h("button",{type:"button",className:"button secondary"},"Restablecer valores de fábrica");
+      const discard=h("button",{type:"button",className:"button secondary",disabled:!this.changed,onclick:()=>this.onPreview?.(null)},"Descartar");
+      const reset=h("button",{type:"button",className:"button danger"},"Restablecer");
       const status=h("span",{className:"editor-status","aria-live":"polite"});
-      footer.append(size,save,reset,status);body.append(footer);details.append(body);
-      const compatibleGroups=entity=>groups.filter(g=>g.domains.includes(entity.domain));
-      const defaultGroup=entity=>compatibleGroups(entity)[0];
+      footer.append(size,status,reset,discard,save);body.append(footer);details.append(body);
+      // The group list offers the groups of the entity's domain and the one
+      // ESPHome metadata gives it (Sistema, sorting_group); the effective group
+      // is selected.
+      const groupOf=entity=>defaultGroup(entity,groups).id;
       const refreshGroupOptions=()=>{
         rows.forEach(row=>{
           const previous=row.group.value||this.config.entities?.[row.entity.id]?.group;
           row.group.replaceChildren();
-          const compatible=compatibleGroups(row.entity);
-          compatible.forEach(group=>row.group.append(h("option",{value:group.id},group.title)));
-          row.group.append(h("option",{value:"other"},"Otras entidades"));
-          const fallback=defaultGroup(row.entity);
-          row.group.value=compatible.some(g=>g.id===previous)?previous:(fallback?fallback.id:"other");
+          const fallback=defaultGroup(row.entity,groups);
+          const options=[...groups.filter(g=>g.domains.includes(row.entity.domain)),fallback].filter((g,i,list)=>list.findIndex(x=>x.id===g.id)===i);
+          options.forEach(group=>row.group.append(h("option",{value:group.id},group.title)));
+          if(!options.some(g=>g.id==="other"))row.group.append(h("option",{value:"other"},"Otras entidades"));
+          row.group.value=options.some(g=>g.id===previous)?previous:fallback.id;
         });
       };
       const buildConfig=()=>{
@@ -96,8 +105,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           if(row.visible.checked!==show.checked)custom.visible=row.visible.checked;
           const label=row.label.value.trim();if(label&&label!==row.entity.name)custom.label=label;
           const description=row.description.value.trim();if(description)custom.description=description;if(row.size.value)custom.size=row.size.value;
-          const fallback=defaultGroup(row.entity);
-          if(row.group.value!==(fallback?fallback.id:"other"))custom.group=row.group.value;
+          if(row.group.value!==groupOf(row.entity))custom.group=row.group.value;
           if(row.order.value.trim()!=="")custom.order=Math.max(0,Math.min(999,Number(row.order.value)||0));
           if(row.spark&&!row.spark.checked)custom.spark=false;
           if(row.top?.value&&(row.top.value==="1")!==isTopEntity(row.entity))custom.top=row.top.value==="1";
@@ -110,6 +118,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
         size.textContent="Configuración: "+bytes+"/768 bytes";
         size.classList.toggle("over-limit",bytes>768);save.disabled=bytes>768;
       };
+      // Every change is previewed on the dashboard; Descartar undoes it.
+      const changed=()=>{updateSize();discard.disabled=false;this.onPreview?.(buildConfig());};
       const refreshGroups=()=>{
         groupList.replaceChildren();
         groups.forEach((group,index)=>{
@@ -117,21 +127,21 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           const heading=h("div",{className:"editor-group-heading"});
           heading.append(h("strong",null,group.title));
           const groupOrder=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:String(group.order??(index+1)*10),"aria-label":"Orden de "+group.title});
-          groupOrder.addEventListener("input",()=>{group.order=Math.max(0,Math.min(999,Number(groupOrder.value)||0));updateSize();});
+          groupOrder.addEventListener("input",()=>{group.order=Math.max(0,Math.min(999,Number(groupOrder.value)||0));changed();});
           const remove=h("button",{type:"button",className:"button danger"},"Eliminar");
           remove.addEventListener("click",()=>{
             const index=groups.findIndex(item=>item.id===group.id);if(index>=0)groups.splice(index,1);
-            rows.forEach(row=>{if(row.group.value===group.id){const fallback=defaultGroup(row.entity);row.group.value=fallback?fallback.id:"other";}});
-            refreshGroups();refreshGroupOptions();updateSize();
+            rows.forEach(row=>{if(row.group.value===group.id)row.group.value=groupOf(row.entity);});
+            refreshGroups();refreshGroupOptions();changed();
           });
           heading.append(this.field("Orden",groupOrder),remove);
           const title=h("input",{type:"text",maxLength:"24",className:"input",value:group.title});
-          title.addEventListener("input",()=>{group.title=title.value;heading.querySelector("strong").textContent=group.title;refreshGroupOptions();updateSize();});
+          title.addEventListener("input",()=>{group.title=title.value;heading.querySelector("strong").textContent=group.title;refreshGroupOptions();changed();});
           const domainOptions=h("div",{className:"editor-domain-options"});
           domains.forEach(domain=>{
             const chip=domainChip(domain,group.domains.includes(domain),checked=>{
               group.domains=checked?[...new Set([...group.domains,domain])]:group.domains.filter(item=>item!==domain);
-                            refreshGroupOptions();updateSize();
+                            refreshGroupOptions();changed();
             });
             domainOptions.append(chip);
           });
@@ -139,15 +149,15 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
         });
       };
       refreshGroups();refreshGroupOptions();
-      show.addEventListener("change",()=>{rows.forEach(row=>row.visible.checked=show.checked);updateSize();});
-      [name,subtitle,show,sparklines,...rows.flatMap(row=>[row.visible,row.label,row.description,row.group,row.size,row.order,row.spark,row.top])].filter(Boolean).forEach(input=>input.addEventListener("input",updateSize));
+      show.addEventListener("change",()=>{rows.forEach(row=>row.visible.checked=show.checked);changed();});
+      [name,subtitle,show,sparklines,...rows.flatMap(row=>[row.visible,row.label,row.description,row.group,row.size,row.order,row.spark,row.top])].filter(Boolean).forEach(input=>input.addEventListener("input",changed));
       add.addEventListener("click",()=>{
         const title=newName.value.trim();if(!title){status.textContent="Indica un nombre para el grupo.";return;}
         const id=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,18);
         if(!id||groups.some(group=>group.id===id)){status.textContent="Nombre de grupo no válido o repetido.";return;}
         const selectedDomains=domains.filter(domain=>domainChecks[domain]?.checked);
         groups.push({id,title,domains:selectedDomains,order:(groups.length+1)*10});
-        newName.value="";refreshGroups();refreshGroupOptions();updateSize();
+        newName.value="";refreshGroups();refreshGroupOptions();changed();
       });
       save.addEventListener("click",async()=>{
         save.disabled=true;status.textContent="Guardando…";

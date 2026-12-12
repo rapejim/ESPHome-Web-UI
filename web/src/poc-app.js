@@ -4,6 +4,7 @@ import "./dashboard-editor.js";
 import { ESPHomeEntityRegistry } from "./entity-registry.js";
 import { ESPHomeAdapter } from "./esphome-adapter.js";
 import { createDeviceBar } from "./device-bar.js";
+import { createLogPanel } from "./log-panel.js";
 import { createThemeController } from "./theme-control.js";
 import { h } from "./dom.js";
 
@@ -30,15 +31,7 @@ class ESPHomeWebUI extends HTMLElement {
     this.dataset.initialized = "true";
 
     const sections = h("div", { id: "dashboard-sections", inert: true });
-    const logs = h("div", { id: "device-logs", className: "device-logs", role: "log", "aria-live": "off", "aria-relevant": "additions" },
-      h("p", { className: "logs-empty" }, "Los mensajes del dispositivo aparecerán aquí."));
-    const clear = h("button", { type: "button", className: "button secondary", onclick: () => {
-      logs.replaceChildren();
-      this._logLast.textContent = "";
-      this._logCount.textContent = "0";
-      this._logStatus.textContent = "Registro limpiado";
-    } }, "Limpiar");
-    const timestamps = h("input", { type: "checkbox", checked: true, onchange: () => logs.classList.toggle("timestamps-hidden", !timestamps.checked) });
+    const log = this._log = createLogPanel({ open: typeof matchMedia === "function" && matchMedia("(min-width: 1440px)").matches });
     const view = (id, text) => h("button", { type: "button", "data-view": id, onclick: () => this._setView(id) }, text);
     // Layout: header, group navigation, content, log and footer are grid areas
     // of .shell placed per form factor by CSS (01-base.css).
@@ -63,20 +56,16 @@ class ESPHomeWebUI extends HTMLElement {
         this._editor = h("dashboard-editor")),
       h("section", { className: "logs-section", "aria-label": "Registro del dispositivo" },
         // Docked and open from the start on wide screens.
-        this._logsPanel = h("details", { className: "logs-panel", open: typeof matchMedia === "function" && matchMedia("(min-width: 1440px)").matches },
-          h("summary", null, h("span", null, "Registro"), this._logLast = h("span", { className: "log-last" }), this._logCount = h("span", { id: "log-count", className: "log-count" }, "0")),
-          h("div", { className: "logs-toolbar" },
-            this._logStatus = h("span", { id: "log-status", className: "logs-status" }, "Esperando mensajes…"),
-            h("div", { className: "logs-actions" }, h("label", { className: "check" }, timestamps, " Fecha y hora"), clear)),
-          logs)),
+        log.panel),
       h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v__APP_VERSION__"), " · Sin servicios externos")));
     this._setView("all");
     this._sections = sections;
-    this._logs = logs;
     this._entityCards = new Map();
     this._componentRegistry = this.constructor.createComponentRegistry();
     this._groupContainers = new Map();
-    this._dashboardConfig = DASHBOARD_CONFIG;
+    // Saved configuration and the one shown, which differs while the editor
+    // previews unsaved changes.
+    this._savedConfig = this._dashboardConfig = DASHBOARD_CONFIG;
     this._deviceInfo = {};
     this._registry = new ESPHomeEntityRegistry();
     this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
@@ -127,7 +116,7 @@ class ESPHomeWebUI extends HTMLElement {
         for (const key of ["title", "comment"]) if (typeof config?.[key] === "string" && config[key].trim()) this._deviceInfo[key] = config[key].trim();
         this._renderDeviceHeader();
       }),
-      this._adapter.on("log", (message) => this._appendLog(message)),
+      this._adapter.on("log", (message) => this._log.append(message)),
       this._adapter.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización.")),
     ];
     // Recreate existing cards with the new adapter API after a DOM reconnect.
@@ -151,11 +140,9 @@ class ESPHomeWebUI extends HTMLElement {
       const saved = await this._adapter.getDashboardConfig();
       if (saved === null) return;
       if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-      this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
-      this._renderDeviceHeader();
-      for (const entity of this._registry.getAll()) this._renderEntity(entity);
+      this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
+      this._applyDashboardConfig();
       this._renderEditor();
-      this._removeEmptyGroups();
     } catch (error) {
       // La ausencia de configuración persistida no impide cargar el dashboard predeterminado.
     }
@@ -163,16 +150,28 @@ class ESPHomeWebUI extends HTMLElement {
 
   _renderEditor() {
     if (!this._editor) return;
-    this._editor.setData(this._dashboardConfig, this._registry.getAll(), (config) => this._saveDashboardConfig(config));
+    this._editor.setData(this._dashboardConfig, this._registry.getAll(), (config) => this._saveDashboardConfig(config),
+      (config) => this._previewDashboardConfig(config), this._dashboardConfig !== this._savedConfig);
+  }
+
+  _applyDashboardConfig() {
+    this._renderDeviceHeader();
+    for (const entity of this._registry.getAll()) this._renderEntity(entity);
+    this._removeEmptyGroups();
+  }
+
+  // Live preview from the editor; null goes back to the saved configuration.
+  _previewDashboardConfig(config) {
+    this._dashboardConfig = config ? mergeDashboardConfig(DASHBOARD_CONFIG, config) : this._savedConfig;
+    this._applyDashboardConfig();
+    if (!config) this._renderEditor();
   }
 
   async _saveDashboardConfig(config) {
     if (new TextEncoder().encode(JSON.stringify(config)).length > 768) throw new Error("La configuración supera el límite de 768 bytes.");
     const result = await this._adapter.saveDashboardConfig(config);
-    this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
-    this._renderDeviceHeader();
-    for (const entity of this._registry.getAll()) this._renderEntity(entity);
-    this._removeEmptyGroups();
+    this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
+    this._applyDashboardConfig();
     this._renderEditor();
     this._showFeedback(result.changed ? "Configuración guardada." : "La configuración ya estaba guardada.");
   }
@@ -181,24 +180,6 @@ class ESPHomeWebUI extends HTMLElement {
     const info = this._deviceInfo, config = this._dashboardConfig;
     this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
     this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
-  }
-
-  _appendLog(message) {
-    const logs = this._logs, wasNearBottom = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 48;
-    logs.querySelector(".logs-empty")?.remove();
-    const text = String(message).replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "");
-    const now = new Date();
-    const line = h("div", { className: "log-line" },
-      h("time", { className: "log-timestamp", dateTime: now.toISOString() }, now.toLocaleString("es-ES", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })),
-      h("span", { className: "log-message" }, text));
-    const level = text.match(/\[([EWIDV])\]/)?.[1];
-    if (level) line.dataset.level = level;
-    logs.append(line);
-    while (logs.children.length > 250) logs.firstElementChild.remove();
-    this._logCount.textContent = String(logs.children.length);
-    this._logLast.textContent = text;
-    this._logStatus.textContent = "Recibiendo mensajes en tiempo real";
-    if (wasNearBottom) logs.scrollTop = logs.scrollHeight;
   }
 
   _renderEntity(entity) {
@@ -352,7 +333,7 @@ class ESPHomeWebUI extends HTMLElement {
       if (button.dataset.view === view) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }
-    if (view === "logs") this._logsPanel.open = true;
+    if (view === "logs") this._log.panel.open = true;
     if (view === "editor") { const details = this._editor.querySelector("details"); if (details) details.open = true; }
   }
 
