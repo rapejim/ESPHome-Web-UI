@@ -155,6 +155,9 @@ test("numeric tiles draw a trend as their value changes", async ({ page }) => {
     await slider.focus();
     await page.keyboard.press("ArrowRight");
     await expect(number.locator("output")).toHaveText(`${60 + i * 5} %`);
+    // The device sends the new state before its log line: once the log
+    // arrives, the sample was taken at this second and the clock can move on.
+    await expect(page.locator("#log-count")).toHaveText(String(3 + i));
   }
   await expect(number.locator(".spark polyline")).toHaveAttribute("points", /^(\S+ ){2,}\S+$/);
 });
