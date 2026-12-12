@@ -7,6 +7,9 @@ import { createDeviceBar } from "./device-bar.js";
 import { createLogPanel } from "./log-panel.js";
 import { createThemeController } from "./theme-control.js";
 import { h } from "./dom.js";
+import { createToTop } from "./to-top.js";
+
+const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
 class ESPHomeWebUI extends HTMLElement {
   // Collaborators are static so tests can replace them without a browser.
@@ -57,7 +60,9 @@ class ESPHomeWebUI extends HTMLElement {
       h("section", { className: "logs-section", "aria-label": "Registro del dispositivo" },
         // Docked and open from the start on wide screens.
         log.panel),
-      h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v__APP_VERSION__"), " · Sin servicios externos")));
+      h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v__APP_VERSION__"), " · Sin servicios externos"),
+      // Floating "back to top" button, shown once the page has scrolled.
+      (this._toTop = createToTop(storage())).button));
     this._setView("all");
     this._sections = sections;
     this._entityCards = new Map();
@@ -88,19 +93,19 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._toTop.dispose();
     this._disconnectClient();
     this._theme?.dispose();
     this._theme = null;
   }
 
   _bindTheme() {
+    this._toTop.bind();
     if (this._theme) return;
-    let storage = null;
-    try { storage = globalThis.localStorage || null; } catch { storage = null; }
     this._theme = createThemeController({
       target: document.documentElement,
       button: this._themeButton,
-      storage,
+      storage: storage(),
       media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null,
     });
   }

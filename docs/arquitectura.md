@@ -66,6 +66,7 @@ Todos los dominios se construyen con las mismas piezas:
 - Tendencia (`setTrend()` en `tile.js`): los tiles de `sensor` y `number` guardan en la propia tarjeta las últimas 60 muestras (como mucho una por segundo) y las dibujan como sparkline SVG de fondo. Los datos se liberan con la tarjeta o al desactivar la tendencia (global `sparklines` o por entidad `spark: false`).
 - `device-bar.js`: barra superior con métricas del dispositivo (sensores de diagnóstico de temperatura, señal WiFi y tiempo activo) y botones del dispositivo (categoría config o `device_class: restart`), que siempre piden confirmación. La elección por defecto la hace `isTopEntity()` en `dashboard-config.js`; el editor la cambia con `top`.
 - `log-panel.js`: panel de registro con resumen de una línea, filtros por nivel (atributo `data-hide`, sin reconstruir líneas), pausa y límite de 250 líneas, también para las pendientes en pausa.
+- `to-top.js`: botón flotante «Volver arriba», visible tras bajar 600 px; se arrastra al borde izquierdo o derecho y el lado se guarda en `localStorage`.
 - `controls.js`: botón, toggle grande (`role="switch"`), slider con burbujas de valor, mínimo y máximo, campo numérico y utilidades numéricas.
 - `option-control.js`: selector desplegable accesible con chips.
 - `draft.js`: temporizadores por tile (`later`) y borradores (`hold`/`pick`) que mantienen en pantalla lo que el usuario acaba de enviar hasta que el dispositivo lo confirma.

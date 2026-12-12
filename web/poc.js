@@ -1845,9 +1845,9 @@
   var THEME_LABELS = { auto: "Auto", light: "Claro", dark: "Oscuro" };
   var THEME_NAMES = { auto: "automático", light: "claro", dark: "oscuro" };
   var THEME_ICONS = { auto: "theme-light-dark", light: "weather-sunny", dark: "weather-night" };
-  function readThemeChoice(storage) {
+  function readThemeChoice(storage2) {
     try {
-      const value = storage?.getItem(THEME_STORAGE_KEY);
+      const value = storage2?.getItem(THEME_STORAGE_KEY);
       return THEME_CHOICES.includes(value) ? value : "auto";
     } catch {
       return "auto";
@@ -1856,8 +1856,8 @@
   function resolveTheme(choice, prefersLight) {
     return choice === "auto" ? prefersLight ? "light" : "dark" : choice;
   }
-  function createThemeController({ target, button: button2 = null, storage = null, media = null } = {}) {
-    let choice = readThemeChoice(storage);
+  function createThemeController({ target, button: button2 = null, storage: storage2 = null, media = null } = {}) {
+    let choice = readThemeChoice(storage2);
     const apply = () => {
       const theme = resolveTheme(choice, !!media?.matches);
       if (target) target.dataset.theme = theme;
@@ -1874,7 +1874,7 @@
     const cycle = () => {
       choice = THEME_CHOICES[(THEME_CHOICES.indexOf(choice) + 1) % THEME_CHOICES.length];
       try {
-        choice === "auto" ? storage?.removeItem(THEME_STORAGE_KEY) : storage?.setItem(THEME_STORAGE_KEY, choice);
+        choice === "auto" ? storage2?.removeItem(THEME_STORAGE_KEY) : storage2?.setItem(THEME_STORAGE_KEY, choice);
       } catch {
       }
       return apply();
@@ -1890,7 +1890,74 @@
     } };
   }
 
+  // web/src/to-top.js
+  var TO_TOP_KEY = "esphome-web-ui.to-top";
+  var SHOW_AFTER = 600;
+  function createToTop(storage2) {
+    let startX = null, moved = false;
+    const stop = () => {
+      startX = null;
+      button2.style.translate = "";
+    };
+    const button2 = h("button", {
+      className: "to-top",
+      type: "button",
+      "aria-label": "Volver arriba",
+      hidden: true,
+      onclick: () => {
+        if (!moved) scrollTo(0, 0);
+        moved = false;
+      },
+      onpointerdown: (event) => {
+        startX = event.clientX;
+        moved = false;
+        button2.setPointerCapture?.(event.pointerId);
+      },
+      onpointermove: (event) => {
+        if (startX == null) return;
+        const dx = event.clientX - startX;
+        if (Math.abs(dx) > 8) moved = true;
+        if (moved) button2.style.translate = dx + "px";
+      },
+      onpointerup: (event) => {
+        if (startX != null && moved) {
+          const side = event.clientX < innerWidth / 2 ? "left" : "right";
+          button2.dataset.side = side;
+          try {
+            storage2?.setItem(TO_TOP_KEY, side);
+          } catch {
+          }
+        }
+        stop();
+      },
+      onpointercancel: () => {
+        moved = false;
+        stop();
+      }
+    }, icon("chevron-down"));
+    try {
+      button2.dataset.side = storage2?.getItem(TO_TOP_KEY) === "left" ? "left" : "right";
+    } catch {
+      button2.dataset.side = "right";
+    }
+    const onScroll = () => {
+      button2.hidden = scrollY < SHOW_AFTER;
+    };
+    return {
+      button: button2,
+      bind: () => globalThis.addEventListener?.("scroll", onScroll, { passive: true }),
+      dispose: () => globalThis.removeEventListener?.("scroll", onScroll)
+    };
+  }
+
   // web/src/poc-app.js
+  var storage = () => {
+    try {
+      return globalThis.localStorage || null;
+    } catch {
+      return null;
+    }
+  };
   var ESPHomeWebUI = class extends HTMLElement {
     connectedCallback() {
       let viewport = document.querySelector('meta[name="viewport"]');
@@ -1954,7 +2021,9 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.36.0"), " · Sin servicios externos")
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.36.0"), " · Sin servicios externos"),
+        // Floating "back to top" button, shown once the page has scrolled.
+        (this._toTop = createToTop(storage())).button
       ));
       this._setView("all");
       this._sections = sections;
@@ -1985,22 +2054,18 @@
       this._connectClient();
     }
     disconnectedCallback() {
+      this._toTop.dispose();
       this._disconnectClient();
       this._theme?.dispose();
       this._theme = null;
     }
     _bindTheme() {
+      this._toTop.bind();
       if (this._theme) return;
-      let storage = null;
-      try {
-        storage = globalThis.localStorage || null;
-      } catch {
-        storage = null;
-      }
       this._theme = createThemeController({
         target: document.documentElement,
         button: this._themeButton,
-        storage,
+        storage: storage(),
         media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null
       });
     }

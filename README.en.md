@@ -59,7 +59,7 @@ The dashboard includes a visual editor available from “Configure dashboard”.
 
 Sensors and numbers show their recent trend as a background sparkline (browser only, no history stored on the ESP). The top bar summarises device metrics (internal temperature, WiFi signal, uptime) and device buttons (restart, safe mode), which ask for confirmation. Both can be adjusted in the editor, globally or per entity.
 
-Editor changes show on the dashboard as they are made; “Descartar” (or closing the editor without saving) goes back to the saved configuration. The device log can be filtered by level (error, warning, info, debug, verbose) and paused; it keeps at most 250 lines. On phones it opens as a bottom sheet.
+Editor changes show on the dashboard as they are made; “Descartar” (or closing the editor without saving) goes back to the saved configuration. The device log can be filtered by level (error, warning, info, debug, verbose) and paused; it keeps at most 250 lines. On phones it opens as a bottom sheet. On long pages a floating button goes back to the top; it can be dragged to the left or right side.
 
 ## Themes and design tokens
 

@@ -115,7 +115,7 @@
 /* Page layout per form factor, header, navigation, group sections and the
    tile grid. Mobile first: < 600 px phone, 600 tablet, 1024 laptop (side
    navigation), 1440 desktop (log docked on the right). */
-:root { font-family: var(--font); background: var(--bg); color: var(--fg); font-synthesis: none; }
+:root { font-family: var(--font); background: var(--bg); color: var(--fg); font-synthesis: none; scroll-behavior: smooth; }
 * { box-sizing: border-box; }
 /* The hidden attribute always wins over component display rules. */
 [hidden] { display: none !important; }
@@ -160,6 +160,9 @@ h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
 .feedback { min-height: 1.4em; margin-bottom: 20px; color: var(--ac-2); font-size: .8rem; }
 footer { padding-top: 14px; border-top: 1px solid var(--bd); color: var(--fg-5); font-size: .72rem; text-align: center; }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.to-top { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; padding: 11px; border: 1px solid var(--bd-2); border-radius: 50%; background: var(--sf-2); color: var(--fg); box-shadow: var(--shadow); cursor: pointer; touch-action: none; }
+.to-top[data-side="left"] { right: auto; left: 16px; }
+.to-top svg { display: block; width: 20px; height: 20px; rotate: 180deg; }
 svg .fill { fill: currentColor; stroke: none; }
 @media (max-width: 599px) {
   .theme-label { display: none; } .theme-toggle { padding: 0 10px; }
@@ -386,7 +389,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .editor-domain-chip input:focus-visible + span { outline: 2px solid var(--ac-2); outline-offset: 2px; }
 @media (min-width: 600px) { .editor-footer { display: flex; flex-wrap: wrap; } .editor-size { margin-right: auto; } .editor-footer .danger { order: 0; } }
 
-/* Visible keyboard focus and reduced motion for every control. */
+/* Visible keyboard focus and reduced motion for every control (also turns off the smooth scroll of the back-to-top button). */
 :is(button, input, select, summary):focus-visible { outline: 2px solid var(--ac-2); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

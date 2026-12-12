@@ -59,7 +59,7 @@ El dashboard incluye un editor visual accesible desde «Configurar dashboard». 
 
 Los sensores y números muestran su tendencia reciente como sparkline de fondo (solo en el navegador, sin guardar historial en el ESP). La barra superior resume las métricas del dispositivo (temperatura interna, señal WiFi, tiempo activo) y sus botones (reiniciar, modo seguro), que piden confirmación. Ambas cosas se ajustan en el editor, globalmente o por entidad.
 
-Los cambios del editor se ven en el dashboard mientras se hacen; «Descartar» (o cerrar el editor sin guardar) vuelve a la configuración guardada. El registro del dispositivo se puede filtrar por nivel (error, aviso, info, depuración, detalle) y pausar; guarda como máximo 250 líneas. En el móvil se abre como hoja inferior.
+Los cambios del editor se ven en el dashboard mientras se hacen; «Descartar» (o cerrar el editor sin guardar) vuelve a la configuración guardada. El registro del dispositivo se puede filtrar por nivel (error, aviso, info, depuración, detalle) y pausar; guarda como máximo 250 líneas. En el móvil se abre como hoja inferior. En páginas largas aparece un botón flotante para volver arriba, que se puede arrastrar al lado izquierdo o derecho.
 
 ## Temas y tokens de diseño
 

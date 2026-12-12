@@ -226,3 +226,33 @@ test("the log filters by level, pauses and opens as a bottom sheet on phones", a
     await expect(page).toHaveScreenshot("log-sheet-mobile.png");
   }
 });
+
+test("a floating button goes back to the top and can be dragged to the other side", async ({ page }, testInfo) => {
+  await openDashboard(page, "dark");
+  await page.getByText("Configurar dashboard").click();
+  await page.getByText("Entidades", { exact: true }).click();
+  const toTop = page.getByRole("button", { name: "Volver arriba" });
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(toTop).toBeHidden();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(toTop).toBeVisible();
+  await expect(toTop).toHaveAttribute("data-side", "right");
+  if (testInfo.project.name === "mobile") await expect(page).toHaveScreenshot("to-top-mobile.png");
+  // Dragging it past the middle of the screen moves it to the left edge.
+  const box = await toTop.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 100, y, { steps: 4 });
+  await page.mouse.move(40, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(toTop).toHaveAttribute("data-side", "left");
+  expect(await page.evaluate(() => scrollY), "a drag does not scroll").toBeGreaterThan(600);
+  expect((await toTop.boundingBox()).x).toBeLessThan(page.viewportSize().width / 2);
+  await toTop.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(toTop).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#connection-status")).toHaveClass(/online/);
+  await expect(page.locator(".to-top")).toHaveAttribute("data-side", "left");
+});
