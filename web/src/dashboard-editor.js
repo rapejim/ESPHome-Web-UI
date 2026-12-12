@@ -142,8 +142,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
         groupList.replaceChildren();
         groups.forEach((group,index)=>{
           const card=h("div",{className:"editor-group"});
+          // One line: name, order and delete; then the domain chips.
           const heading=h("div",{className:"editor-group-heading"});
-          heading.append(h("strong",null,group.title));
           const groupOrder=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:String(group.order??(index+1)*10),"aria-label":"Orden de "+group.title});
           groupOrder.addEventListener("input",()=>{group.order=Math.max(0,Math.min(999,Number(groupOrder.value)||0));changed();});
           const remove=h("button",{type:"button",className:"button danger"},"Eliminar");
@@ -152,9 +152,9 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
             rows.forEach(row=>{if(row.group.value===group.id)row.group.value=groupOf(row.entity);});
             refreshGroups();refreshGroupOptions();changed();
           });
-          heading.append(this.field("Orden",groupOrder),remove);
           const title=h("input",{type:"text",maxLength:"24",className:"input",value:group.title});
-          title.addEventListener("input",()=>{group.title=title.value;heading.querySelector("strong").textContent=group.title;refreshGroupOptions();changed();});
+          title.addEventListener("input",()=>{group.title=title.value;refreshGroupOptions();changed();});
+          heading.append(this.field("Nombre",title),this.field("Orden",groupOrder),remove);
           const domainOptions=h("div",{className:"editor-domain-options"});
           domains.forEach(domain=>{
             const chip=domainChip(domain,group.domains.includes(domain),checked=>{
@@ -163,7 +163,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
             });
             domainOptions.append(chip);
           });
-          const domainField=h("div",{className:"editor-field"});domainField.append(h("span",null,"Dominios"),domainOptions);card.append(heading,this.field("Nombre",title),domainField);groupList.append(card);
+          const domainField=h("div",{className:"editor-field"});domainField.append(h("span",null,"Dominios"),domainOptions);card.append(heading,domainField);groupList.append(card);
         });
       };
       refreshGroups();refreshGroupOptions();
