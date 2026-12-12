@@ -202,13 +202,22 @@ function createDevServer({ readable = false, frozen = false } = {}) {
         }
       }
     }, 400));
+    // Sensors that change over time, so tiles draw their trend: temperature
+    // and humidity wander, energy only grows.
+    const DRIFT = [
+      ["sensor/Temperatura salón", "°C", () => Math.round((21 + Math.random() * 3) * 10) / 10],
+      ["sensor/Humedad salón", "%", () => Math.round(45 + Math.random() * 10)],
+      ["sensor/Consumo", "Wh", (value) => value + Math.round(Math.random() * 4)],
+    ];
     timers.push(setInterval(() => {
       for (const session of sessions.values()) {
-        const temperature = session.demo.state.get("sensor/Temperatura salón");
-        temperature.value = Math.round((21 + Math.random() * 3) * 10) / 10;
-        temperature.state = `${temperature.value} °C`;
-        broadcast(session, "state", temperature);
-        broadcast(session, "log", `[D][sensor]: 'Temperatura salón': Sending state ${temperature.value} °C`);
+        for (const [id, unit, next] of DRIFT) {
+          const sensor = session.demo.state.get(id);
+          sensor.value = next(sensor.value);
+          sensor.state = `${sensor.value} ${unit}`;
+          broadcast(session, "state", sensor);
+          broadcast(session, "log", `[D][sensor]: '${sensor.name}': Sending state ${sensor.state}`);
+        }
       }
     }, 5000));
   }
