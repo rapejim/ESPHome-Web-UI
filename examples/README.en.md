@@ -45,6 +45,8 @@ The local component requires these three files under `components/dashboard_stora
 
 Connect the board over USB for the first flash. After it joins Wi-Fi, open its IP address in a browser; the web server credentials will be requested.
 
+Network updates use ESPHome's native OTA (`ota: platform: esphome`, port 3232) with its own password. Do not rely on `web_server` OTA: its uploader only sends Basic auth, which the web server, set to Digest, rejects (the upload stops around 13 % and the log shows `Only Digest authorization supported`). If a firmware without native OTA is already installed, upload once over USB or with `curl --digest -u admin:PASSWORD -F "update=@firmware.ota.bin" http://IP/update`.
+
 ## What to test
 
 - Temperature and humidity update every five seconds.

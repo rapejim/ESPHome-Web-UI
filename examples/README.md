@@ -45,6 +45,8 @@ El componente local requiere estos tres ficheros, que deben copiarse manteniendo
 
 Conecta la placa por USB para el primer flasheo. Cuando se conecte a la Wi-Fi, abre su dirección IP en el navegador; se solicitarán las credenciales del servidor web.
 
+Las actualizaciones por red usan la OTA nativa de ESPHome (`ota: platform: esphome`, puerto 3232) con su propia contraseña. No dependas de la OTA del `web_server`: su subidor solo envía autenticación Basic y el servidor web, configurado con Digest, la rechaza (la subida se corta hacia el 13 % y el log muestra `Only Digest authorization supported`). Si un firmware sin OTA nativa ya está instalado, súbelo una vez por USB o con `curl --digest -u admin:CLAVE -F "update=@firmware.ota.bin" http://IP/update`.
+
 ## Qué comprobar
 
 - La temperatura y la humedad se actualizan cada cinco segundos.
