@@ -1720,17 +1720,12 @@
         throw wrapped;
       }
     }
-    // Resolves to { available, config }. `available` is false when the
-    // firmware has no dashboard_storage component; `config` is null when
-    // nothing has been saved yet. The component answers 200 {} in that case,
-    // and firmwares before 0.39.0 a JSON 404, while the web server's own 404
-    // for an unknown path carries no JSON.
+    // Resolves to { available, config }. The component answers 200 {} while
+    // nothing is saved (config null), so a 404 is the web server's own answer
+    // to an unknown path: the firmware has no dashboard_storage component.
     async getDashboardConfig() {
       const response = await this._request("/dashboard-config", { method: "GET", cache: "no-store" });
-      if (response.status === 404) {
-        const type = response.headers?.get?.("Content-Type") || "";
-        return { available: type.includes("application/json"), config: null };
-      }
+      if (response.status === 404) return { available: false, config: null };
       const config = await this._readJson(response, "Leer configuración del dashboard");
       return { available: true, config: Object.keys(config).length ? config : null };
     }

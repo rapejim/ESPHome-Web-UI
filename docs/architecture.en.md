@@ -139,10 +139,10 @@ Declarative configuration is defined in `web/src/dashboard-config.js`. Each enti
 The editor allows these settings to be changed in the browser. Custom configuration is stored as JSON through `/dashboard-config`; the body is limited to 4096 bytes (`MAX_CONFIG_SIZE` in the component and `CONFIG_LIMIT` in `dashboard-config.js`, which must match). The endpoint uses ESPHome's HTTP server and authentication/origin middleware. No additional HTTP server or filesystem is added.
 
 The `dashboard_storage` component (ESP32 only) keeps the configuration in its own NVS namespace (`dashboard_ui`, key `config`) with the exact JSON size and does not hold it in RAM:
-- `GET` reads the blob from NVS, sends it and frees the memory. While nothing is saved it answers `200` with `{}` (up to 0.38 it answered `404` with `{}`).
+- `GET` reads the blob from NVS, sends it and frees the memory. While nothing is saved it answers `200` with `{}`.
 - `POST` allocates a buffer the size of the body only for the duration of the request, validates it (JSON object and length) and writes it with `nvs_set_blob`. It answers 202 when saved, 204 when unchanged, 400 when invalid and 500 when the write fails.
 - The ESP-IDF web server runs `handleBody` and `handleRequest` of one request back to back on its own task, so no state is shared with the main loop.
-- A `404` without JSON on `GET /dashboard-config` is the `web_server`'s own answer to an unknown path: the firmware lacks the component (left out of the YAML, or the board is not an ESP32). The UI then opens the editor in preview only, with a notice and “Guardar” and “Restablecer” disabled. A `404` with JSON is still taken as “nothing saved” for compatibility with older firmwares. `npm run dev -- --no-storage` simulates this case.
+- A `404` on `GET /dashboard-config` is the `web_server`'s own answer to an unknown path: the firmware lacks the component (left out of the YAML, or the board is not an ESP32). The UI then opens the editor in preview only, with a notice and “Guardar” and “Restablecer” disabled. `npm run dev -- --no-storage` simulates this case.
 - Save failures show distinct messages: offline, `400` (invalid or over 4 KB), `500` (memory write error) and `404` (component missing).
 - The configuration saved by versions up to 0.36.0 (a 768-byte ESPHome preference) is not migrated: the project had not been distributed yet.
 

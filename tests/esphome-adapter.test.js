@@ -4,8 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ESPHomeAdapter, ESPHomeRequestError, storageErrorMessage } = require("../web/src/esphome-adapter.js");
 
-function response(status, value = null, contentType = "") {
-  return { status, ok: status >= 200 && status < 300, json: async () => value, headers: new Map([["Content-Type", contentType]]) };
+function response(status, value = null) {
+  return { status, ok: status >= 200 && status < 300, json: async () => value };
 }
 
 function makeAdapter(fetchImpl) {
@@ -29,28 +29,18 @@ function makeAdapter(fetchImpl) {
 }
 
 test("reads the saved dashboard configuration", async () => {
-  const { adapter, requests } = makeAdapter(async () => response(200, { deviceName: "Casa" }, "application/json"));
+  const { adapter, requests } = makeAdapter(async () => response(200, { deviceName: "Casa" }));
   assert.deepEqual(await adapter.getDashboardConfig(), { available: true, config: { deviceName: "Casa" } });
   assert.equal(requests[0].url, "/dashboard-config");
 });
 
 test("an empty object means storage available with nothing saved", async () => {
-  const { adapter } = makeAdapter(async () => response(200, {}, "application/json"));
+  const { adapter } = makeAdapter(async () => response(200, {}));
   assert.deepEqual(await adapter.getDashboardConfig(), { available: true, config: null });
 });
 
-test("a JSON 404 from firmwares before 0.39.0 still means storage available", async () => {
-  const { adapter } = makeAdapter(async () => response(404, {}, "application/json"));
-  assert.deepEqual(await adapter.getDashboardConfig(), { available: true, config: null });
-});
-
-test("the web server's own 404 means the dashboard_storage component is missing", async () => {
-  for (const type of ["", "text/html", "text/plain"]) {
-    const { adapter } = makeAdapter(async () => response(404, null, type));
-    assert.deepEqual(await adapter.getDashboardConfig(), { available: false, config: null });
-  }
-  // A response without headers (old fetch polyfills) counts as missing too.
-  const { adapter } = makeAdapter(async () => ({ status: 404, ok: false }));
+test("a 404 means the dashboard_storage component is missing", async () => {
+  const { adapter } = makeAdapter(async () => response(404));
   assert.deepEqual(await adapter.getDashboardConfig(), { available: false, config: null });
 });
 
