@@ -94,7 +94,9 @@ void DashboardStorage::handle_get_(AsyncWebServerRequest *request) {
   size_t length = 0;
   auto json = this->read_config_(length);
   if (!json) {
-    request->send(404, "application/json", "{}");
+    // 200 with an empty object: a 404 always means that this component is
+    // missing from the firmware (the web server's own reply to unknown paths).
+    request->send(200, "application/json", "{}");
     return;
   }
   request->send(200, "application/json", json.get());

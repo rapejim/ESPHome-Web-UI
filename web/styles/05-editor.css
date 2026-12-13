@@ -3,6 +3,9 @@
 .dashboard-editor > summary svg { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
 .dashboard-editor > summary { padding: 13px 16px; color: var(--ac-2); font-size: .86rem; font-weight: 650; cursor: pointer; }
 .editor-body { display: grid; gap: 12px; padding: 12px 14px 16px; border-top: 1px solid var(--bd); }
+.editor-warning { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: var(--r-sm); color: var(--fg-2); font-size: .76rem; }
+.editor-warning strong { color: var(--warn-2); }
+.editor-warning p { margin: 0; }
 .editor-help, .editor-size, .editor-status { color: var(--fg-4); font-size: .72rem; }
 .editor-field { display: grid; min-width: 0; gap: 5px; color: var(--fg-3); font-size: .72rem; }
 .editor-field .input { width: 100%; }

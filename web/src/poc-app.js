@@ -2,7 +2,7 @@ import { createDefaultESPHomeComponentRegistry } from "./component-registry.js";
 import { DASHBOARD_CONFIG, getDashboardEntityConfig, mergeDashboardConfig } from "./dashboard-config.js";
 import "./dashboard-editor.js";
 import { ESPHomeEntityRegistry } from "./entity-registry.js";
-import { ESPHomeAdapter } from "./esphome-adapter.js";
+import { ESPHomeAdapter, storageErrorMessage } from "./esphome-adapter.js";
 import { createDeviceBar } from "./device-bar.js";
 import { createLogPanel } from "./log-panel.js";
 import { createThemeController } from "./theme-control.js";
@@ -72,6 +72,8 @@ class ESPHomeWebUI extends HTMLElement {
     // Saved configuration and the one shown, which differs while the editor
     // previews unsaved changes.
     this._savedConfig = this._dashboardConfig = DASHBOARD_CONFIG;
+    // False once the firmware turns out to have no dashboard_storage component.
+    this._storageAvailable = true;
     this._deviceInfo = {};
     this._registry = new ESPHomeEntityRegistry();
     this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
@@ -145,21 +147,29 @@ class ESPHomeWebUI extends HTMLElement {
 
   async _loadDashboardConfig() {
     try {
-      const saved = await this._adapter.getDashboardConfig();
-      if (saved === null) return;
-      if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-      this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
+      const { available, config } = await this._adapter.getDashboardConfig();
+      if (!available) this._setStorageMissing();
+      if (!config) return;
+      this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
       this._applyDashboardConfig();
       this._renderEditor();
     } catch (error) {
-      // La ausencia de configuración persistida no impide cargar el dashboard predeterminado.
+      // Without the saved configuration the default dashboard is shown; a
+      // save attempt later reports the actual cause.
     }
+  }
+
+  // The editor still previews changes, but warns and does not offer to save.
+  _setStorageMissing() {
+    if (!this._storageAvailable) return;
+    this._storageAvailable = false;
+    this._renderEditor();
   }
 
   _renderEditor() {
     if (!this._editor) return;
     this._editor.setData(this._dashboardConfig, this._registry.getAll(), (config) => this._saveDashboardConfig(config),
-      (config) => this._previewDashboardConfig(config), this._dashboardConfig !== this._savedConfig);
+      (config) => this._previewDashboardConfig(config), this._dashboardConfig !== this._savedConfig, this._storageAvailable);
   }
 
   _applyDashboardConfig() {
@@ -177,7 +187,14 @@ class ESPHomeWebUI extends HTMLElement {
 
   async _saveDashboardConfig(config) {
     // The editor blocks saving above CONFIG_LIMIT and the ESP rejects it too.
-    const result = await this._adapter.saveDashboardConfig(config);
+    let result;
+    try {
+      result = await this._adapter.saveDashboardConfig(config);
+    } catch (error) {
+      if (error?.name === "AbortError") throw error;
+      if (error?.status === 404) this._setStorageMissing();
+      throw new Error(storageErrorMessage(error));
+    }
     this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
     this._applyDashboardConfig();
     this._renderEditor();

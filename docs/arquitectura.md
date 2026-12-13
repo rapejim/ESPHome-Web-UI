@@ -140,9 +140,11 @@ La configuración declarativa se define en `web/src/dashboard-config.js`. Cada e
 El editor permite ajustar esos valores desde el navegador. La configuración personalizada se guarda como JSON mediante `/dashboard-config`; el cuerpo está limitado a 4096 bytes (`MAX_CONFIG_SIZE` en el componente y `CONFIG_LIMIT` en `dashboard-config.js`, que deben coincidir). El endpoint utiliza el servidor HTTP y middleware de autenticación/origen de ESPHome. No se incorpora un servidor HTTP ni un sistema de archivos adicional.
 
 El componente `dashboard_storage` (solo ESP32) guarda la configuración en su propio espacio de nombres NVS (`dashboard_ui`, clave `config`) con el tamaño exacto del JSON y no la mantiene en RAM:
-- `GET` lee el blob de NVS, lo envía y libera la memoria.
+- `GET` lee el blob de NVS, lo envía y libera la memoria. Si aún no hay nada guardado responde `200` con `{}` (hasta la 0.38 respondía `404` con `{}`).
 - `POST` reserva un buffer del tamaño del cuerpo solo durante la petición, lo valida (objeto JSON y longitud) y lo escribe con `nvs_set_blob`. Responde 202 si se guarda, 204 si no ha cambiado, 400 si no es válido y 500 si falla la escritura.
 - El servidor web de ESP-IDF ejecuta `handleBody` y `handleRequest` de una petición seguidos en su tarea, así que no comparte estado con el bucle principal.
+- Un `404` sin JSON en `GET /dashboard-config` es la respuesta del propio `web_server` a una ruta desconocida: el firmware no incluye el componente (se olvidó en el YAML o la placa no es ESP32). La interfaz abre entonces el editor solo en vista previa, con un aviso y «Guardar» y «Restablecer» desactivados. Un `404` con JSON se sigue aceptando como «sin configuración» por compatibilidad con firmwares anteriores. `npm run dev -- --no-storage` simula este caso.
+- Los fallos al guardar muestran mensajes distintos: sin conexión, `400` (no válida o más de 4 KB), `500` (error al escribir en la memoria) y `404` (componente ausente).
 - La configuración que guardaban las versiones hasta la 0.36.0 (preferencia de ESPHome de 768 bytes) no se migra: el proyecto aún no se había distribuido.
 
 Los ajustes de cada entidad se guardan con claves de una letra (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`), que `mergeDashboardConfig` traduce a los nombres largos usados en memoria. `npm run test:native` compila el componente en el host contra un NVS y un servidor simulados (`tests/native/`) y prueba lectura, guardado y límites.

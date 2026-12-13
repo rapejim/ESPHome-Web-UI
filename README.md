@@ -88,6 +88,7 @@ No hace falta flashear un ESP para ver la interfaz. `npm run dev` levanta un ser
 npm run dev                  # http://localhost:8080 con los ficheros minificados
 npm run dev -- --readable    # sirve web/poc.js y web/poc.css
 npm run dev -- --frozen      # sin actualizaciones periódicas
+npm run dev -- --no-storage  # firmware sin el componente dashboard_storage
 ```
 
 Las pruebas visuales (Playwright) capturan el dashboard en móvil (390×844), tablet (820×1180), portátil (1280×800) y escritorio (1920×1080), con esquema de color claro y oscuro, y las comparan con las capturas de referencia de `tests/visual/__screenshots__/`. Necesitan Chromium (`npx playwright install chromium`) y la fuente Inter instalada, igual que en CI.
