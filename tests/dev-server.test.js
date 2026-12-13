@@ -70,10 +70,9 @@ test("dev server stores the dashboard configuration in memory", async () => {
 test("dev server can simulate a firmware without dashboard_storage", async () => {
   await withServer(async (base) => {
     const request = await session(base);
-    const missing = await request("/dashboard-config");
-    assert.equal(missing.status, 404);
-    assert.equal(missing.headers.get("content-type"), null);
-    assert.equal((await request("/dashboard-config", { method: "POST", body: "{}" })).status, 404);
+    // Like ESPHome's web_server: the connection closes without a reply.
+    await assert.rejects(request("/dashboard-config"), TypeError);
+    await assert.rejects(request("/dashboard-config", { method: "POST", body: "{}" }), TypeError);
   }, { storage: false });
 });
 

@@ -142,7 +142,7 @@ The `dashboard_storage` component (ESP32 only) keeps the configuration in its ow
 - `GET` reads the blob from NVS, sends it and frees the memory. While nothing is saved it answers `200` with `{}`.
 - `POST` allocates a buffer the size of the body only for the duration of the request, validates it (JSON object and length) and writes it with `nvs_set_blob`. It answers 202 when saved, 204 when unchanged, 400 when invalid and 500 when the write fails.
 - The ESP-IDF web server runs `handleBody` and `handleRequest` of one request back to back on its own task, so no state is shared with the main loop.
-- A `404` on `GET /dashboard-config` is the `web_server`'s own answer to an unknown path: the firmware lacks the component (left out of the YAML, or the board is not an ESP32). The UI then opens the editor in preview only, with a notice and “Guardar” and “Restablecer” disabled. `npm run dev -- --no-storage` simulates this case.
+- If `GET /dashboard-config` answers `404`, or the connection closes without a reply while the event stream is up (after one retry), the firmware lacks the component (left out of the YAML, or the board is not an ESP32). That is what the `web_server` itself does with an unknown path: recent versions or `captive_portal` answer `404`, others close the connection. The UI then opens the editor in preview only, with a notice and “Guardar” and “Restablecer” disabled. `npm run dev -- --no-storage` simulates this case.
 - Save failures show distinct messages: offline, `400` (invalid or over 4 KB), `500` (memory write error) and `404` (component missing).
 - The configuration saved by versions up to 0.36.0 (a 768-byte ESPHome preference) is not migrated: the project had not been distributed yet.
 

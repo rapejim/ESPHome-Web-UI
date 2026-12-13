@@ -145,7 +145,13 @@ class ESPHomeWebUI extends HTMLElement {
     this._setConnection(false, "Desconectado");
   }
 
-  async _loadDashboardConfig() {
+  // ESPHome's web_server answers an unknown path with 404 only in recent
+  // versions or with captive_portal; otherwise it closes the connection
+  // without a reply, which fetch reports as a network error (TypeError). So a
+  // read that fails like that while the event stream is up also means that
+  // dashboard_storage is missing. One retry rules out a passing network error;
+  // before the stream connects, the retry waits for it.
+  async _loadDashboardConfig(retry = true) {
     try {
       const { available, config } = await this._adapter.getDashboardConfig();
       if (!available) this._setStorageMissing();
@@ -154,8 +160,11 @@ class ESPHomeWebUI extends HTMLElement {
       this._applyDashboardConfig();
       this._renderEditor();
     } catch (error) {
-      // Without the saved configuration the default dashboard is shown; a
-      // save attempt later reports the actual cause.
+      // Otherwise the default dashboard is shown; a save reports the cause.
+      if (error?.name !== "TypeError" || !this._adapter) return;
+      if (!this._online) this._configRetry = retry;
+      else if (retry) this._loadDashboardConfig(false);
+      else this._setStorageMissing();
     }
   }
 
@@ -365,6 +374,8 @@ class ESPHomeWebUI extends HTMLElement {
 
   // Without connection the tiles cannot be used: they are dimmed and inert.
   _setConnection(connected, label) {
+    this._online = connected;
+    if (connected && this._configRetry) { this._configRetry = false; this._loadDashboardConfig(false); }
     this._status.className = "connection " + (connected ? "online" : "offline");
     this._status.lastElementChild.textContent = label;
     if (this._sections) this._sections.inert = !connected;

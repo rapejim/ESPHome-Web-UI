@@ -151,8 +151,10 @@ function createDevServer({ readable = false, frozen = false, storage = true } = 
       for (const line of demo.logs) send(res, "log", line);
       return;
     }
-    // Without the component the path falls through to the plain 404 below.
-    if (storage && pathname === "/dashboard-config") {
+    // Without the component, ESPHome's web_server (without captive_portal)
+    // closes the connection on this unknown path without replying.
+    if (!storage && pathname === "/dashboard-config") return req.socket.destroy();
+    if (pathname === "/dashboard-config") {
       if (req.method === "GET") {
         // Like dashboard_storage: an empty object while nothing is saved.
         res.writeHead(200, { "Content-Type": "application/json" });
