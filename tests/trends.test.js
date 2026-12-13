@@ -68,7 +68,7 @@ test("diagnostic metrics and device buttons go to the top bar by default; the ed
 test("only choices that differ from the defaults are saved", () => {
   const entities = [{ id: "sensor/a", domain: "sensor", name: "a", attributes: { entity_category: 2, device_class: "temperature" } }, { id: "sensor/b", domain: "sensor", name: "b", attributes: {} }];
   const saved = serializeDashboardConfig({ ...DASHBOARD_CONFIG, sparklines: false, entities: { "sensor/a": { top: true, spark: false }, "sensor/b": { top: true } } }, entities);
-  assert.deepEqual(saved, { sparklines: false, entities: { "sensor/a": { spark: false }, "sensor/b": { top: true } } });
+  assert.deepEqual(saved, { sparklines: false, entities: { "sensor/a": { p: false }, "sensor/b": { t: true } } });
   assert.deepEqual(serializeDashboardConfig(DASHBOARD_CONFIG), {});
 });
 

@@ -1105,6 +1105,10 @@
   ], entities: {} };
   var SIZES = ["1x1", "2x1", "2x2", "2x3"];
   var clone = (value) => JSON.parse(JSON.stringify(value));
+  var CONFIG_LIMIT = 4096;
+  var SHORT = { visible: "v", label: "l", description: "d", size: "s", group: "g", order: "o", spark: "p", top: "t" };
+  var LONG = Object.fromEntries(Object.entries(SHORT).map(([k, v]) => [v, k]));
+  var rename = (object, keys) => Object.fromEntries(Object.entries(object).map(([k, v]) => [keys[k] || k, v]));
   function mergeDashboardConfig(base, saved) {
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return base;
     let groups = base.groups;
@@ -1112,7 +1116,7 @@
       const original = base.groups.find((x) => x.id === g.id);
       return { ...original || {}, ...g, domains: Array.isArray(g.domains) ? g.domains : [...original?.domains || []] };
     }).filter((g) => typeof g.title === "string" && Array.isArray(g.domains));
-    const entities = saved.entities && typeof saved.entities === "object" && !Array.isArray(saved.entities) ? Object.fromEntries(Object.entries(saved.entities).filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))) : {};
+    const entities = saved.entities && typeof saved.entities === "object" && !Array.isArray(saved.entities) ? Object.fromEntries(Object.entries(saved.entities).filter(([, v]) => v && typeof v === "object" && !Array.isArray(v)).map(([id, v]) => [id, rename(v, LONG)])) : {};
     return {
       ...base,
       deviceName: typeof saved.deviceName === "string" ? saved.deviceName : base.deviceName,
@@ -1179,7 +1183,7 @@
       if (c.order !== void 0 && c.order !== 1e3) d.order = c.order;
       if (c.spark === false) d.spark = false;
       if (typeof c.top === "boolean" && (!e || c.top !== isTopEntity(e))) d.top = c.top;
-      if (Object.keys(d).length) entities[id] = d;
+      if (Object.keys(d).length) entities[id] = rename(d, SHORT);
     }
     if (Object.keys(entities).length) saved.entities = entities;
     return saved;
@@ -1304,7 +1308,28 @@
       entitySection.append(entityContent);
       body.append(entitySection);
       const footer = h("div", { className: "editor-footer" });
-      const size = h("span", { className: "editor-size" });
+      const usage = h("span"), tip = h("span", { className: "tip", id: "config-size-tip", role: "tooltip", hidden: true });
+      const outside = (event) => {
+        if (!info.contains(event.target)) showTip(false);
+      };
+      const showTip = (open) => {
+        tip.hidden = !open;
+        info.setAttribute("aria-expanded", open);
+        document[(open ? "add" : "remove") + "EventListener"]("pointerdown", outside);
+      };
+      const info = h("button", {
+        type: "button",
+        className: "info",
+        "aria-label": "Bytes ocupados",
+        "aria-expanded": "false",
+        "aria-describedby": "config-size-tip",
+        onclick: () => showTip(tip.hidden),
+        onblur: () => showTip(false),
+        onkeydown: (event) => {
+          if (event.key === "Escape") showTip(false);
+        }
+      }, "i");
+      const size = h("span", { className: "editor-size" }, usage, h("span", { className: "info-wrap" }, info, tip));
       const save = h("button", { type: "button", className: "button primary" }, "Guardar cambios");
       const discard = h("button", { type: "button", className: "button secondary", disabled: !this.changed, onclick: () => this.onPreview?.(null) }, "Descartar");
       const reset = h("button", { type: "button", className: "button danger" }, "Restablecer");
@@ -1343,9 +1368,10 @@
       };
       const updateSize = () => {
         const bytes = new TextEncoder().encode(JSON.stringify(buildConfig())).length;
-        size.textContent = "Configuración: " + bytes + "/768 bytes";
-        size.classList.toggle("over-limit", bytes > 768);
-        save.disabled = bytes > 768;
+        usage.textContent = "Espacio usado: " + Math.ceil(bytes * 100 / CONFIG_LIMIT) + " %";
+        tip.textContent = bytes + " / " + CONFIG_LIMIT + " bytes";
+        size.classList.toggle("over-limit", bytes > CONFIG_LIMIT);
+        save.disabled = bytes > CONFIG_LIMIT;
       };
       const changed = () => {
         updateSize();
@@ -2021,7 +2047,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.36.0"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.37.1"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
@@ -2128,7 +2154,6 @@
       if (!config) this._renderEditor();
     }
     async _saveDashboardConfig(config) {
-      if (new TextEncoder().encode(JSON.stringify(config)).length > 768) throw new Error("La configuración supera el límite de 768 bytes.");
       const result = await this._adapter.saveDashboardConfig(config);
       this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
       this._applyDashboardConfig();

@@ -173,7 +173,7 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   async _saveDashboardConfig(config) {
-    if (new TextEncoder().encode(JSON.stringify(config)).length > 768) throw new Error("La configuración supera el límite de 768 bytes.");
+    // The editor blocks saving above CONFIG_LIMIT and the ESP rejects it too.
     const result = await this._adapter.saveDashboardConfig(config);
     this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
     this._applyDashboardConfig();

@@ -5,13 +5,20 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  // Tile sizes (columns x rows) an entity can be given in the editor.
  const SIZES=["1x1","2x1","2x2","2x3"];
  const clone=value=>JSON.parse(JSON.stringify(value));
+ // Bytes the ESP can store (dashboard_storage MAX_CONFIG_SIZE).
+ const CONFIG_LIMIT=4096;
+ // Entity settings are saved with one-letter keys to fit more entities in the
+ // limit; mergeDashboardConfig turns them into the long names used in memory.
+ const SHORT={visible:"v",label:"l",description:"d",size:"s",group:"g",order:"o",spark:"p",top:"t"};
+ const LONG=Object.fromEntries(Object.entries(SHORT).map(([k,v])=>[v,k]));
+ const rename=(object,keys)=>Object.fromEntries(Object.entries(object).map(([k,v])=>[keys[k]||k,v]));
  function mergeDashboardConfig(base,saved){
   if(!saved||typeof saved!=="object"||Array.isArray(saved))return base;
   let groups=base.groups;
   if(Array.isArray(saved.groups))groups=saved.groups.filter(g=>g&&typeof g.id==="string"&&(base.groups.some(x=>x.id===g.id)||(typeof g.title==="string"&&Array.isArray(g.domains))))
    .map(g=>{const original=base.groups.find(x=>x.id===g.id);return {...(original||{}),...g,domains:Array.isArray(g.domains)?g.domains:[...(original?.domains||[])]};})
    .filter(g=>typeof g.title==="string"&&Array.isArray(g.domains));
-  const entities=saved.entities&&typeof saved.entities==="object"&&!Array.isArray(saved.entities)?Object.fromEntries(Object.entries(saved.entities).filter(([,v])=>v&&typeof v==="object"&&!Array.isArray(v))):{};
+  const entities=saved.entities&&typeof saved.entities==="object"&&!Array.isArray(saved.entities)?Object.fromEntries(Object.entries(saved.entities).filter(([,v])=>v&&typeof v==="object"&&!Array.isArray(v)).map(([id,v])=>[id,rename(v,LONG)])):{};
   return {...base,deviceName:typeof saved.deviceName==="string"?saved.deviceName:base.deviceName,subtitle:typeof saved.subtitle==="string"?saved.subtitle:base.subtitle,
    showUnconfiguredEntities:typeof saved.showUnconfiguredEntities==="boolean"?saved.showUnconfiguredEntities:base.showUnconfiguredEntities,sparklines:saved.sparklines!==false,groups,entities:{...base.entities,...entities}};
  }
@@ -53,8 +60,8 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
    if(c.label&&(!e||c.label!==e.name))d.label=c.label;if(c.description)d.description=c.description;if(SIZES.includes(c.size))d.size=c.size;
    if(c.group&&(!e||c.group!==defaultGroup(e,config.groups).id))d.group=c.group;
    if(c.order!==undefined&&c.order!==1000)d.order=c.order;if(c.spark===false)d.spark=false;
-   if(typeof c.top==="boolean"&&(!e||c.top!==isTopEntity(e)))d.top=c.top;if(Object.keys(d).length)entities[id]=d;
+   if(typeof c.top==="boolean"&&(!e||c.top!==isTopEntity(e)))d.top=c.top;if(Object.keys(d).length)entities[id]=rename(d,SHORT);
   }
   if(Object.keys(entities).length)saved.entities=entities;return saved;
  }
- export { DASHBOARD_CONFIG, SIZES, defaultGroup, metaGroup, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig };
+ export { DASHBOARD_CONFIG, CONFIG_LIMIT, SIZES, defaultGroup, metaGroup, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig };

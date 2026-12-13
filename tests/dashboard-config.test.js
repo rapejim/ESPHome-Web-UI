@@ -93,5 +93,18 @@ test("an entity tile size chosen in the editor is kept and invalid sizes are ign
  assert.equal(getDashboardEntityConfig({id:"sensor/T",domain:"sensor",name:"T"},config).size,"");
  assert.equal(getDashboardEntityConfig({id:"light/Otra",domain:"light",name:"Otra"},config).size,"");
  const saved=serializeDashboardConfig(config,[entity,{id:"sensor/T",domain:"sensor",name:"T"}]);
- assert.deepEqual(saved.entities,{"light/Luz":{size:"2x2"}});
+ assert.deepEqual(saved.entities,{"light/Luz":{s:"2x2"}});
+});
+
+test("entity settings are saved with one-letter keys and read back",()=>{
+ const {getDashboardEntityConfig,serializeDashboardConfig,mergeDashboardConfig,DASHBOARD_CONFIG,CONFIG_LIMIT}=require("../web/src/dashboard-config.js");
+ assert.equal(CONFIG_LIMIT,4096);
+ // Diagnostic: its default group is Sistema, so choosing Estado ambiental is saved.
+ const entity={id:"sensor/T",domain:"sensor",name:"T",attributes:{entity_category:2}};
+ const long={visible:false,label:"Temp",description:"Salón",size:"2x1",group:"readings",order:5,spark:false,top:true};
+ const short={v:false,l:"Temp",d:"Salón",s:"2x1",g:"readings",o:5,p:false,t:true};
+ const saved=serializeDashboardConfig(mergeDashboardConfig(DASHBOARD_CONFIG,{entities:{"sensor/T":short}}),[entity]);
+ assert.deepEqual(saved.entities,{"sensor/T":short});
+ const c=getDashboardEntityConfig(entity,mergeDashboardConfig(DASHBOARD_CONFIG,saved));
+ assert.deepEqual({visible:c.visible,label:c.label,description:c.description,size:c.size,group:c.group.id,order:c.order,spark:c.spark,top:c.top},long);
 });

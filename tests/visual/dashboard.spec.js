@@ -184,7 +184,22 @@ test("the editor previews changes live, discards them and has a balanced footer"
   await row.getByPlaceholder("Título", { exact: true }).fill("Energía");
   await expect(sensor.locator(".tile-name")).toHaveText("Energía");
   const footer = page.locator(".editor-footer");
-  await expect(footer).toHaveScreenshot(`editor-footer-${testInfo.project.name}.png`);
+  await expect(footer.getByText(/^Espacio usado: \d+ %$/)).toBeVisible();
+  // The info button opens the bytes tooltip, closes it again and on a tap elsewhere.
+  const info = footer.getByRole("button", { name: "Bytes ocupados" });
+  const tip = footer.getByRole("tooltip");
+  await expect(tip).toBeHidden();
+  await info.click();
+  await expect(tip).toHaveText(/^\d+ \/ 4096 bytes$/);
+  await expect(info).toHaveAttribute("aria-expanded", "true");
+  // The tooltip sits above the footer, so the capture starts 40 px higher.
+  const box = await footer.boundingBox();
+  await expect(page).toHaveScreenshot(`editor-footer-${testInfo.project.name}.png`, { clip: { x: box.x, y: box.y - 40, width: box.width, height: box.height + 40 } });
+  await info.click();
+  await expect(tip).toBeHidden();
+  await info.click();
+  await page.locator("#device-title").click();
+  await expect(tip).toBeHidden();
   await footer.getByRole("button", { name: "Descartar" }).click();
   await expect(sensor.locator(".tile-name")).toHaveText("Consumo");
   await expect(footer.getByRole("button", { name: "Descartar" })).toBeDisabled();

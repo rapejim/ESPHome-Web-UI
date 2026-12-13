@@ -47,6 +47,9 @@ jobs:
             yamllint --strict -c .yamllint "${yaml_files[@]}"
           fi
 
+      - name: Test dashboard_storage on the host
+        run: npm run test:native
+
   esphome-validation:
     name: ESPHome configuration validation
     runs-on: ubuntu-latest

@@ -390,7 +390,7 @@ test("a group chosen against the ESPHome metadata group is saved; the metadata g
   assert.equal(getDashboardEntityConfig(wifi, DASHBOARD_CONFIG).group.id, "system");
   const save = (group) => serializeDashboardConfig({ ...DASHBOARD_CONFIG, entities: { "sensor/wifi": { group } } }, [wifi]);
   assert.deepEqual(save("system"), {});
-  assert.deepEqual(save("readings"), { entities: { "sensor/wifi": { group: "readings" } } });
+  assert.deepEqual(save("readings"), { entities: { "sensor/wifi": { g: "readings" } } });
   const moved = mergeDashboardConfig(DASHBOARD_CONFIG, save("readings"));
   assert.equal(getDashboardEntityConfig(wifi, moved).group.id, "readings");
 });

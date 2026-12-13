@@ -1,4 +1,4 @@
-import { DASHBOARD_CONFIG, SIZES, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
+import { CONFIG_LIMIT, DASHBOARD_CONFIG, SIZES, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 
@@ -97,7 +97,14 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       body.append(entitySection);
       // Footer: size and status on their own line, then the actions.
       const footer=h("div",{className:"editor-footer"});
-      const size=h("span",{className:"editor-size"});
+      // Space used as a percentage; the info button toggles a tooltip with
+      // the bytes and closes when it loses focus or on a tap elsewhere.
+      const usage=h("span"),tip=h("span",{className:"tip",id:"config-size-tip",role:"tooltip",hidden:true});
+      const outside=event=>{if(!info.contains(event.target))showTip(false);};
+      const showTip=open=>{tip.hidden=!open;info.setAttribute("aria-expanded",open);document[(open?"add":"remove")+"EventListener"]("pointerdown",outside);};
+      const info=h("button",{type:"button",className:"info","aria-label":"Bytes ocupados","aria-expanded":"false","aria-describedby":"config-size-tip",
+        onclick:()=>showTip(tip.hidden),onblur:()=>showTip(false),onkeydown:event=>{if(event.key==="Escape")showTip(false);}},"i");
+      const size=h("span",{className:"editor-size"},usage,h("span",{className:"info-wrap"},info,tip));
       const save=h("button",{type:"button",className:"button primary"},"Guardar cambios");
       const discard=h("button",{type:"button",className:"button secondary",disabled:!this.changed,onclick:()=>this.onPreview?.(null)},"Descartar");
       const reset=h("button",{type:"button",className:"button danger"},"Restablecer");
@@ -133,8 +140,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       };
       const updateSize=()=>{
         const bytes=new TextEncoder().encode(JSON.stringify(buildConfig())).length;
-        size.textContent="Configuración: "+bytes+"/768 bytes";
-        size.classList.toggle("over-limit",bytes>768);save.disabled=bytes>768;
+        usage.textContent="Espacio usado: "+Math.ceil(bytes*100/CONFIG_LIMIT)+" %";tip.textContent=bytes+" / "+CONFIG_LIMIT+" bytes";
+        size.classList.toggle("over-limit",bytes>CONFIG_LIMIT);save.disabled=bytes>CONFIG_LIMIT;
       };
       // Every change is previewed on the dashboard; Descartar undoes it.
       const changed=()=>{updateSize();discard.disabled=false;this.onPreview?.(buildConfig());};

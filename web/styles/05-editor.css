@@ -40,6 +40,9 @@
 .editor-footer .danger { order: 1; }
 .editor-status:empty { display: none; }
 .editor-size.over-limit { color: var(--err-2); }
+.info-wrap { position: relative; }
+.info { width: 16px; height: 16px; margin: 0 4px; padding: 0; border: 1.5px solid; border-radius: 50%; background: none; color: inherit; font: 700 .6rem/1 var(--font); cursor: pointer; }
+.tip { position: absolute; bottom: 150%; left: 50%; z-index: 1; translate: -50%; padding: 4px 8px; border: 1px solid var(--bd-2); border-radius: var(--r-md); background: var(--sf-2); color: var(--fg); white-space: nowrap; box-shadow: var(--shadow); }
 .editor-domain-chip input { position: absolute; opacity: 0; pointer-events: none; }
 .editor-domain-chip span, .log-level { display: inline-flex; min-height: 32px; align-items: center; padding: 0 11px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); color: var(--fg-3); font-size: .72rem; font-weight: 600; cursor: pointer; }
 .editor-domain-chip input:checked + span, .log-level[aria-pressed="true"] { border-color: var(--ac); background: var(--ac-bg); color: var(--fg-2); }
