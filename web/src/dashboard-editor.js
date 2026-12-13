@@ -1,4 +1,4 @@
-import { DASHBOARD_CONFIG, SIZES, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
+import { CONFIG_LIMIT, DASHBOARD_CONFIG, SIZES, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 
@@ -133,8 +133,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       };
       const updateSize=()=>{
         const bytes=new TextEncoder().encode(JSON.stringify(buildConfig())).length;
-        size.textContent="Configuración: "+bytes+"/768 bytes";
-        size.classList.toggle("over-limit",bytes>768);save.disabled=bytes>768;
+        size.textContent="Configuración: "+bytes+"/"+CONFIG_LIMIT+" bytes";
+        size.classList.toggle("over-limit",bytes>CONFIG_LIMIT);save.disabled=bytes>CONFIG_LIMIT;
       };
       // Every change is previewed on the dashboard; Descartar undoes it.
       const changed=()=>{updateSize();discard.disabled=false;this.onPreview?.(buildConfig());};

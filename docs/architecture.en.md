@@ -135,7 +135,15 @@ The [Adding a new domain](adding-domains.en.md) guide contains the detailed proc
 
 Declarative configuration is defined in `web/src/dashboard-config.js`. Each entity can be configured by its normalized identifier with visibility, label, description, group and order. Groups define title, domains, layout and order.
 
-The editor allows these settings to be changed in the browser. Custom configuration is stored as JSON in ESP32 persistent preferences through `/dashboard-config`; the body is limited to 768 bytes. The endpoint uses ESPHome's HTTP server and authentication/origin middleware. No additional HTTP server or filesystem is added.
+The editor allows these settings to be changed in the browser. Custom configuration is stored as JSON through `/dashboard-config`; the body is limited to 4096 bytes (`MAX_CONFIG_SIZE` in the component and `CONFIG_LIMIT` in `dashboard-config.js`, which must match). The endpoint uses ESPHome's HTTP server and authentication/origin middleware. No additional HTTP server or filesystem is added.
+
+The `dashboard_storage` component (ESP32 only) keeps the configuration in its own NVS namespace (`dashboard_ui`, key `config`) with the exact JSON size and does not hold it in RAM:
+- `GET` reads the blob from NVS, sends it and frees the memory.
+- `POST` allocates a buffer the size of the body only for the duration of the request, validates it (JSON object and length) and writes it with `nvs_set_blob`. It answers 202 when saved, 204 when unchanged, 400 when invalid and 500 when the write fails.
+- The ESP-IDF web server runs `handleBody` and `handleRequest` of one request back to back on its own task, so no state is shared with the main loop.
+- Versions up to 0.36.0 stored the configuration (at most 768 bytes) as an ESPHome preference in the `esphome` namespace. It is still read until the first save, which erases it.
+
+Entity settings are saved with one-letter keys (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`); `mergeDashboardConfig` also accepts the long keys of earlier versions. `npm run test:native` compiles the component on the host against a simulated NVS and web server (`tests/native/`) and tests reading, saving, limits and migration.
 
 ## Out of current scope
 

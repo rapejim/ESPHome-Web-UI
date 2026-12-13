@@ -1,15 +1,19 @@
 #pragma once
 
 #include "esphome/core/component.h"
-#include "esphome/core/preferences.h"
 #include "esphome/components/web_server_base/web_server_base.h"
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 namespace esphome::dashboard_storage {
 
+// Stores the dashboard configuration (JSON, up to MAX_CONFIG_SIZE bytes) in its
+// own NVS namespace. Nothing is kept in RAM between requests: GET reads the
+// blob from NVS and POST buffers the body only while the request lasts. The
+// ESP-IDF web server runs handleBody() and handleRequest() of one request in
+// a row on its own task, so no state is shared with the main loop.
 class DashboardStorage : public Component, public AsyncWebHandler {
  public:
   void setup() override;
@@ -21,26 +25,21 @@ class DashboardStorage : public Component, public AsyncWebHandler {
   void handleBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index,
                   size_t total) override;
 
+  // Keep in sync with CONFIG_LIMIT in web/src/dashboard-config.js.
+  static constexpr size_t MAX_CONFIG_SIZE = 4096;
+
  protected:
-  static constexpr size_t MAX_CONFIG_SIZE = 768;
-  static constexpr uint32_t PREFERENCE_KEY = 0xD45B3A21;
-  static constexpr uint32_t CONFIG_MAGIC = 0x45535549;
+  void handle_get_(AsyncWebServerRequest *request);
+  void handle_post_(AsyncWebServerRequest *request);
+  std::unique_ptr<char[]> read_config_(size_t &length) const;
+  static std::unique_ptr<char[]> read_legacy_config_(size_t &length);
 
-  struct StoredConfig {
-    uint32_t magic{0};
-    uint16_t length{0};
-    uint32_t checksum{0};
-    char json[MAX_CONFIG_SIZE + 1]{};
-  };
-
-  ESPPreferenceObject preference_;
-  StoredConfig stored_{};
+  uint32_t nvs_handle_{0};
+  // Body of the POST being received; freed when the request is answered.
+  std::unique_ptr<char[]> body_;
   AsyncWebServerRequest *body_request_{nullptr};
   size_t body_length_{0};
-  uint32_t body_checksum_{2166136261UL};
   bool body_invalid_{false};
-  bool has_config_{false};
-  std::atomic<bool> save_pending_{false};
 };
 
 }  // namespace esphome::dashboard_storage

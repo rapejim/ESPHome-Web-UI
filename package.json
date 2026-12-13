@@ -1,7 +1,7 @@
 {
   "name": "esphome-web-ui",
   "private": true,
-  "version": "0.36.0",
+  "version": "0.37.0",
   "description": "Self-hosted web UI for ESPHome devices",
   "scripts": {
     "build": "node scripts/build.js",
@@ -9,6 +9,7 @@
     "size": "node scripts/size.js",
     "size:check": "node scripts/size.js --check",
     "test": "node --test",
+    "test:native": "mkdir -p build && g++ -std=c++20 -Wall -Wextra -Werror -Itests/native/stubs tests/native/dashboard_storage_test.cpp -o build/dashboard_storage_test.bin && build/dashboard_storage_test.bin",
     "dev": "node scripts/dev-server.js",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots=all"

@@ -2,12 +2,35 @@
 
 #include "esphome/core/log.h"
 
+#include <nvs.h>
+
 #include <array>
 #include <cstring>
+#include <new>
 
 namespace esphome::dashboard_storage {
 
 static const char *const TAG = "dashboard_storage";
+static constexpr const char *NVS_NAMESPACE = "dashboard_ui";
+static constexpr const char *NVS_KEY = "config";
+
+// Versions up to 0.36.0 saved the configuration through ESPHome preferences:
+// a fixed-size struct in the "esphome" NVS namespace under the decimal value
+// of the preference key. It is still read until the first save, which erases it.
+namespace legacy {
+static constexpr size_t MAX_SIZE = 768;
+static constexpr const char *NVS_NAMESPACE = "esphome";
+static constexpr const char *NVS_KEY = "3562748449";  // Preference key 0xD45B3A21 in decimal.
+static constexpr uint32_t MAGIC = 0x45535549;
+
+struct StoredConfig {
+  uint32_t magic;
+  uint16_t length;
+  uint32_t checksum;
+  char json[MAX_SIZE + 1];
+};
+// ESPHome saved sizeof(StoredConfig) bytes; the NVS blob must match exactly.
+static_assert(sizeof(StoredConfig) == 784, "legacy dashboard configuration layout changed");
 
 static uint32_t calculate_checksum(const char *data, size_t length) {
   uint32_t checksum = 2166136261UL;
@@ -16,27 +39,28 @@ static uint32_t calculate_checksum(const char *data, size_t length) {
   }
   return checksum;
 }
+}  // namespace legacy
+
+static bool is_json_object(const char *data, size_t length) {
+  return length >= 2 && data[0] == '{' && data[length - 1] == '}';
+}
 
 void DashboardStorage::setup() {
-  if (global_preferences == nullptr || web_server_base::global_web_server_base == nullptr) {
-    ESP_LOGE(TAG, "Preferences or web server is not available");
+  if (web_server_base::global_web_server_base == nullptr) {
+    ESP_LOGE(TAG, "Web server is not available");
+    this->mark_failed();
+    return;
+  }
+  // ESPHome has already initialised NVS for its own preferences.
+  const esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &this->nvs_handle_);
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Could not open NVS: %s", esp_err_to_name(err));
     this->mark_failed();
     return;
   }
 
-  this->preference_ = global_preferences->make_preference<StoredConfig>(PREFERENCE_KEY);
-  if (this->preference_.load(&this->stored_) && this->stored_.magic == CONFIG_MAGIC &&
-      this->stored_.length > 0 && this->stored_.length <= MAX_CONFIG_SIZE &&
-      this->stored_.json[this->stored_.length] == '\0' &&
-      calculate_checksum(this->stored_.json, this->stored_.length) == this->stored_.checksum) {
-    this->has_config_ = true;
-  } else {
-    this->stored_ = StoredConfig{};
-  }
-
   // Register on the shared HTTP server; its middleware enforces configured authentication.
   web_server_base::global_web_server_base->add_handler(this);
-  ESP_LOGCONFIG(TAG, "Dashboard configuration storage ready (max %u bytes)", MAX_CONFIG_SIZE);
 }
 
 float DashboardStorage::get_setup_priority() const {
@@ -51,104 +75,127 @@ bool DashboardStorage::canHandle(AsyncWebServerRequest *request) const {
          (request->method() == HTTP_GET || request->method() == HTTP_POST);
 }
 
+std::unique_ptr<char[]> DashboardStorage::read_config_(size_t &length) const {
+  size_t size = 0;
+  if (nvs_get_blob(this->nvs_handle_, NVS_KEY, nullptr, &size) != ESP_OK || size == 0 || size > MAX_CONFIG_SIZE) {
+    return nullptr;
+  }
+  std::unique_ptr<char[]> json(new (std::nothrow) char[size + 1]);
+  if (!json || nvs_get_blob(this->nvs_handle_, NVS_KEY, json.get(), &size) != ESP_OK) return nullptr;
+  json[size] = '\0';
+  length = size;
+  return json;
+}
+
+std::unique_ptr<char[]> DashboardStorage::read_legacy_config_(size_t &length) {
+  nvs_handle_t handle;
+  if (nvs_open(legacy::NVS_NAMESPACE, NVS_READONLY, &handle) != ESP_OK) return nullptr;
+  std::unique_ptr<legacy::StoredConfig> stored(new (std::nothrow) legacy::StoredConfig);
+  size_t size = sizeof(legacy::StoredConfig);
+  const bool loaded = stored && nvs_get_blob(handle, legacy::NVS_KEY, nullptr, &size) == ESP_OK &&
+                      size == sizeof(legacy::StoredConfig) &&
+                      nvs_get_blob(handle, legacy::NVS_KEY, stored.get(), &size) == ESP_OK;
+  nvs_close(handle);
+  if (!loaded || stored->magic != legacy::MAGIC || stored->length == 0 || stored->length > legacy::MAX_SIZE ||
+      stored->json[stored->length] != '\0' ||
+      legacy::calculate_checksum(stored->json, stored->length) != stored->checksum) {
+    return nullptr;
+  }
+  std::unique_ptr<char[]> json(new (std::nothrow) char[stored->length + 1]);
+  if (!json) return nullptr;
+  std::memcpy(json.get(), stored->json, stored->length + 1);
+  length = stored->length;
+  return json;
+}
+
 void DashboardStorage::handleBody(AsyncWebServerRequest *request, uint8_t *data, size_t len,
                                   size_t index, size_t total) {
   if (index == 0) {
+    // A body left over from an interrupted request is dropped here.
     this->body_request_ = request;
-    if (this->save_pending_.load()) {
-      this->body_invalid_ = true;
-      return;
-    }
     this->body_length_ = 0;
+    this->body_.reset();
     this->body_invalid_ = total == 0 || total > MAX_CONFIG_SIZE;
-    this->body_checksum_ = 2166136261UL;
+    if (!this->body_invalid_) {
+      this->body_.reset(new (std::nothrow) char[total]);
+      this->body_invalid_ = !this->body_;
+    }
   }
   if (this->body_request_ != request || this->body_invalid_) return;
-  if (index != this->body_length_ || len > MAX_CONFIG_SIZE - this->body_length_) {
+  if (index != this->body_length_ || len > total - this->body_length_) {
     this->body_invalid_ = true;
     return;
   }
-  std::memcpy(this->stored_.json + this->body_length_, data, len);
-  for (size_t i = 0; i < len; i++) this->body_checksum_ = (this->body_checksum_ ^ data[i]) * 16777619UL;
+  std::memcpy(this->body_.get() + this->body_length_, data, len);
   this->body_length_ += len;
 }
 
 void DashboardStorage::handleRequest(AsyncWebServerRequest *request) {
-  if (this->save_pending_.load()) {
-    request->send(503, "application/json", R"({"error":"configuration operation in progress"})");
-    return;
-  }
-
   if (request->method() == HTTP_GET) {
-    if (!this->has_config_) {
-      request->send(404, "application/json", "{}");
-      return;
-    }
-    request->send(200, "application/json", this->stored_.json);
+    this->handle_get_(request);
+  } else {
+    this->handle_post_(request);
+  }
+}
+
+void DashboardStorage::handle_get_(AsyncWebServerRequest *request) {
+  size_t length = 0;
+  auto json = this->read_config_(length);
+  if (!json) json = read_legacy_config_(length);
+  if (!json) {
+    request->send(404, "application/json", "{}");
     return;
   }
+  request->send(200, "application/json", json.get());
+}
 
-  const size_t content_length = request->contentLength();
-  if (this->body_invalid_ || this->body_request_ != request || content_length == 0 ||
-      content_length > MAX_CONFIG_SIZE || content_length != this->body_length_ ||
-      this->stored_.json[0] != '{' || this->stored_.json[this->body_length_ - 1] != '}') {
-    this->body_request_ = nullptr;
-    this->save_pending_.store(true);
-    this->defer([this]() {
-      if (this->has_config_ && !this->preference_.load(&this->stored_)) {
-        this->stored_ = StoredConfig{};
-        this->has_config_ = false;
-      } else if (!this->has_config_) {
-        this->stored_ = StoredConfig{};
-      }
-      this->save_pending_.store(false);
-    });
+void DashboardStorage::handle_post_(AsyncWebServerRequest *request) {
+  // Take the body so it is freed when this request is answered.
+  auto body = std::move(this->body_);
+  const size_t length = this->body_length_;
+  const bool valid = !this->body_invalid_ && this->body_request_ == request && body &&
+                     request->contentLength() == length && is_json_object(body.get(), length);
+  this->body_request_ = nullptr;
+  this->body_length_ = 0;
+  if (!valid) {
     request->send(400, "application/json", R"({"error":"invalid or oversized configuration"})");
     return;
   }
 
-  this->stored_.json[this->body_length_] = '\0';
-  const bool changed = !this->has_config_ || this->stored_.length != this->body_length_ ||
-                       this->stored_.checksum != this->body_checksum_;
-  this->stored_.magic = CONFIG_MAGIC;
-  this->stored_.length = static_cast<uint16_t>(this->body_length_);
-  this->stored_.checksum = this->body_checksum_;
-  this->body_request_ = nullptr;
-
-  if (!changed) {
+  size_t stored_length = 0;
+  auto stored = this->read_config_(stored_length);
+  if (stored && stored_length == length && std::memcmp(stored.get(), body.get(), length) == 0) {
     request->send(204);
     return;
   }
+  stored.reset();
 
-  // ESPHome's preference queue is shared state: write and sync only on the main loop.
-  this->save_pending_.store(true);
-  this->defer([this]() {
-    if (!this->preference_.save(&this->stored_)) {
-      ESP_LOGE(TAG, "Could not queue dashboard configuration");
-      if (this->has_config_) this->preference_.load(&this->stored_);
-      else this->stored_ = StoredConfig{};
-    } else {
-      this->has_config_ = true;
-      if (!global_preferences->sync()) {
-        ESP_LOGW(TAG, "Dashboard configuration queued but NVS sync failed");
-      }
-    }
-    this->save_pending_.store(false);
-  });
-#ifdef USE_ESP32
+  esp_err_t err = nvs_set_blob(this->nvs_handle_, NVS_KEY, body.get(), length);
+  if (err == ESP_OK) err = nvs_commit(this->nvs_handle_);
+  if (err != ESP_OK) {
+    ESP_LOGE(TAG, "Could not save the configuration: %s", esp_err_to_name(err));
+    request->send(500, "application/json", R"({"error":"could not save configuration"})");
+    return;
+  }
+  ESP_LOGD(TAG, "Configuration saved (%u bytes)", static_cast<unsigned>(length));
+
+  // The new key replaces the configuration saved by older versions.
+  nvs_handle_t handle;
+  if (nvs_open(legacy::NVS_NAMESPACE, NVS_READWRITE, &handle) == ESP_OK) {
+    if (nvs_erase_key(handle, legacy::NVS_KEY) == ESP_OK) nvs_commit(handle);
+    nvs_close(handle);
+  }
+
   // The ESP-IDF web server maps unknown status codes to HTTP 500.
   // 202 is not in its built-in status table, so send this status explicitly.
   static constexpr char ACCEPTED_BODY[] = R"({"status":"accepted"})";
   httpd_resp_set_status(*request, "202 Accepted");
   httpd_resp_set_type(*request, "application/json");
   httpd_resp_send(*request, ACCEPTED_BODY, sizeof(ACCEPTED_BODY) - 1);
-#else
-  request->send(202, "application/json", R"({"status":"accepted"})");
-#endif
 }
 
 void DashboardStorage::dump_config() {
-  ESP_LOGCONFIG(TAG, "Dashboard configuration storage");
+  ESP_LOGCONFIG(TAG, "Dashboard configuration storage (NVS, max %u bytes)", static_cast<unsigned>(MAX_CONFIG_SIZE));
 }
 
 }  // namespace esphome::dashboard_storage
