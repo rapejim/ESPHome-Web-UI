@@ -1,0 +1,49 @@
+name: Publish Wiki
+
+# Publishes the pages in wiki/ to the repository's GitHub Wiki once they are
+# merged into main. The Wiki is generated: pages edited or created on GitHub
+# are replaced on the next publication, so change them in wiki/ through a PR.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "wiki/**"
+      - ".github/workflows/publish-wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish wiki/ to the GitHub Wiki
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Publish pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git"
+          git clone --depth 1 "$remote" "$RUNNER_TEMP/wiki"
+          rsync -a --delete --exclude .git --exclude README.md wiki/ "$RUNNER_TEMP/wiki/"
+          cd "$RUNNER_TEMP/wiki"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The Wiki is already up to date."
+            exit 0
+          fi
+          git commit -m "Publish wiki/ from ${GITHUB_SHA::7}"
+          git push

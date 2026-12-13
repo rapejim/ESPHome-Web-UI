@@ -1,0 +1,107 @@
+🇪🇸 [[Versión en español|Añadir a un dispositivo existente]]
+
+# Add the UI to an existing device
+
+If you already have an ESP32 with its YAML and only want to change its web page, add the blocks on this page. Your sensors and automations stay as they are, and the Home Assistant connection keeps working.
+
+First, copy the project's `web/dist/` and `components/` folders next to your YAML, as explained in [[Quick start]]. In these blocks they sit in an `esphome-web-ui/` folder beside the YAML; change the paths if you put them elsewhere.
+
+## Blocks to add
+
+```yaml
+external_components:
+  - source:
+      type: local
+      path: esphome-web-ui/components
+    components: [dashboard_storage]
+
+esp32:
+  # …your board and framework, unchanged…
+  framework:
+    # …
+    sdkconfig_options:
+      CONFIG_HTTPD_MAX_REQ_HDR_LEN: "4096"
+
+web_server:
+  port: 80
+  version: 2
+  log: true
+  css_url: ""
+  css_include: "esphome-web-ui/web/dist/ui.min.css"
+  js_url: ""
+  js_include: "esphome-web-ui/web/dist/ui.min.js"
+  auth:
+    type: digest
+    username: admin
+    password: "change-this-password"
+
+dashboard_storage:
+
+ota:
+  - platform: esphome
+    password: "another-password"
+```
+
+If you already have a `web_server:`, `esp32:` or `ota:` block, complete yours instead of adding a second one.
+
+## What each part does
+
+| Line | What it is for |
+| --- | --- |
+| `external_components` | Loads the `dashboard_storage` component from the project folder. |
+| `sdkconfig_options` → `CONFIG_HTTPD_MAX_REQ_HDR_LEN` | Allows longer headers. Without it, Chrome and Edge fail over HTTPS through a proxy (error 431). It only uses extra memory when long headers arrive, and frees it after each request. |
+| `version: 2` | The `web_server` version the interface runs on. |
+| `log: true` | Sends the device log to the interface. With `false`, the log panel stays empty. |
+| `css_url: ""` and `js_url: ""` | Stop the page from loading ESPHome's interface from the Internet. |
+| `css_include` and `js_include` | Embed the interface in the firmware. Paths are relative to the YAML's folder. |
+| `auth` | User name and password the browser asks for. Change them. |
+| `dashboard_storage:` | Saves editor customizations in the ESP's memory. It only exists for ESP32: on other boards, remove this line and the `external_components` one (see [[Requirements and compatibility]]). |
+| `ota` with `platform: esphome` | Over-the-air updates with their own password. See the note below. |
+
+### Do not add `local: true`
+
+The `local: true` option of `web_server` embeds ESPHome's own interface in the firmware. With it, this one would not be used.
+
+### Over-the-air updates
+
+Use ESPHome's native OTA (`ota: platform: esphome`), which is what the Dashboard and `esphome run` use. The `web_server`'s own OTA does not work here: the tool that uploads the firmware only does basic authentication and the server, protected with `digest`, rejects it (the upload stops at about 13 % and the log shows `Only Digest authorization supported`).
+
+## Tips for a good-looking dashboard without the editor
+
+The interface picks icon, colour, group and control type from what your YAML already says:
+
+- **`device_class`** on sensors and binary sensors picks the icon and format (temperature, humidity, door, motion…).
+- **`icon: mdi:…`** changes the icon, if that drawing is in the set included with the interface. Otherwise the one for its `device_class` or type is used.
+- **`entity_category: diagnostic`** or **`config`** moves the entity to the "System" group. Diagnostic temperature, Wi-Fi signal and uptime sensors, and the restart and safe mode buttons, also appear in the top bar.
+- **`mode: slider`** or **`mode: box`** on a `number` picks a slider or a number box.
+- **`internal: true`** hides the entity from the interface (and from Home Assistant).
+
+Example with the usual top bar metrics:
+
+```yaml
+sensor:
+  - platform: wifi_signal
+    name: "WiFi signal"
+    update_interval: 60s
+  - platform: uptime
+    name: "Uptime"
+    entity_category: diagnostic
+    update_interval: 60s
+  - platform: internal_temperature
+    name: "Internal temperature"
+    update_interval: 60s
+
+safe_mode:
+
+button:
+  - platform: restart
+    name: "Restart"
+  - platform: safe_mode
+    name: "Safe mode"
+```
+
+> ℹ️ ESPHome does not allow `sorting_weight` or `sorting_groups` with `web_server` version 2. Order and groups are changed in the [[editor|Customize the dashboard]].
+
+## Compile and check
+
+Compile and install as usual. When you open the device's IP you should see the new interface with all your entities. If you see the usual ESPHome page or a blank page, see [[Troubleshooting]].

@@ -1,0 +1,70 @@
+🇪🇸 [[Versión en español|Personalizar el dashboard]]
+
+# Customize the dashboard
+
+The interface works without any setup, but you can change names, groups, order and sizes from the browser, without touching the YAML or recompiling. Changes are saved in the ESP's memory.
+
+## Open the editor
+
+Click **Settings** in the navigation, or **Configure dashboard** at the bottom of the page.
+
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/editor-general.png" alt="Editor with the general settings" width="720">
+
+Everything you change shows up at once on the dashboard (preview), but nothing is saved until you click **Save changes**.
+
+## General settings
+
+- **Dashboard name** and **Subtitle:** the header title. Left empty, the device's ESPHome name is used. The name is also the app name if you install it.
+- **Show new entities automatically:** when on, any entity you add to the YAML appears on its own. When off, only the ones you mark as visible are shown; handy if you only want a few.
+- **Chart background on sensors and numbers:** turns the trend charts on or off on every card at once.
+
+## Entities
+
+Expand **Entities** to see one sheet per entity of the device.
+
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/editor-entities.png" alt="Entity sheets in the editor" width="720">
+
+| Setting | What it does |
+| --- | --- |
+| **Show** | Shows or hides the card. Hiding it here does not remove it from Home Assistant. |
+| **Title** | Changes the name shown on the card. Empty, it uses the YAML name. |
+| **Subtitle** | A line of text below the name. |
+| **Size** | Auto, 1×1, 2×1, 2×2 or 2×3 (grid columns × rows). |
+| **Order** | A number to sort cards within their group: lower comes first. Empty, they go after. |
+| **Chart background** | On sensors and numbers, turns that card's chart on or off. |
+| **Top bar** | On device metrics and buttons: Yes, Auto or No to show them at the top. |
+| **Group** | The group the card appears in, among those that accept its type. |
+
+## Groups
+
+Expand **Groups** to organise them:
+
+- **Create:** type a name, tick which entity types it accepts (sensors, lights, switches…) and click **Add group**. Then assign entities to it from their sheets.
+- **Rename** and **sort:** change each group's name or order number.
+- **Delete:** its entities go back to their default group.
+- **Accepted types:** tick or untick types to decide which entities can go in it.
+
+## Save, discard and reset
+
+- **Save changes** writes them to the ESP. They survive restarts, power cuts and firmware updates, and they are the same from any browser or phone.
+- **Discard** (or closing the editor without saving) goes back to what was last saved.
+- **Reset** removes every customization and goes back to the factory configuration. It asks for confirmation.
+
+The light or dark theme and the position of the back-to-top button are not saved on the ESP but in each browser.
+
+## Available space
+
+The ESP sets aside 4 KB for customizations, enough to adjust 20 to 40 entities. The editor footer shows the **Space used** as a percentage; the ⓘ button gives the exact bytes. At the limit, the editor does not let you save.
+
+To free up space:
+
+- Leave titles that match the YAML name, and fields you do not need, empty: only what you change takes space.
+- Change names in the YAML (`name:`) instead of in the editor.
+- To hide many entities, turn off "Show new entities automatically" and mark only the ones you want to see, if they are fewer.
+- Use `internal: true` in the YAML for entities you do not want to see anywhere.
+
+## Good to know
+
+- Customizations are tied to each entity. If you change an entity's `name:` in the YAML, it loses its settings and appears as new.
+- They are only erased if you click **Reset** or fully erase the ESP's flash memory (for example, with the erase option of a web installer).
+- Without the `dashboard_storage` component (non-ESP32 boards, or a YAML without that line), the editor works as a preview but warns that nothing can be saved. See [[Troubleshooting]].
