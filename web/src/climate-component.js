@@ -4,15 +4,16 @@ import { num, slider, setSlider } from "./controls.js";
 import { dropdown } from "./option-control.js";
 import { hold, pick } from "./draft.js";
 import { createTile, setTile } from "./tile.js";
+import * as T from "./i18n/index.js";
 
 const list = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.length))] : [];
 const number = num;
-const LABELS={HEATING:"Calentando",COOLING:"Enfriando",IDLE:"En reposo",DRYING:"Deshumidificando",FAN:"Ventilando",OFF:"Apagado",HEAT:"Calor",COOL:"Frío",AUTO:"Automático",HEAT_COOL:"Calor / frío",FAN_ONLY:"Solo ventilador",DRY:"Deshumidificar",ON:"Encendido",LOW:"Bajo",MEDIUM:"Medio",HIGH:"Alto",MIDDLE:"Intermedio",FOCUS:"Dirigido",DIFFUSE:"Difuso",QUIET:"Silencioso",BOTH:"Ambos",VERTICAL:"Vertical",HORIZONTAL:"Horizontal",NONE:"Ninguno",ECO:"Eco",AWAY:"Ausente",BOOST:"Potencia",COMFORT:"Confort",HOME:"Casa",SLEEP:"Sueño",ACTIVITY:"Actividad"};
+const LABELS=T.climateLabels;
 
 function getClimatePresentation(entity){
   const a=entity.attributes||{},modes=list(a.modes),fanModes=list([...(a.fan_modes||[]),...(a.custom_fan_modes||[])]),swingModes=list(a.swing_modes),presets=list([...(a.presets||[]),...(a.custom_presets||[])]);
   const low=number(a.target_temperature_low),high=number(a.target_temperature_high),target=number(a.target_temperature);
-  return {name:entity.name||entity.objectId||"Climatización",mode:typeof a.mode==="string"?a.mode:"OFF",action:typeof a.action==="string"?a.action:"",modes,fanModes,swingModes,presets,fanMode:typeof a.custom_fan_mode==="string"?a.custom_fan_mode:(typeof a.fan_mode==="string"?a.fan_mode:""),swingMode:typeof a.swing_mode==="string"?a.swing_mode:"",preset:typeof a.custom_preset==="string"?a.custom_preset:(typeof a.preset==="string"?a.preset:""),currentTemperature:number(a.current_temperature),currentHumidity:number(a.current_humidity),targetTemperature:target,targetLow:low,targetHigh:high,twoPoint:low!==null&&high!==null,minTemperature:number(a.min_temp),maxTemperature:number(a.max_temp),step:number(a.step)>0?number(a.step):0.5,unit:a.temperature_unit===1?"°F":a.temperature_unit===2?"K":"°C"};
+  return {name:entity.name||entity.objectId||T.climateName,mode:typeof a.mode==="string"?a.mode:"OFF",action:typeof a.action==="string"?a.action:"",modes,fanModes,swingModes,presets,fanMode:typeof a.custom_fan_mode==="string"?a.custom_fan_mode:(typeof a.fan_mode==="string"?a.fan_mode:""),swingMode:typeof a.swing_mode==="string"?a.swing_mode:"",preset:typeof a.custom_preset==="string"?a.custom_preset:(typeof a.preset==="string"?a.preset:""),currentTemperature:number(a.current_temperature),currentHumidity:number(a.current_humidity),targetTemperature:target,targetLow:low,targetHigh:high,twoPoint:low!==null&&high!==null,minTemperature:number(a.min_temp),maxTemperature:number(a.max_temp),step:number(a.step)>0?number(a.step):0.5,unit:a.temperature_unit===1?"°F":a.temperature_unit===2?"K":"°C"};
 }
 function buildClimateCommandParams(values = {}) {
   const p = new URLSearchParams();
@@ -24,8 +25,8 @@ const label = (value) => LABELS[value] || String(value).replaceAll("_", " ");
 // Chip content: icon (when the option has one) and translated label.
 const decorate = (value) => [optionIcon(value) && icon(optionIcon(value)), label(value)];
 
-const FIELDS = [["mode", "Modo", "modes"], ["fan_mode", "Ventilador", "fanModes", "fanMode"], ["swing_mode", "Oscilación", "swingModes", "swingMode"], ["preset", "Programa", "presets", "preset"]];
-const TARGETS = [["target_temperature", "Temperatura objetivo", "targetTemperature"], ["target_temperature_low", "Temperatura mínima", "targetLow"], ["target_temperature_high", "Temperatura máxima", "targetHigh"]];
+const FIELDS = [["mode", T.mode, "modes"], ["fan_mode", T.fanMode, "fanModes", "fanMode"], ["swing_mode", T.swing, "swingModes", "swingMode"], ["preset", T.preset, "presets", "preset"]];
+const TARGETS = [["target_temperature", T.targetTemperature, "targetTemperature"], ["target_temperature_low", T.minTemperature, "targetLow"], ["target_temperature_high", T.maxTemperature, "targetHigh"]];
 
 function createClimateCard(entity, onCommand) {
   const card = createTile(entity, "climate-card", { value: true, body: true });

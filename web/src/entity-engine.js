@@ -3,6 +3,7 @@ import { num, clamp, focused, formatNumber, button, toggle, setToggle, slider, s
 import { dropdown } from "./option-control.js";
 import { hold, pick } from "./draft.js";
 import { createTile, setTile, setTrend } from "./tile.js";
+import * as T from "./i18n/index.js";
 
 // Declarative entity engine: a domain is described by a descriptor and
 // rendered with the shared tile and controls (see domains.js).
@@ -25,7 +26,7 @@ import { createTile, setTile, setTrend } from "./tile.js";
 //                                                       -> <action>[?code=]
 //   input      d.input text|date|time|datetime-local; view.input {value,
 //              min, max, pattern}                       -> set?value=
-const ask = (label, name) => typeof confirm !== "function" || confirm(`¿${label} ${name}?`);
+const ask = (label, name) => typeof confirm !== "function" || confirm(T.confirmAction(label, name));
 
 // Range value: clamped to the advertised range; null when not a number.
 function rangeValue(value, min, max) {
@@ -51,7 +52,7 @@ const BUILD = {
     card._tile.head.append(card._toggle = toggle(card._entity.name, () => send(card._view.active ? "turn_off" : "turn_on")));
   },
   momentary(card, d, send) {
-    card._tile.head.append(card._button = button(d.label || "Pulsar", () => (!d.confirm || ask(d.label, card._view.name)) && send(d.action || "press"), "primary"));
+    card._tile.head.append(card._button = button(d.label || T.press, () => (!d.confirm || ask(d.label, card._view.name)) && send(d.action || "press"), "primary"));
   },
   range(card, d, send) {
     const set = (value) => {
@@ -60,13 +61,13 @@ const BUILD = {
       hold(card, { value: Number([...params.values()][0]) });
       send("set", params);
     };
-    card._slider = slider(d.rangeLabel || "Valor", { onChange: set });
-    card._input = numberInput("Valor", () => set(card._input.value));
-    card._box = h("label", { className: "field row" }, h("span", null, "Valor"), card._input);
+    card._slider = slider(d.rangeLabel || T.value, { onChange: set });
+    card._input = numberInput(T.value, () => set(card._input.value));
+    card._box = h("label", { className: "field row" }, h("span", null, T.value), card._input);
     card._tile.body.append(card._slider, card._box);
   },
   options(card, d, send) {
-    card._dropdown = dropdown(d.optionLabel || "Opción", d.decorate);
+    card._dropdown = dropdown(d.optionLabel || T.option, d.decorate);
     card._choose = (option) => {
       const params = optionParams(option, card._view.options, d.optionParam);
       if (!params.size) return;
@@ -83,7 +84,7 @@ const BUILD = {
       if (code?.value) { params.set("code", code.value); code.value = ""; }
       send(action, params);
     }));
-    if (code) card._tile.body.append(h("label", { className: "field row" }, h("span", null, "Código"), code));
+    if (code) card._tile.body.append(h("label", { className: "field row" }, h("span", null, T.code), code));
     card._tile.body.append(h("div", { className: "actions" }, card._actions));
   },
   input(card, d, send) {

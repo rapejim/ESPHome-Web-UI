@@ -3,6 +3,7 @@
 // remembered between visits. A drag never counts as a click.
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import * as T from "./i18n/index.js";
 
 const TO_TOP_KEY = "esphome-web-ui.to-top";
 const SHOW_AFTER = 600;
@@ -11,7 +12,7 @@ function createToTop(storage) {
   let startX = null, moved = false;
   const stop = () => { startX = null; button.style.translate = ""; };
   const button = h("button", {
-    className: "to-top", type: "button", "aria-label": "Volver arriba", hidden: true,
+    className: "to-top", type: "button", "aria-label": T.toTop, hidden: true,
     onclick: () => { if (!moved) scrollTo(0, 0); moved = false; },
     onpointerdown: (event) => { startX = event.clientX; moved = false; button.setPointerCapture?.(event.pointerId); },
     onpointermove: (event) => {

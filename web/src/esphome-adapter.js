@@ -1,4 +1,5 @@
 import { ESPHomeClient } from "./esphome-client.js";
+import * as T from "./i18n/index.js";
 
 class ESPHomeRequestError extends Error {
     constructor(operation, status) {
@@ -14,16 +15,16 @@ class ESPHomeRequestError extends Error {
   // the device itself read differently.
   function storageErrorMessage(error) {
     const status = error?.status;
-    return status === 404 ? "Falta el componente dashboard_storage: no se puede guardar."
-      : status === 400 ? "Configuración no válida o mayor de 4 KB."
-      : status === 500 ? "El dispositivo no pudo escribirla en su memoria."
-      : status ? `Error del dispositivo (HTTP ${status}).`
-      : "Sin conexión con el dispositivo.";
+    return status === 404 ? T.storageMissing
+      : status === 400 ? T.storageInvalid
+      : status === 500 ? T.storageWriteFailed
+      : status ? T.deviceError(status)
+      : T.offline;
   }
 
   function entityPath(entityId) {
     if (typeof entityId !== "string" || !entityId.includes("/") || entityId.split("/").some((part) => !part)) {
-      throw new TypeError("El identificador de entidad no es válido.");
+      throw new TypeError(T.badEntityId);
     }
     return entityId.split("/").map((part) => encodeURIComponent(part)).join("/");
   }
@@ -61,7 +62,7 @@ class ESPHomeRequestError extends Error {
     getCapabilities(id) { return this.capabilities.get(id) || null; }
 
     async _request(path, options = {}) {
-      if (this.closed) throw new Error("El adaptador ESPHome está desconectado.");
+      if (this.closed) throw new Error(T.adapterClosed);
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       if (controller) this.controllers.add(controller);
       try {
@@ -75,10 +76,10 @@ class ESPHomeRequestError extends Error {
       if (!response.ok) throw new ESPHomeRequestError(operation, response.status);
       try {
         const value = await response.json();
-        if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("JSON no válido");
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(T.badJson);
         return value;
       } catch (error) {
-        const wrapped = new Error(`${operation}: respuesta JSON no válida.`);
+        const wrapped = new Error(T.badJsonResponse(operation));
         wrapped.cause = error;
         throw wrapped;
       }
@@ -90,7 +91,7 @@ class ESPHomeRequestError extends Error {
     async getDashboardConfig() {
       const response = await this._request("/dashboard-config", { method: "GET", cache: "no-store" });
       if (response.status === 404) return { available: false, config: null };
-      const config = await this._readJson(response, "Leer configuración del dashboard");
+      const config = await this._readJson(response, T.opReadConfig);
       return { available: true, config: Object.keys(config).length ? config : null };
     }
 
@@ -101,7 +102,7 @@ class ESPHomeRequestError extends Error {
         body: JSON.stringify(config),
       });
       if (response.status !== 202 && response.status !== 204) {
-        throw new ESPHomeRequestError("Guardar configuración del dashboard", response.status);
+        throw new ESPHomeRequestError(T.opSaveConfig, response.status);
       }
       return { status: response.status, changed: response.status === 202 };
     }
@@ -111,7 +112,7 @@ class ESPHomeRequestError extends Error {
       if (this.capabilityRequests.has(entityId)) return this.capabilityRequests.get(entityId);
       const generation = this.entityGenerations.get(entityId) || 0;
       const request = this._request(`/${entityPath(entityId)}?detail=all`, { method: "GET", cache: "no-store" })
-        .then((response) => this._readJson(response, "Leer capacidades de entidad"))
+        .then((response) => this._readJson(response, T.opReadDetails))
         .then((detail) => {
           if (!this.closed && (this.entityGenerations.get(entityId) || 0) === generation) {
             this.capabilities.set(entityId, detail);
@@ -127,12 +128,12 @@ class ESPHomeRequestError extends Error {
 
     async executeEntityCommand(entityId, action, params = new URLSearchParams()) {
       if (typeof action !== "string" || !action || action.includes("/")) {
-        throw new TypeError("La acción de la entidad no es válida.");
+        throw new TypeError(T.badAction);
       }
       const query = params instanceof URLSearchParams ? params.toString() : new URLSearchParams(params || {}).toString();
       const path = `/${entityPath(entityId)}/${encodeURIComponent(action)}${query ? `?${query}` : ""}`;
       const response = await this._request(path, { method: "POST" });
-      if (!response.ok) throw new ESPHomeRequestError("Enviar orden a entidad", response.status);
+      if (!response.ok) throw new ESPHomeRequestError(T.opCommand, response.status);
       return { status: response.status, accepted: true };
     }
   }

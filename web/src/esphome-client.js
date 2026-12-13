@@ -1,3 +1,5 @@
+import * as T from "./i18n/index.js";
+
 class ESPHomeClient {
     constructor(options = {}) {
       this.EventSourceClass = options.EventSourceClass || globalThis.EventSource;
@@ -11,7 +13,7 @@ class ESPHomeClient {
       this.events = null;
       this.heartbeatTimer = null;
       this.lastPingAt = 0;
-      this.connection = { connected: false, label: "Conectando…" };
+      this.connection = { connected: false, label: T.connecting };
     }
 
     on(type, callback) {
@@ -35,13 +37,13 @@ class ESPHomeClient {
 
       this.heartbeatTimer = this.setIntervalFn(() => {
         if (this.now() - this.lastPingAt > this.heartbeatTimeout) {
-          this._setConnection(false, "Sin comunicación");
+          this._setConnection(false, T.noCommunication);
         }
       }, this.heartbeatInterval);
 
       this.events.addEventListener("open", () => {
         this.lastPingAt = this.now();
-        this._setConnection(true, "Conectado");
+        this._setConnection(true, T.connected);
       });
 
       this.events.addEventListener("state", (event) => {
@@ -68,16 +70,16 @@ class ESPHomeClient {
             this._emit("protocolError", error);
           }
         }
-        this._setConnection(true, "Conectado");
+        this._setConnection(true, T.connected);
       });
 
       this.events.addEventListener("error", () => {
-        this._setConnection(false, "Reconectando…");
+        this._setConnection(false, T.reconnecting);
       });
     }
 
     async request(path, options = {}) {
-      if (!this.fetchImpl) throw new Error("Fetch API no disponible");
+      if (!this.fetchImpl) throw new Error(T.noFetch);
       return this.fetchImpl(path, options);
     }
 
@@ -90,7 +92,7 @@ class ESPHomeClient {
         this.events.close();
         this.events = null;
       }
-      this._setConnection(false, "Desconectado");
+      this._setConnection(false, T.disconnected);
     }
 
     _setConnection(connected, label) {

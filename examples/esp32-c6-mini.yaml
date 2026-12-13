@@ -32,7 +32,9 @@ web_server:
   css_url: ""
   css_include: "../web/dist/ui.min.css"
   js_url: ""
-  js_include: "../web/dist/ui.min.js"
+  # Interface language, chosen when compiling: ui.min.es.js (Spanish) or
+  # ui.min.en.js (English). Each firmware carries only one language.
+  js_include: "../web/dist/ui.min.es.js"
   auth:
     type: digest
     username: admin

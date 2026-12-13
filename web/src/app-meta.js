@@ -4,6 +4,7 @@
 // the icon is the "home" icon drawn as a PNG on a canvas (iOS needs PNG) and
 // theme-color follows the --bg token of the current theme.
 import { ICONS } from "./icons.js";
+import { LANG } from "./i18n/index.js";
 
 const SIZE = 512;
 let iconUrl;
@@ -41,7 +42,7 @@ function updateAppMeta(name) {
   if (iconUrl) headElement("link", "rel", "apple-touch-icon").href = iconUrl;
   const icons = iconUrl ? [{ src: iconUrl, sizes: `${SIZE}x${SIZE}`, type: "image/png", purpose: "any maskable" }] : [];
   headElement("link", "rel", "manifest").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify({
-    name, short_name: name, start_url: "/", scope: "/", display: "standalone", background_color: background, theme_color: background, icons,
+    name, short_name: name, lang: LANG, start_url: "/", scope: "/", display: "standalone", background_color: background, theme_color: background, icons,
   }));
 }
 
