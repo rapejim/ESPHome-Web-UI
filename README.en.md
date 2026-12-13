@@ -117,4 +117,6 @@ Spanish is the project's primary language. English documents are maintained in s
 
 ## License
 
-To be decided before the first public release.
+This project is distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0).
+
+You may use, modify and redistribute it, including inside firmware and projects under other licenses, closed-source ones included. In return, if you distribute modified versions of this project's files, those files must stay under the MPL-2.0 and their source code must be available. New files you add on your own can use any license you prefer.

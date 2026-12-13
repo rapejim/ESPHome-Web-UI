@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.38.1",
   "description": "Self-hosted web UI for ESPHome devices",
+  "license": "MPL-2.0",
   "scripts": {
     "build": "node scripts/build.js",
     "build:check": "node scripts/build.js --check",
