@@ -1008,7 +1008,10 @@
     time: datetime("time", "time", "Hora"),
     datetime: datetime("datetime", "datetime-local", "Fecha y hora"),
     // Event: the last event type, which ESPHome sends when the event fires.
-    event: { kind: "event", value: true, details: true, read: (e) => ({ name: nameOf(e, "Evento"), value: text2(e.attributes?.event_type), state: e.attributes?.device_class || "Último evento", size: "1x1" }) },
+    // No details request: ESPHome answers GET /event/… with 404 (handleRequest
+    // has no event branch) and already sends device_class and event_types in
+    // the full state it lists on connection.
+    event: { kind: "event", value: true, read: (e) => ({ name: nameOf(e, "Evento"), value: text2(e.attributes?.event_type), state: e.attributes?.device_class || "Último evento", size: "1x1" }) },
     update: { kind: "update", value: true, details: true, control: "momentary", label: "Instalar", action: "install", confirm: true, read(e) {
       const a = e.attributes || {}, s = upper(e);
       return { name: nameOf(e, a.title || "Actualización"), value: text2(a.current_version || a.value), state: s === "UPDATE AVAILABLE" ? `${UPDATE2[s]}: ${a.value}` : UPDATE2[s] || s, active: s === "UPDATE AVAILABLE", disabled: s !== "UPDATE AVAILABLE", size: "2x1" };
@@ -1882,7 +1885,7 @@
   function resolveTheme(choice, prefersLight) {
     return choice === "auto" ? prefersLight ? "light" : "dark" : choice;
   }
-  function createThemeController({ target, button: button2 = null, storage: storage2 = null, media = null } = {}) {
+  function createThemeController({ target, button: button2 = null, storage: storage2 = null, media = null, onChange = null } = {}) {
     let choice = readThemeChoice(storage2);
     const apply = () => {
       const theme = resolveTheme(choice, !!media?.matches);
@@ -1892,6 +1895,7 @@
         button2.setAttribute("aria-label", `Tema ${THEME_NAMES[choice]}. Cambiar tema`);
         button2.title = `Tema: ${THEME_NAMES[choice]}`;
       }
+      onChange?.(theme);
       return theme;
     };
     const onMediaChange = () => {
@@ -1976,6 +1980,49 @@
     };
   }
 
+  // web/src/app-meta.js
+  var SIZE = 512;
+  var iconUrl;
+  function headElement(tag, key, value) {
+    return document.head.querySelector(`${tag}[${key}="${value}"]`) || document.head.appendChild(Object.assign(document.createElement(tag), { [key]: value }));
+  }
+  function drawIcon(color) {
+    const canvas = document.createElement("canvas");
+    const g = canvas.getContext?.("2d");
+    if (!g || typeof Path2D !== "function") return "";
+    canvas.width = canvas.height = SIZE;
+    g.fillStyle = color;
+    g.fillRect(0, 0, SIZE, SIZE);
+    const scale = SIZE * 0.6 / 24;
+    g.setTransform(scale, 0, 0, scale, SIZE * 0.2, SIZE * 0.2);
+    g.strokeStyle = "#fff";
+    g.lineWidth = 2;
+    g.lineCap = g.lineJoin = "round";
+    g.stroke(new Path2D(ICONS.home));
+    return canvas.toDataURL("image/png");
+  }
+  function updateAppMeta(name) {
+    const token = (key, fallback) => globalThis.getComputedStyle?.(document.documentElement).getPropertyValue(key).trim() || fallback;
+    const background = token("--bg", "#0f172a");
+    iconUrl ??= drawIcon(token("--ac", "#2563eb"));
+    headElement("meta", "name", "theme-color").content = background;
+    headElement("meta", "name", "mobile-web-app-capable").content = "yes";
+    headElement("meta", "name", "apple-mobile-web-app-capable").content = "yes";
+    headElement("meta", "name", "apple-mobile-web-app-title").content = name;
+    if (iconUrl) headElement("link", "rel", "apple-touch-icon").href = iconUrl;
+    const icons = iconUrl ? [{ src: iconUrl, sizes: `${SIZE}x${SIZE}`, type: "image/png", purpose: "any maskable" }] : [];
+    headElement("link", "rel", "manifest").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify({
+      name,
+      short_name: name,
+      start_url: "/",
+      scope: "/",
+      display: "standalone",
+      background_color: background,
+      theme_color: background,
+      icons
+    }));
+  }
+
   // web/src/poc-app.js
   var storage = () => {
     try {
@@ -2047,7 +2094,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.37.1"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.38.1"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
@@ -2092,7 +2139,9 @@
         target: document.documentElement,
         button: this._themeButton,
         storage: storage(),
-        media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null
+        media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null,
+        // The installed app's title bar follows the theme.
+        onChange: () => updateAppMeta(this._title.textContent)
       });
     }
     _connectClient() {
@@ -2164,6 +2213,7 @@
       const info = this._deviceInfo, config = this._dashboardConfig;
       this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
       this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
+      updateAppMeta(this._title.textContent);
     }
     _renderEntity(entity) {
       const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);

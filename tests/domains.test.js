@@ -148,7 +148,7 @@ test("new domains have a descriptor, an editor chip and a default group", () => 
     assert.ok(all.includes(domain), domain);
   }
   assert.equal(needsDetails(DOMAINS.text), true);
-  assert.equal(needsDetails(DOMAINS.event), true);
+  assert.equal(needsDetails(DOMAINS.event), false);
   assert.equal(needsDetails(DOMAINS.lock), false);
 });
 

@@ -12,6 +12,11 @@ esp32:
   board: esp32dev
   framework:
     type: arduino
+    # Chrome and Edge over an HTTPS reverse proxy send more headers than the
+    # 1024 bytes ESPHome allows and get "Header fields are too long". The
+    # buffer grows with the real headers and is freed after each request.
+    sdkconfig_options:
+      CONFIG_HTTPD_MAX_REQ_HDR_LEN: "4096"
 
 logger:
 

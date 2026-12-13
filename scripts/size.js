@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 "use strict";
 // Reports the size of the frontend files embedded in the firmware and checks
-// them against size-budget.json. ESPHome stores js_include/css_include as-is,
-// so the raw size is what the flash pays for; gzip is shown for reference.
+// them against size-budget.json. ESPHome compresses js_include/css_include
+// with gzip at build time and serves them with Content-Encoding: gzip, so the
+// gzip size (level 9, as ESPHome uses) is what the flash and the network pay
+// for. The raw size bounds what the browser parses.
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
@@ -54,7 +56,7 @@ function formatReport(measurements) {
     const limit = entry.budget ? `${kb(entry.budget.raw)} / ${kb(entry.budget.gzip)}` : "—";
     return `| \`${entry.file}\` | ${kb(entry.raw)} | ${kb(entry.gzip)} | ${limit} |`;
   });
-  return ["| File | Raw | gzip | Budget (raw / gzip) |", "| --- | ---: | ---: | ---: |", ...rows].join("\n");
+  return ["| File | Raw | gzip (flash) | Budget (raw / gzip) |", "| --- | ---: | ---: | ---: |", ...rows].join("\n");
 }
 
 if (require.main === module) {

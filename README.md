@@ -38,6 +38,7 @@ Los dominios no implementados (por ejemplo `media_player` o `siren`, que `web_se
 
 - [Arquitectura actual](docs/arquitectura.md)
 - [Sistema de diseño: tokens, primitivas y tamaños](docs/sistema-diseno.md)
+- [Instalar la interfaz como app](docs/instalar-app.md)
 - [Guía para incorporar un nuevo dominio](docs/adding-domains.md)
 - [Ejemplos y configuración ESPHome](examples/README.md)
 ## Prueba de concepto
@@ -69,7 +70,7 @@ Las tarjetas activas se tiñen con el color de su dominio o estado: la luz toma 
 
 ## Build y tamaño
 
-ESPHome guarda en la flash los ficheros de `js_include` y `css_include` tal cual, sin comprimir. Por eso los ejemplos incluyen las versiones minificadas de `web/dist/`.
+ESPHome comprime con gzip los ficheros de `js_include` y `css_include` al compilar, los guarda así en la flash y los sirve con `Content-Encoding: gzip`. Lo que ocupa en el firmware es, por tanto, el tamaño gzip (unos 30 KB en total); los ejemplos incluyen las versiones minificadas de `web/dist/`, que además reducen lo que el navegador tiene que interpretar.
 
 ```bash
 npm ci              # instala las herramientas de build (solo desarrollo)

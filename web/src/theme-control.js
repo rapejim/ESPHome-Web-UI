@@ -12,12 +12,14 @@ const THEME_NAMES={auto:"automático",light:"claro",dark:"oscuro"};
 const THEME_ICONS={auto:"theme-light-dark",light:"weather-sunny",dark:"weather-night"};
 function readThemeChoice(storage){try{const value=storage?.getItem(THEME_STORAGE_KEY);return THEME_CHOICES.includes(value)?value:"auto";}catch{return"auto";}}
 function resolveTheme(choice,prefersLight){return choice==="auto"?(prefersLight?"light":"dark"):choice;}
-function createThemeController({target,button=null,storage=null,media=null}={}){
+// onChange(theme) runs after every change, e.g. to update theme-color.
+function createThemeController({target,button=null,storage=null,media=null,onChange=null}={}){
  let choice=readThemeChoice(storage);
  const apply=()=>{
   const theme=resolveTheme(choice,!!media?.matches);
   if(target)target.dataset.theme=theme;
   if(button){button.replaceChildren(icon(THEME_ICONS[choice]),h("span",{className:"theme-label"},THEME_LABELS[choice]));button.setAttribute("aria-label",`Tema ${THEME_NAMES[choice]}. Cambiar tema`);button.title=`Tema: ${THEME_NAMES[choice]}`;}
+  onChange?.(theme);
   return theme;
  };
  const onMediaChange=()=>{if(choice==="auto")apply();};
