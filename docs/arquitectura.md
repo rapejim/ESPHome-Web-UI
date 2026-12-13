@@ -142,9 +142,9 @@ El componente `dashboard_storage` (solo ESP32) guarda la configuración en su pr
 - `GET` lee el blob de NVS, lo envía y libera la memoria.
 - `POST` reserva un buffer del tamaño del cuerpo solo durante la petición, lo valida (objeto JSON y longitud) y lo escribe con `nvs_set_blob`. Responde 202 si se guarda, 204 si no ha cambiado, 400 si no es válido y 500 si falla la escritura.
 - El servidor web de ESP-IDF ejecuta `handleBody` y `handleRequest` de una petición seguidos en su tarea, así que no comparte estado con el bucle principal.
-- Las versiones hasta la 0.36.0 guardaban la configuración (máximo 768 bytes) como preferencia de ESPHome en el espacio `esphome`. Se sigue leyendo hasta el primer guardado, que la borra.
+- La configuración que guardaban las versiones hasta la 0.36.0 (preferencia de ESPHome de 768 bytes) no se migra: el proyecto aún no se había distribuido.
 
-Los ajustes de cada entidad se guardan con claves de una letra (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`); `mergeDashboardConfig` acepta también las claves largas de versiones anteriores. `npm run test:native` compila el componente en el host contra un NVS y un servidor simulados (`tests/native/`) y prueba lectura, guardado, límites y migración.
+Los ajustes de cada entidad se guardan con claves de una letra (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`), que `mergeDashboardConfig` traduce a los nombres largos usados en memoria. `npm run test:native` compila el componente en el host contra un NVS y un servidor simulados (`tests/native/`) y prueba lectura, guardado y límites.
 
 ## Fuera del alcance actual
 

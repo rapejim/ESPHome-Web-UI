@@ -1308,7 +1308,28 @@
       entitySection.append(entityContent);
       body.append(entitySection);
       const footer = h("div", { className: "editor-footer" });
-      const size = h("span", { className: "editor-size" });
+      const usage = h("span"), tip = h("span", { className: "tip", id: "config-size-tip", role: "tooltip", hidden: true });
+      const outside = (event) => {
+        if (!info.contains(event.target)) showTip(false);
+      };
+      const showTip = (open) => {
+        tip.hidden = !open;
+        info.setAttribute("aria-expanded", open);
+        document[(open ? "add" : "remove") + "EventListener"]("pointerdown", outside);
+      };
+      const info = h("button", {
+        type: "button",
+        className: "info",
+        "aria-label": "Bytes ocupados",
+        "aria-expanded": "false",
+        "aria-describedby": "config-size-tip",
+        onclick: () => showTip(tip.hidden),
+        onblur: () => showTip(false),
+        onkeydown: (event) => {
+          if (event.key === "Escape") showTip(false);
+        }
+      }, "i");
+      const size = h("span", { className: "editor-size" }, usage, h("span", { className: "info-wrap" }, info, tip));
       const save = h("button", { type: "button", className: "button primary" }, "Guardar cambios");
       const discard = h("button", { type: "button", className: "button secondary", disabled: !this.changed, onclick: () => this.onPreview?.(null) }, "Descartar");
       const reset = h("button", { type: "button", className: "button danger" }, "Restablecer");
@@ -1347,7 +1368,8 @@
       };
       const updateSize = () => {
         const bytes = new TextEncoder().encode(JSON.stringify(buildConfig())).length;
-        size.textContent = "Configuración: " + bytes + "/" + CONFIG_LIMIT + " bytes";
+        usage.textContent = "Espacio usado: " + Math.ceil(bytes * 100 / CONFIG_LIMIT) + " %";
+        tip.textContent = bytes + " / " + CONFIG_LIMIT + " bytes";
         size.classList.toggle("over-limit", bytes > CONFIG_LIMIT);
         save.disabled = bytes > CONFIG_LIMIT;
       };
@@ -2025,7 +2047,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.37.0"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.37.1"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));

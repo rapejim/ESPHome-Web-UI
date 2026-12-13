@@ -141,9 +141,9 @@ The `dashboard_storage` component (ESP32 only) keeps the configuration in its ow
 - `GET` reads the blob from NVS, sends it and frees the memory.
 - `POST` allocates a buffer the size of the body only for the duration of the request, validates it (JSON object and length) and writes it with `nvs_set_blob`. It answers 202 when saved, 204 when unchanged, 400 when invalid and 500 when the write fails.
 - The ESP-IDF web server runs `handleBody` and `handleRequest` of one request back to back on its own task, so no state is shared with the main loop.
-- Versions up to 0.36.0 stored the configuration (at most 768 bytes) as an ESPHome preference in the `esphome` namespace. It is still read until the first save, which erases it.
+- The configuration saved by versions up to 0.36.0 (a 768-byte ESPHome preference) is not migrated: the project had not been distributed yet.
 
-Entity settings are saved with one-letter keys (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`); `mergeDashboardConfig` also accepts the long keys of earlier versions. `npm run test:native` compiles the component on the host against a simulated NVS and web server (`tests/native/`) and tests reading, saving, limits and migration.
+Entity settings are saved with one-letter keys (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`), which `mergeDashboardConfig` turns into the long names used in memory. `npm run test:native` compiles the component on the host against a simulated NVS and web server (`tests/native/`) and tests reading, saving and limits.
 
 ## Out of current scope
 

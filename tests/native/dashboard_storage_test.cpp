@@ -7,7 +7,6 @@
 #include <string>
 
 using esphome::dashboard_storage::DashboardStorage;
-namespace legacy = esphome::dashboard_storage::legacy;
 
 static int failures = 0;
 #define CHECK(condition)                                               \
@@ -42,16 +41,6 @@ static std::string config_of_size(size_t size) {
   std::string json = "{\"deviceName\":\"";
   json += std::string(size - json.size() - 2, 'x');
   return json + "\"}";
-}
-
-static void put_legacy(const std::string &json, uint32_t magic = legacy::MAGIC) {
-  legacy::StoredConfig stored{};
-  stored.magic = magic;
-  stored.length = json.size();
-  std::memcpy(stored.json, json.data(), json.size());
-  stored.checksum = legacy::calculate_checksum(stored.json, stored.length);
-  auto *bytes = reinterpret_cast<const uint8_t *>(&stored);
-  nvs_stub::blobs["esphome/3562748449"] = std::vector<uint8_t>(bytes, bytes + sizeof(stored));
 }
 
 static void reset() {
@@ -127,25 +116,13 @@ int main() {
     CHECK(post(storage, "{\"a\":2}").status == 500);
     CHECK(get(storage).body == "{\"a\":1}");
   }
-  // A configuration saved by version 0.36.0 or older is read until the first save, which erases it.
+  // Only the component's own NVS handle is opened.
   {
     reset();
-    put_legacy("{\"deviceName\":\"Antiguo\"}");
     auto storage = make();
-    auto response = get(storage);
-    CHECK(response.status == 200);
-    CHECK(response.body == "{\"deviceName\":\"Antiguo\"}");
-    CHECK(post(storage, "{\"deviceName\":\"Nuevo\"}").status == 202);
-    CHECK(nvs_stub::blobs.count("esphome/3562748449") == 0);
-    CHECK(get(storage).body == "{\"deviceName\":\"Nuevo\"}");
-    CHECK(nvs_stub::open_handles == 1);  // only the component's own handle stays open
-  }
-  // A corrupted legacy blob is ignored.
-  {
-    reset();
-    put_legacy("{\"a\":1}", 0x1234);
-    auto storage = make();
-    CHECK(get(storage).status == 404);
+    CHECK(post(storage, "{\"a\":1}").status == 202);
+    CHECK(get(storage).status == 200);
+    CHECK(nvs_stub::open_handles == 1);
   }
   if (failures == 0) std::printf("dashboard_storage: all checks passed\n");
   return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

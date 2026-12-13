@@ -8,7 +8,7 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  // Bytes the ESP can store (dashboard_storage MAX_CONFIG_SIZE).
  const CONFIG_LIMIT=4096;
  // Entity settings are saved with one-letter keys to fit more entities in the
- // limit; long keys from older saves are still read.
+ // limit; mergeDashboardConfig turns them into the long names used in memory.
  const SHORT={visible:"v",label:"l",description:"d",size:"s",group:"g",order:"o",spark:"p",top:"t"};
  const LONG=Object.fromEntries(Object.entries(SHORT).map(([k,v])=>[v,k]));
  const rename=(object,keys)=>Object.fromEntries(Object.entries(object).map(([k,v])=>[keys[k]||k,v]));

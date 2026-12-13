@@ -32,7 +32,6 @@ class DashboardStorage : public Component, public AsyncWebHandler {
   void handle_get_(AsyncWebServerRequest *request);
   void handle_post_(AsyncWebServerRequest *request);
   std::unique_ptr<char[]> read_config_(size_t &length) const;
-  static std::unique_ptr<char[]> read_legacy_config_(size_t &length);
 
   uint32_t nvs_handle_{0};
   // Body of the POST being received; freed when the request is answered.
