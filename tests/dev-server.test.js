@@ -65,6 +65,23 @@ test("dev server stores the dashboard configuration in memory", async () => {
   });
 });
 
+test("dev server answers like ESPHome: events have no detail endpoint", async () => {
+  await withServer(async (base) => {
+    const request = await session(base);
+    assert.equal((await request("/event/Timbre?detail=all")).status, 404);
+    assert.equal((await request("/select/Modo?detail=all")).status, 200);
+  });
+});
+
+test("choosing a select option keeps its list of options", () => {
+  const { state } = createDemoDevice();
+  const select = state.get("select/Modo");
+  applyCommand(select, "set", new URLSearchParams("option=Eco"));
+  assert.equal(select.value, "Eco");
+  assert.equal(select.state, "Eco");
+  assert.deepEqual(select.option, ["Auto", "Eco", "Turbo", "Noche"]);
+});
+
 test("simulated commands update entity state", () => {
   const { state } = createDemoDevice();
   const light = state.get("light/Luz RGB");

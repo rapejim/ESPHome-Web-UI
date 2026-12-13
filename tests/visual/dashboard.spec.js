@@ -1,5 +1,8 @@
 "use strict";
-const { test, expect } = require("@playwright/test");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { test, expect, chromium } = require("@playwright/test");
 
 // Fixed instant so log timestamps are stable in the screenshots.
 const FIXED_TIME = new Date("2026-01-15T10:30:00+01:00");
@@ -65,6 +68,40 @@ test("theme follows the system and can be chosen manually", async ({ page }) => 
   await expect(html).toHaveAttribute("data-theme", "dark");
 });
 
+test("the page can be installed as an app named after the device", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "laptop", "Installability does not depend on the screen.");
+  const errors = await openDashboard(page, "dark");
+  await expect(page.locator("#device-title")).toHaveText("Dispositivo demo");
+  const manifest = await page.evaluate(() => {
+    const href = document.querySelector('link[rel="manifest"]').href;
+    return JSON.parse(decodeURIComponent(href.slice(href.indexOf(",") + 1)));
+  });
+  expect(manifest).toMatchObject({ name: "Dispositivo demo", start_url: "/", display: "standalone" });
+  expect(manifest.icons[0]).toMatchObject({ sizes: "512x512", type: "image/png" });
+  // Chromium itself checks the manifest and icon; localhost counts as secure.
+  // The headless shell of the other tests does not check installability, so
+  // this uses full Chromium with a regular (not incognito) profile.
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "esphome-web-ui-"));
+  const browser = await chromium.launchPersistentContext(profile, { channel: "chromium" });
+  try {
+    const app = await browser.newPage();
+    await app.goto(testInfo.project.use.baseURL);
+    await expect(app.locator("#device-title")).toHaveText("Dispositivo demo");
+    const cdp = await browser.newCDPSession(app);
+    await expect.poll(async () => (await cdp.send("Page.getInstallabilityErrors")).installabilityErrors.map((e) => e.errorId)).toEqual([]);
+  } finally {
+    await browser.close();
+    fs.rmSync(profile, { recursive: true, force: true });
+  }
+  // theme-color follows the theme.
+  const themeColor = () => page.locator('meta[name="theme-color"]').getAttribute("content");
+  const dark = await themeColor();
+  await page.locator("#theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await themeColor()).not.toBe(dark);
+  expect(errors).toEqual([]);
+});
+
 test("a cover without position support never shows the position slider", async ({ page }) => {
   await openDashboard(page, "dark");
   const garage = page.locator('[data-entity-id="cover/Puerta garaje"]');
@@ -88,6 +125,10 @@ test("tile controls send commands: drop-down, slider and light toggle", async ({
   await select.getByRole("button", { name: "Eco" }).click();
   await expect(select.locator(".dd-current")).toHaveText("Eco");
   await expect(page.locator("#log-count")).toHaveText("4");
+  // The tile stays visible and keeps every option after the device answers.
+  await expect(select).toBeVisible();
+  await select.getByRole("button", { name: /Opción/ }).click();
+  await expect(select.locator(".chip")).toHaveCount(4);
 
   const number = page.locator('[data-entity-id="number/Brillo pantalla"]');
   const slider = number.getByRole("slider", { name: "Valor" });

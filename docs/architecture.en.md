@@ -67,6 +67,7 @@ Shared modules decouple interaction patterns from domains:
 - Trend (`setTrend()` in `tile.js`): `sensor` and `number` tiles keep the last 60 samples on the card itself (at most one per second) and draw them as a background SVG sparkline. The samples are freed with the card or when the trend is turned off (global `sparklines` or per entity `spark: false`).
 - `device-bar.js`: top bar with device metrics (diagnostic temperature, WiFi signal and uptime sensors) and device buttons (config category or `device_class: restart`), which always ask for confirmation. `isTopEntity()` in `dashboard-config.js` makes the default choice; the editor overrides it with `top`.
 - `log-panel.js`: log panel with a one-line summary, level filters (`data-hide` attribute, no lines rebuilt), pause and a 250-line limit, which also applies to lines held while paused.
+- `app-meta.js`: metadata to install the interface as an app, built in the browser: manifest as a `data:` URL with the device name, PNG icon drawn on a canvas from the `home` icon, `theme-color` following the theme and Apple tags. See [install-app.en.md](install-app.en.md).
 - `to-top.js`: floating "back to top" button, shown after scrolling 600 px down; it can be dragged to the left or right edge and the side is kept in `localStorage`.
 - `controls.js`: button, large toggle (`role="switch"`), slider with value/min/max bubbles, number field and numeric helpers.
 - `draft.js`: per-tile timers (`later`) and drafts (`hold`/`pick`) that keep what the user just sent on screen until the device confirms it.

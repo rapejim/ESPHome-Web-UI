@@ -43,6 +43,9 @@ function applyCommand(entity, action, params) {
   }
   delete values.code;
   if (domain === "fan" && "oscillation" in values) values.oscillation = values.oscillation === "ON" || values.oscillation === "true";
+  // A select's `option` parameter is the chosen value; the entity's `option`
+  // list of choices must not be overwritten (ESPHome never sends it in states).
+  if (domain === "select" && "option" in values) { values.value = values.option; delete values.option; }
   Object.assign(entity, values);
   if (domain === "cover" && "position" in values) {
     entity.value = values.position;
@@ -142,7 +145,8 @@ function createDevServer({ readable = false, frozen = false } = {}) {
       session.clients.add(res);
       req.on("close", () => session.clients.delete(res));
       send(res, "ping", demo.device);
-      for (const entity of demo.state.values()) send(res, "state", entity);
+      // On connection ESPHome lists every entity with its full detail.
+      for (const entity of demo.state.values()) send(res, "state", { ...entity, ...demo.details[entity.name_id] });
       for (const line of demo.logs) send(res, "log", line);
       return;
     }
@@ -167,7 +171,8 @@ function createDevServer({ readable = false, frozen = false } = {}) {
     const parts = pathname.split("/").filter(Boolean);
     const id = parts.length >= 2 ? `${parts[0]}/${parts[1]}` : "";
     const entity = demo.state.get(id);
-    if (entity && req.method === "GET" && parts.length === 2) {
+    // Like ESPHome, which accepts GET /event/… but has no handler for it.
+    if (entity && req.method === "GET" && parts.length === 2 && parts[0] !== "event") {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ ...entity, ...(url.searchParams.get("detail") === "all" ? demo.details[id] : {}) }));
     }

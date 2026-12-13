@@ -8,6 +8,7 @@ import { createLogPanel } from "./log-panel.js";
 import { createThemeController } from "./theme-control.js";
 import { h } from "./dom.js";
 import { createToTop } from "./to-top.js";
+import { updateAppMeta } from "./app-meta.js";
 
 const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
@@ -107,6 +108,8 @@ class ESPHomeWebUI extends HTMLElement {
       button: this._themeButton,
       storage: storage(),
       media: typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: light)") : null,
+      // The installed app's title bar follows the theme.
+      onChange: () => updateAppMeta(this._title.textContent),
     });
   }
 
@@ -185,6 +188,7 @@ class ESPHomeWebUI extends HTMLElement {
     const info = this._deviceInfo, config = this._dashboardConfig;
     this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
     this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
+    updateAppMeta(this._title.textContent);
   }
 
   _renderEntity(entity) {

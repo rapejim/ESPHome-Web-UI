@@ -81,7 +81,10 @@ const DOMAINS = {
   time: datetime("time", "time", "Hora"),
   datetime: datetime("datetime", "datetime-local", "Fecha y hora"),
   // Event: the last event type, which ESPHome sends when the event fires.
-  event: { kind: "event", value: true, details: true, read: (e) => ({ name: nameOf(e, "Evento"), value: text(e.attributes?.event_type), state: e.attributes?.device_class || "Último evento", size: "1x1" }) },
+  // No details request: ESPHome answers GET /event/… with 404 (handleRequest
+  // has no event branch) and already sends device_class and event_types in
+  // the full state it lists on connection.
+  event: { kind: "event", value: true, read: (e) => ({ name: nameOf(e, "Evento"), value: text(e.attributes?.event_type), state: e.attributes?.device_class || "Último evento", size: "1x1" }) },
   update: { kind: "update", value: true, details: true, control: "momentary", label: "Instalar", action: "install", confirm: true, read(e) {
     const a = e.attributes || {}, s = upper(e);
     return { name: nameOf(e, a.title || "Actualización"), value: text(a.current_version || a.value), state: s === "UPDATE AVAILABLE" ? `${UPDATE[s]}: ${a.value}` : UPDATE[s] || s, active: s === "UPDATE AVAILABLE", disabled: s !== "UPDATE AVAILABLE", size: "2x1" };

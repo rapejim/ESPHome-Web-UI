@@ -38,6 +38,7 @@ Domains without an implementation (for example `media_player` or `siren`, which 
 
 - [Current architecture](docs/architecture.en.md)
 - [Design system: tokens, primitives and sizes](docs/design-system.en.md)
+- [Installing the interface as an app](docs/install-app.en.md)
 - [Guide to adding a new domain](docs/adding-domains.en.md)
 - [ESPHome examples and setup](examples/README.en.md)
 ## Proof of concept
@@ -69,7 +70,7 @@ Active cards are tinted with the color of their domain or state: lights use thei
 
 ## Build and size
 
-ESPHome stores `js_include` and `css_include` files in flash as-is, without compression, so the examples embed the minified files from `web/dist/`.
+ESPHome compresses `js_include` and `css_include` with gzip at build time, stores them that way in flash and serves them with `Content-Encoding: gzip`. What the firmware pays is therefore the gzip size (about 30 KB in total); the examples embed the minified files from `web/dist/`, which also reduce what the browser has to parse.
 
 ```bash
 npm ci              # install build tools (development only)
