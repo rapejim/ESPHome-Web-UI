@@ -39,6 +39,13 @@ web_server:
 
 dashboard_storage: {}
 
+# Native OTA (port 3232), with its own password. ESPHome uploads through it
+# before trying web_server OTA, whose uploader only sends Basic auth and so
+# is rejected by the Digest auth configured above.
+ota:
+  - platform: esphome
+    password: "change-me-before-deploy"
+
 sensor:
   - platform: template
     name: "Temperatura demo"

@@ -1230,13 +1230,16 @@
   var DashboardEditor = class extends HTMLElement {
     // onPreview(config) applies unsaved changes to the dashboard as they are
     // made; onPreview(null) goes back to the saved configuration. `changed`
-    // says that the config shown is such an unsaved preview.
-    setData(config, entities, onSave, onPreview, changed = false) {
+    // says that the config shown is such an unsaved preview. Without
+    // `storage` (no dashboard_storage in the firmware) changes can only be
+    // previewed: a notice explains why and saving and resetting are off.
+    setData(config, entities, onSave, onPreview, changed = false, storage2 = true) {
       this.config = config;
       this.entities = entities;
       this.onSave = onSave;
       this.onPreview = onPreview;
       this.changed = changed;
+      this.storage = storage2;
       this.render();
     }
     field(label2, control) {
@@ -1255,7 +1258,13 @@
       });
       details.append(h("summary", null, icon("tune"), " Configurar dashboard"));
       const body = h("div", { className: "editor-body" });
-      body.append(h("p", { className: "editor-help" }, "Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
+      body.append(this.storage ? h("p", { className: "editor-help" }, "Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo.") : h(
+        "div",
+        { className: "editor-warning", role: "note" },
+        h("strong", null, "Este dispositivo no tiene el componente dashboard_storage."),
+        h("p", null, "Los cambios se ven en vista previa, pero no se pueden guardar. Añade dashboard_storage: al YAML (solo ESP32) y vuelve a instalar el firmware."),
+        h("a", { href: "https://github.com/rapejim/ESPHome-Web-UI/wiki", target: "_blank" }, "Cómo añadirlo")
+      ));
       const name = h("input", { type: "text", maxLength: "48", className: "input", value: this.config.deviceName || "" });
       const subtitle = h("input", { type: "text", maxLength: "64", className: "input", value: this.config.subtitle || "" });
       const show = h("input", { type: "checkbox", checked: this.config.showUnconfiguredEntities !== false });
@@ -1335,7 +1344,7 @@
       const size = h("span", { className: "editor-size" }, usage, h("span", { className: "info-wrap" }, info, tip));
       const save = h("button", { type: "button", className: "button primary" }, "Guardar cambios");
       const discard = h("button", { type: "button", className: "button secondary", disabled: !this.changed, onclick: () => this.onPreview?.(null) }, "Descartar");
-      const reset = h("button", { type: "button", className: "button danger" }, "Restablecer");
+      const reset = h("button", { type: "button", className: "button danger", disabled: !this.storage }, "Restablecer");
       const status = h("span", { className: "editor-status", "aria-live": "polite" });
       footer.append(size, status, reset, discard, save);
       body.append(footer);
@@ -1374,7 +1383,7 @@
         usage.textContent = "Espacio usado: " + Math.ceil(bytes * 100 / CONFIG_LIMIT) + " %";
         tip.textContent = bytes + " / " + CONFIG_LIMIT + " bytes";
         size.classList.toggle("over-limit", bytes > CONFIG_LIMIT);
-        save.disabled = bytes > CONFIG_LIMIT;
+        save.disabled = !this.storage || bytes > CONFIG_LIMIT;
       };
       const changed = () => {
         updateSize();
@@ -1458,7 +1467,7 @@
         } catch (error) {
           status.textContent = error.message || "No se pudo guardar.";
         }
-        save.disabled = false;
+        updateSize();
       });
       reset.addEventListener("click", async () => {
         if (typeof globalThis.confirm === "function" && !globalThis.confirm("Se perderán los cambios personalizados y se recuperará la configuración incluida en el firmware. ¿Continuar?")) return;
@@ -1471,8 +1480,8 @@
         } catch (error) {
           status.textContent = error.message || "No se pudo restablecer.";
         }
-        reset.disabled = false;
-        save.disabled = false;
+        reset.disabled = !this.storage;
+        updateSize();
       });
       this.replaceChildren(details);
       updateSize();
@@ -1645,6 +1654,10 @@
       this.status = status;
     }
   };
+  function storageErrorMessage(error) {
+    const status = error?.status;
+    return status === 404 ? "Falta el componente dashboard_storage: no se puede guardar." : status === 400 ? "Configuración no válida o mayor de 4 KB." : status === 500 ? "El dispositivo no pudo escribirla en su memoria." : status ? `Error del dispositivo (HTTP ${status}).` : "Sin conexión con el dispositivo.";
+  }
   function entityPath(entityId) {
     if (typeof entityId !== "string" || !entityId.includes("/") || entityId.split("/").some((part) => !part)) {
       throw new TypeError("El identificador de entidad no es válido.");
@@ -1707,10 +1720,14 @@
         throw wrapped;
       }
     }
+    // Resolves to { available, config }. The component answers 200 {} while
+    // nothing is saved (config null), so a 404 is the web server's own answer
+    // to an unknown path: the firmware has no dashboard_storage component.
     async getDashboardConfig() {
       const response = await this._request("/dashboard-config", { method: "GET", cache: "no-store" });
-      if (response.status === 404) return null;
-      return this._readJson(response, "Leer configuración del dashboard");
+      if (response.status === 404) return { available: false, config: null };
+      const config = await this._readJson(response, "Leer configuración del dashboard");
+      return { available: true, config: Object.keys(config).length ? config : null };
     }
     async saveDashboardConfig(config) {
       const response = await this._request("/dashboard-config", {
@@ -2094,7 +2111,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.38.1"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.39.0"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
@@ -2104,6 +2121,7 @@
       this._componentRegistry = this.constructor.createComponentRegistry();
       this._groupContainers = /* @__PURE__ */ new Map();
       this._savedConfig = this._dashboardConfig = DASHBOARD_CONFIG;
+      this._storageAvailable = true;
       this._deviceInfo = {};
       this._registry = new ESPHomeEntityRegistry();
       this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
@@ -2170,16 +2188,32 @@
       this._adapter = null;
       this._setConnection(false, "Desconectado");
     }
-    async _loadDashboardConfig() {
+    // ESPHome's web_server answers an unknown path with 404 only in recent
+    // versions or with captive_portal; otherwise it closes the connection
+    // without a reply, which fetch reports as a network error (TypeError). So a
+    // read that fails like that while the event stream is up also means that
+    // dashboard_storage is missing. One retry rules out a passing network error;
+    // before the stream connects, the retry waits for it.
+    async _loadDashboardConfig(retry = true) {
       try {
-        const saved = await this._adapter.getDashboardConfig();
-        if (saved === null) return;
-        if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-        this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, saved);
+        const { available, config } = await this._adapter.getDashboardConfig();
+        if (!available) this._setStorageMissing();
+        if (!config) return;
+        this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
         this._applyDashboardConfig();
         this._renderEditor();
       } catch (error) {
+        if (error?.name !== "TypeError" || !this._adapter) return;
+        if (!this._online) this._configRetry = retry;
+        else if (retry) this._loadDashboardConfig(false);
+        else this._setStorageMissing();
       }
+    }
+    // The editor still previews changes, but warns and does not offer to save.
+    _setStorageMissing() {
+      if (!this._storageAvailable) return;
+      this._storageAvailable = false;
+      this._renderEditor();
     }
     _renderEditor() {
       if (!this._editor) return;
@@ -2188,7 +2222,8 @@
         this._registry.getAll(),
         (config) => this._saveDashboardConfig(config),
         (config) => this._previewDashboardConfig(config),
-        this._dashboardConfig !== this._savedConfig
+        this._dashboardConfig !== this._savedConfig,
+        this._storageAvailable
       );
     }
     _applyDashboardConfig() {
@@ -2203,7 +2238,14 @@
       if (!config) this._renderEditor();
     }
     async _saveDashboardConfig(config) {
-      const result = await this._adapter.saveDashboardConfig(config);
+      let result;
+      try {
+        result = await this._adapter.saveDashboardConfig(config);
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        if (error?.status === 404) this._setStorageMissing();
+        throw new Error(storageErrorMessage(error));
+      }
       this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
       this._applyDashboardConfig();
       this._renderEditor();
@@ -2362,6 +2404,11 @@
     }
     // Without connection the tiles cannot be used: they are dimmed and inert.
     _setConnection(connected, label2) {
+      this._online = connected;
+      if (connected && this._configRetry) {
+        this._configRetry = false;
+        this._loadDashboardConfig(false);
+      }
       this._status.className = "connection " + (connected ? "online" : "offline");
       this._status.lastElementChild.textContent = label2;
       if (this._sections) this._sections.inert = !connected;

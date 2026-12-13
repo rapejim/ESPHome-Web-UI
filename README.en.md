@@ -88,6 +88,7 @@ You do not need to flash an ESP to see the UI. `npm run dev` starts a local serv
 npm run dev                  # http://localhost:8080 with the minified files
 npm run dev -- --readable    # serve web/poc.js and web/poc.css
 npm run dev -- --frozen      # no periodic updates
+npm run dev -- --no-storage  # firmware without the dashboard_storage component
 ```
 
 Visual tests (Playwright) capture the dashboard on mobile (390×844), tablet (820×1180), laptop (1280×800) and desktop (1920×1080), in light and dark color schemes, and compare them with the reference screenshots in `tests/visual/__screenshots__/`. They need Chromium (`npx playwright install chromium`) and the Inter font installed, as in CI.

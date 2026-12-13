@@ -4,8 +4,8 @@ const assert = require("node:assert/strict");
 const { createDevServer, applyCommand, coverMotionTarget, stepCover } = require("../scripts/dev-server.js");
 const { createDemoDevice } = require("./fixtures/demo-device.js");
 
-async function withServer(run) {
-  const server = createDevServer({ frozen: true });
+async function withServer(run, options = {}) {
+  const server = createDevServer({ frozen: true, ...options });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
@@ -58,11 +58,22 @@ test("dev server keeps one simulated device per browser session", async () => {
 test("dev server stores the dashboard configuration in memory", async () => {
   await withServer(async (base) => {
     const request = await session(base);
-    assert.equal((await request("/dashboard-config")).status, 404);
+    const empty = await request("/dashboard-config");
+    assert.equal(empty.status, 200);
+    assert.deepEqual(await empty.json(), {});
     assert.equal((await request("/dashboard-config", { method: "POST", body: '{"title":"Demo"}' })).status, 202);
     assert.equal((await request("/dashboard-config", { method: "POST", body: '{"title":"Demo"}' })).status, 204);
     assert.deepEqual(await (await request("/dashboard-config")).json(), { title: "Demo" });
   });
+});
+
+test("dev server can simulate a firmware without dashboard_storage", async () => {
+  await withServer(async (base) => {
+    const request = await session(base);
+    // Like ESPHome's web_server: the connection closes without a reply.
+    await assert.rejects(request("/dashboard-config"), TypeError);
+    await assert.rejects(request("/dashboard-config", { method: "POST", body: "{}" }), TypeError);
+  }, { storage: false });
 });
 
 test("dev server answers like ESPHome: events have no detail endpoint", async () => {

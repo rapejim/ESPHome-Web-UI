@@ -31,8 +31,10 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
   class DashboardEditor extends HTMLElement{
     // onPreview(config) applies unsaved changes to the dashboard as they are
     // made; onPreview(null) goes back to the saved configuration. `changed`
-    // says that the config shown is such an unsaved preview.
-    setData(config,entities,onSave,onPreview,changed=false){this.config=config;this.entities=entities;this.onSave=onSave;this.onPreview=onPreview;this.changed=changed;this.render();}
+    // says that the config shown is such an unsaved preview. Without
+    // `storage` (no dashboard_storage in the firmware) changes can only be
+    // previewed: a notice explains why and saving and resetting are off.
+    setData(config,entities,onSave,onPreview,changed=false,storage=true){this.config=config;this.entities=entities;this.onSave=onSave;this.onPreview=onPreview;this.changed=changed;this.storage=storage;this.render();}
     field(label,control){const wrapper=h("label",{className:"editor-field"});wrapper.append(h("span",null,label),control);return wrapper;}
     render(){
       if(!this.config||!this.entities)return;
@@ -45,7 +47,10 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       details.addEventListener("toggle",()=>{if(!details.open&&!discard.disabled)this.onPreview?.(null);});
       details.append(h("summary",null,icon("tune")," Configurar dashboard"));
       const body=h("div",{className:"editor-body"});
-      body.append(h("p",{className:"editor-help"},"Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."));
+      body.append(this.storage?h("p",{className:"editor-help"},"Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."):h("div",{className:"editor-warning",role:"note"},
+        h("strong",null,"Este dispositivo no tiene el componente dashboard_storage."),
+        h("p",null,"Los cambios se ven en vista previa, pero no se pueden guardar. Añade dashboard_storage: al YAML (solo ESP32) y vuelve a instalar el firmware."),
+        h("a",{href:"https://github.com/rapejim/ESPHome-Web-UI/wiki",target:"_blank"},"Cómo añadirlo")));
       const name=h("input",{type:"text",maxLength:"48",className:"input",value:this.config.deviceName||""});
       const subtitle=h("input",{type:"text",maxLength:"64",className:"input",value:this.config.subtitle||""});
       const show=h("input",{type:"checkbox",checked:this.config.showUnconfiguredEntities!==false});
@@ -107,7 +112,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const size=h("span",{className:"editor-size"},usage,h("span",{className:"info-wrap"},info,tip));
       const save=h("button",{type:"button",className:"button primary"},"Guardar cambios");
       const discard=h("button",{type:"button",className:"button secondary",disabled:!this.changed,onclick:()=>this.onPreview?.(null)},"Descartar");
-      const reset=h("button",{type:"button",className:"button danger"},"Restablecer");
+      const reset=h("button",{type:"button",className:"button danger",disabled:!this.storage},"Restablecer");
       const status=h("span",{className:"editor-status","aria-live":"polite"});
       footer.append(size,status,reset,discard,save);body.append(footer);details.append(body);
       // The group list offers the groups of the entity's domain and the one
@@ -141,7 +146,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const updateSize=()=>{
         const bytes=new TextEncoder().encode(JSON.stringify(buildConfig())).length;
         usage.textContent="Espacio usado: "+Math.ceil(bytes*100/CONFIG_LIMIT)+" %";tip.textContent=bytes+" / "+CONFIG_LIMIT+" bytes";
-        size.classList.toggle("over-limit",bytes>CONFIG_LIMIT);save.disabled=bytes>CONFIG_LIMIT;
+        size.classList.toggle("over-limit",bytes>CONFIG_LIMIT);save.disabled=!this.storage||bytes>CONFIG_LIMIT;
       };
       // Every change is previewed on the dashboard; Descartar undoes it.
       const changed=()=>{updateSize();discard.disabled=false;this.onPreview?.(buildConfig());};
@@ -188,14 +193,14 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
         save.disabled=true;status.textContent="Guardando…";
         try{await this.onSave(buildConfig());status.textContent="Guardado correctamente.";}
         catch(error){status.textContent=error.message||"No se pudo guardar.";}
-        save.disabled=false;
+        updateSize();
       });
       reset.addEventListener("click",async()=>{
         if(typeof globalThis.confirm==="function"&&!globalThis.confirm("Se perderán los cambios personalizados y se recuperará la configuración incluida en el firmware. ¿Continuar?"))return;
         reset.disabled=true;save.disabled=true;status.textContent="Restableciendo…";
         try{await this.onSave({});status.textContent="Configuración de fábrica restaurada.";}
         catch(error){status.textContent=error.message||"No se pudo restablecer.";}
-        reset.disabled=false;save.disabled=false;
+        reset.disabled=!this.storage;updateSize();
       });
       this.replaceChildren(details);updateSize();
     }

@@ -12,8 +12,7 @@ async function openDashboard(page, colorScheme) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
-    // A device without saved dashboard configuration answers 404, as the ESP does.
-    if (message.type() === "error" && !/status of 404/.test(message.text())) errors.push(message.text());
+    if (message.type() === "error") errors.push(message.text());
   });
   await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(FIXED_TIME);
@@ -261,6 +260,35 @@ test("the editor previews changes live, discards them and has a balanced footer"
   await expect(top).toHaveAttribute("aria-valuetext", "Sí");
   await expect(page.locator("#device-actions").getByLabel("Señal WiFi")).toHaveCount(1);
 });
+
+// ESPHome's web_server answers the unknown path with 404 (recent versions or
+// captive_portal) or closes the connection without a reply.
+for (const answer of ["404", "closed"]) {
+  test(`without dashboard_storage the editor previews changes but cannot save (${answer})`, async ({ page }, testInfo) => {
+    const calls = [];
+    await page.route("**/dashboard-config", (route) => {
+      calls.push(route.request().method());
+      return answer === "404" ? route.fulfill({ status: 404, body: "" }) : route.abort("connectionclosed");
+    });
+    const errors = await openDashboard(page, "dark");
+    await page.getByText("Configurar dashboard").click();
+    const notice = page.getByRole("note");
+    await expect(notice).toContainText("Este dispositivo no tiene el componente dashboard_storage.");
+    await expect(notice.getByRole("link", { name: "Cómo añadirlo" })).toHaveAttribute("href", /\/wiki/);
+    const footer = page.locator(".editor-footer");
+    await expect(footer.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+    await expect(footer.getByRole("button", { name: "Restablecer" })).toBeDisabled();
+    await page.locator(".editor-field", { hasText: "Nombre del panel" }).locator("input").fill("Casa");
+    await expect(page.locator("#device-title")).toHaveText("Casa");
+    await expect(footer.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+    if (answer === "404") await expect(notice).toHaveScreenshot(`storage-missing-${testInfo.project.name}.png`);
+    // The read and, after a closed connection, its one retry; never a save.
+    expect(calls).toEqual(answer === "404" ? ["GET"] : ["GET", "GET"]);
+    // Only the browser's own lines for the failed request; nothing from the UI.
+    expect(errors.filter((text) => !/status of 404|ERR_CONNECTION_CLOSED|ERR_EMPTY_RESPONSE/.test(text))).toEqual([]);
+    await expect(page.locator("#feedback")).toHaveText("");
+  });
+}
 
 test("the log filters by level, pauses and opens as a bottom sheet on phones", async ({ page }, testInfo) => {
   await openDashboard(page, "dark");

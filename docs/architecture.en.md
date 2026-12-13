@@ -139,9 +139,11 @@ Declarative configuration is defined in `web/src/dashboard-config.js`. Each enti
 The editor allows these settings to be changed in the browser. Custom configuration is stored as JSON through `/dashboard-config`; the body is limited to 4096 bytes (`MAX_CONFIG_SIZE` in the component and `CONFIG_LIMIT` in `dashboard-config.js`, which must match). The endpoint uses ESPHome's HTTP server and authentication/origin middleware. No additional HTTP server or filesystem is added.
 
 The `dashboard_storage` component (ESP32 only) keeps the configuration in its own NVS namespace (`dashboard_ui`, key `config`) with the exact JSON size and does not hold it in RAM:
-- `GET` reads the blob from NVS, sends it and frees the memory.
+- `GET` reads the blob from NVS, sends it and frees the memory. While nothing is saved it answers `200` with `{}`.
 - `POST` allocates a buffer the size of the body only for the duration of the request, validates it (JSON object and length) and writes it with `nvs_set_blob`. It answers 202 when saved, 204 when unchanged, 400 when invalid and 500 when the write fails.
 - The ESP-IDF web server runs `handleBody` and `handleRequest` of one request back to back on its own task, so no state is shared with the main loop.
+- If `GET /dashboard-config` answers `404`, or the connection closes without a reply while the event stream is up (after one retry), the firmware lacks the component (left out of the YAML, or the board is not an ESP32). That is what the `web_server` itself does with an unknown path: recent versions or `captive_portal` answer `404`, others close the connection. The UI then opens the editor in preview only, with a notice and “Guardar” and “Restablecer” disabled. `npm run dev -- --no-storage` simulates this case.
+- Save failures show distinct messages: offline, `400` (invalid or over 4 KB), `500` (memory write error) and `404` (component missing).
 - The configuration saved by versions up to 0.36.0 (a 768-byte ESPHome preference) is not migrated: the project had not been distributed yet.
 
 Entity settings are saved with one-letter keys (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`), which `mergeDashboardConfig` turns into the long names used in memory. `npm run test:native` compiles the component on the host against a simulated NVS and web server (`tests/native/`) and tests reading, saving and limits.

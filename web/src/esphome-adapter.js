@@ -9,6 +9,18 @@ class ESPHomeRequestError extends Error {
     }
   }
 
+  // Plain-language reason for a failed save or reset of the dashboard
+  // configuration, so a missing component, a lost connection and an error of
+  // the device itself read differently.
+  function storageErrorMessage(error) {
+    const status = error?.status;
+    return status === 404 ? "Falta el componente dashboard_storage: no se puede guardar."
+      : status === 400 ? "Configuración no válida o mayor de 4 KB."
+      : status === 500 ? "El dispositivo no pudo escribirla en su memoria."
+      : status ? `Error del dispositivo (HTTP ${status}).`
+      : "Sin conexión con el dispositivo.";
+  }
+
   function entityPath(entityId) {
     if (typeof entityId !== "string" || !entityId.includes("/") || entityId.split("/").some((part) => !part)) {
       throw new TypeError("El identificador de entidad no es válido.");
@@ -72,10 +84,14 @@ class ESPHomeRequestError extends Error {
       }
     }
 
+    // Resolves to { available, config }. The component answers 200 {} while
+    // nothing is saved (config null), so a 404 is the web server's own answer
+    // to an unknown path: the firmware has no dashboard_storage component.
     async getDashboardConfig() {
       const response = await this._request("/dashboard-config", { method: "GET", cache: "no-store" });
-      if (response.status === 404) return null;
-      return this._readJson(response, "Leer configuración del dashboard");
+      if (response.status === 404) return { available: false, config: null };
+      const config = await this._readJson(response, "Leer configuración del dashboard");
+      return { available: true, config: Object.keys(config).length ? config : null };
     }
 
     async saveDashboardConfig(config) {
@@ -121,4 +137,4 @@ class ESPHomeRequestError extends Error {
     }
   }
 
-  export { ESPHomeAdapter, ESPHomeRequestError };
+  export { ESPHomeAdapter, ESPHomeRequestError, storageErrorMessage };

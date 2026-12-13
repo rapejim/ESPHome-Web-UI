@@ -8,6 +8,7 @@
 //   npm run dev                  # minified files from web/dist, live updates
 //   npm run dev -- --readable    # readable web/poc.js and web/poc.css
 //   npm run dev -- --frozen      # no periodic updates (used by visual tests)
+//   npm run dev -- --no-storage  # firmware without the dashboard_storage component
 //   npm run dev -- --port 9000
 const fs = require("node:fs");
 const http = require("node:http");
@@ -104,7 +105,7 @@ function createSession() {
   return { demo: createDemoDevice(), clients: new Set(), dashboardConfig: null, motions: new Map() };
 }
 
-function createDevServer({ readable = false, frozen = false } = {}) {
+function createDevServer({ readable = false, frozen = false, storage = true } = {}) {
   const sessions = new Map();
   let sessionCounter = 0;
   const assets = readable
@@ -150,11 +151,14 @@ function createDevServer({ readable = false, frozen = false } = {}) {
       for (const line of demo.logs) send(res, "log", line);
       return;
     }
+    // Without the component, ESPHome's web_server (without captive_portal)
+    // closes the connection on this unknown path without replying.
+    if (!storage && pathname === "/dashboard-config") return req.socket.destroy();
     if (pathname === "/dashboard-config") {
       if (req.method === "GET") {
-        if (!session.dashboardConfig) { res.writeHead(404); return res.end(); }
+        // Like dashboard_storage: an empty object while nothing is saved.
         res.writeHead(200, { "Content-Type": "application/json" });
-        return res.end(session.dashboardConfig);
+        return res.end(session.dashboardConfig || "{}");
       }
       if (req.method === "POST") {
         let body = "";
@@ -235,7 +239,7 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const portIndex = args.indexOf("--port");
   const port = portIndex >= 0 ? Number(args[portIndex + 1]) : Number(process.env.PORT) || 8080;
-  const server = createDevServer({ readable: args.includes("--readable"), frozen: args.includes("--frozen") });
+  const server = createDevServer({ readable: args.includes("--readable"), frozen: args.includes("--frozen"), storage: !args.includes("--no-storage") });
   server.listen(port, "127.0.0.1", () => console.log(`ESPHome Web UI dev server: http://localhost:${port}/`));
 }
 

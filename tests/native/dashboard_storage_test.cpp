@@ -68,11 +68,13 @@ int main() {
     AsyncWebServerRequest other(HTTP_GET, "/dashboard");
     CHECK(!storage.canHandle(&other));
   }
-  // Nothing saved yet.
+  // Nothing saved yet: an empty object, not a 404 (which means "component missing").
   {
     reset();
     auto storage = make();
-    CHECK(get(storage).status == 404);
+    const auto response = get(storage);
+    CHECK(response.status == 200);
+    CHECK(response.body == "{}");
   }
   // A 4 KB configuration is saved, survives a restart and is read again.
   {
