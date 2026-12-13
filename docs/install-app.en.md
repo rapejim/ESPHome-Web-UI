@@ -18,8 +18,8 @@ There is no service worker either: it also requires a secure origin, and the int
 |---|---|---|
 | iPhone / iPad (Safari) | Share → “Add to Home Screen”. On iOS 26, “Open as Web App” is on by default. | Yes. |
 | Mac (Safari 17+) | File → “Add to Dock”. | Yes. |
-| Android (Chrome) | Menu → “Add to Home screen”. | It is not installed as an app; the shortcut may open as a browser tab. To install it, use the setting below. |
-| Windows / macOS / Linux (Chrome, Edge) | Menu → “Cast, save and share” → “Install page as app”. | Without the setting below, Chrome does not see it as an installable app; the manual option may not be available. |
+| Android (Chrome, Brave…) | Menu → “Install app” or “Add to Home screen”. | It only creates a shortcut that opens the address in the full browser, even with the setting below. HTTPS is needed to get a standalone app. |
+| Windows / macOS / Linux (Chrome, Edge) | Menu → “Cast, save and share” → “Install page as app”. | Only with the setting below; without it, the browser does not offer to install. |
 | Any, behind an HTTPS proxy | The browser's install option. | Not applicable: with HTTPS it installs everywhere. |
 
 ### Chrome and Edge: treating the ESP as a secure origin
@@ -34,7 +34,18 @@ The setting only affects that browser and the listed addresses. Use it only with
 
 ### With HTTPS
 
-If you reach the ESP through a reverse proxy with HTTPS (Caddy, Nginx, the Home Assistant add-on…), the interface installs in any browser without settings.
+If you reach the ESP through a reverse proxy with HTTPS (Nginx Proxy Manager, Caddy, the Home Assistant add-on…), the interface installs in any browser without settings.
+
+Over HTTPS, Chrome and Edge send more headers than over HTTP (`sec-ch-ua*`, `sec-fetch-*`) and the proxy adds its own (`X-Forwarded-*`, `X-Real-IP`). Together they exceed the 1024 bytes ESPHome allows by default, and the ESP answers `431` with the text “Header fields are too long”. Raise the limit in the YAML, as the examples do:
+
+```yaml
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_HTTPD_MAX_REQ_HDR_LEN: "4096"
+```
+
+It reserves no fixed memory: ESP-IDF grows the buffer in 128-byte blocks to the real size of the headers and frees it after each request.
 
 ## Authentication
 
