@@ -152,4 +152,4 @@ Los ajustes de cada entidad se guardan con claves de una letra (`v`, `l`, `d`, `
 - Implementación específica de todos los dominios ESPHome y de todas las capacidades de cada plataforma.
 - HTTPS y autenticación propia.
 - Home Assistant como backend.
-- Publicación estable y decisión final de licencia.
+- Publicación estable.

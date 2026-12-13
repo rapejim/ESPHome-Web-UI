@@ -151,4 +151,4 @@ Entity settings are saved with one-letter keys (`v`, `l`, `d`, `s`, `g`, `o`, `p
 - Domain-specific implementation for every ESPHome domain and every platform capability.
 - HTTPS and custom authentication.
 - Home Assistant as a backend.
-- Stable release and final license decision.
+- Stable release.

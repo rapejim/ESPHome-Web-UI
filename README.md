@@ -117,4 +117,6 @@ El español es el idioma principal del proyecto. Los documentos en inglés se ma
 
 ## Licencia
 
-Pendiente de decidir antes de la primera versión pública.
+Este proyecto se distribuye bajo la [Mozilla Public License 2.0](LICENSE) (MPL-2.0).
+
+Puedes usarlo, modificarlo y redistribuirlo, también dentro de firmwares y proyectos con otras licencias, incluidos los cerrados. A cambio, si distribuyes versiones modificadas de los archivos de este proyecto, esos archivos deben seguir bajo la MPL-2.0 y su código fuente debe estar disponible. Los archivos nuevos que añadas por tu cuenta pueden llevar la licencia que prefieras.
