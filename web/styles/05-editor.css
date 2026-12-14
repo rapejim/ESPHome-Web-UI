@@ -16,7 +16,7 @@
 .editor-subsection-content { padding: 10px; border-top: 1px solid var(--bd); }
 /* Entity and group cards: as many per row as fit; entity fields in auto
    columns inside. */
-.editor-entities, .editor-groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.editor-entities, .editor-groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
 .editor-entity { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); align-items: start; gap: 8px 10px; padding: 10px; }
 .editor-entity-head, .editor-entity-group { grid-column: 1 / -1; }
 .editor-entity-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

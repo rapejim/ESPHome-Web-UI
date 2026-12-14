@@ -20,7 +20,8 @@ function duration(s) {
 }
 const list = (value) => Array.isArray(value) ? value.filter((x) => typeof x === "string") : [];
 // Editable date and time values: ESPHome sends them in `value`.
-const datetime = (kind, input, fallback) => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size: "2x1", input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
+// A date or a time fits one column; a date and time needs two.
+const datetime = (kind, input, fallback, size = "1x1") => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size, input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
 
 const DOMAINS = {
   // ESPHome sends the state already formatted ("22.4 °C"); the unit is shown
@@ -68,7 +69,7 @@ const DOMAINS = {
   // Valve: like a cover; position (0-1) only when the valve reports it.
   valve: { kind: "valve", control: ["actions", "range"], actions: [["open", T.open], ["stop", T.stop], ["close", T.close]], rangeParam: "position", rangeLabel: T.position, read(e) {
     const a = e.attributes || {}, moving = a.current_operation === "OPENING" || a.current_operation === "CLOSING", position = num(a.position), closed = upper(e) === "CLOSED";
-    return { name: nameOf(e, T.valveName), active: !closed, size: position === null ? "2x1" : "2x2",
+    return { name: nameOf(e, T.valveName), active: !closed, size: "2x1",
       state: moving ? (a.current_operation === "OPENING" ? T.opening : T.closing) : closed ? T.isClosed : position === null ? T.isOpen : T.openAt(Math.round(position * 100)),
       primary: moving ? "stop" : null, disabled: moving ? [] : ["stop"],
       range: { value: position, min: 0, max: 1, step: 0.01, format: (n) => Math.round(n * 100) + " %" } };
@@ -80,7 +81,7 @@ const DOMAINS = {
   } },
   date: datetime("date", "date", T.dateName),
   time: datetime("time", "time", T.timeName),
-  datetime: datetime("datetime", "datetime-local", T.dateTime),
+  datetime: datetime("datetime", "datetime-local", T.dateTime, "2x1"),
   // Event: the last event type, which ESPHome sends when the event fires.
   // No details request: ESPHome answers GET /event/… with 404 (handleRequest
   // has no event branch) and already sends device_class and event_types in
@@ -94,7 +95,7 @@ const DOMAINS = {
   alarm_control_panel: { kind: "alarm", control: "actions", code: true, actions: [["disarm", T.disarm], ["arm_home", ALARM.ARMED_HOME], ["arm_away", ALARM.ARMED_AWAY], ["arm_night", ALARM.ARMED_NIGHT]], read(e) {
     const s = upper(e);
     // The action matching the current state is disabled (ARMED_HOME -> arm_home).
-    return { name: nameOf(e, T.alarmName), state: ALARM[s] || s, active: s !== "DISARMED" && s in ALARM, size: "2x2",
+    return { name: nameOf(e, T.alarmName), state: ALARM[s] || s, active: s !== "DISARMED" && s in ALARM, size: "2x1",
       disabled: [s === "DISARMED" ? "disarm" : s.replace("ARMED_", "arm_").toLowerCase()] };
   } },
   water_heater: { kind: "heater", value: true, control: ["range", "options"], rangeParam: "target_temperature", rangeLabel: T.targetTemperature, optionParam: "mode", optionLabel: T.mode, decorate: (m) => [HEATER[m] || m], read(e) {

@@ -669,7 +669,7 @@
   function updateFanCard(card, e) {
     const v = card._view = getFanPresentation(e);
     card._entity = e;
-    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x2" : "1x1" });
+    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x1" : "1x1" });
     setToggle(card._power, v.isOn);
     card._speed.hidden = !v.supportsSpeed;
     card._oscRow.hidden = !v.supportsOscillation;
@@ -961,7 +961,7 @@
     return d ? `${d}d ${hours}h` : hours ? `${hours}h ${m}m` : `${m}m`;
   }
   var list3 = (value) => Array.isArray(value) ? value.filter((x) => typeof x === "string") : [];
-  var datetime = (kind, input, fallback) => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size: "2x1", input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
+  var datetime = (kind, input, fallback, size = "1x1") => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size, input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
   var DOMAINS2 = {
     // ESPHome sends the state already formatted ("22.4 °C"); the unit is shown
     // small next to the number, so it is removed from the value.
@@ -1019,7 +1019,7 @@
       return {
         name: nameOf(e, "Válvula"),
         active: !closed,
-        size: position === null ? "2x1" : "2x2",
+        size: "2x1",
         state: moving ? a.current_operation === "OPENING" ? "Abriendo…" : "Cerrando…" : closed ? "Cerrada" : position === null ? "Abierta" : openAt(Math.round(position * 100)),
         primary: moving ? "stop" : null,
         disabled: moving ? [] : ["stop"],
@@ -1033,7 +1033,7 @@
     } },
     date: datetime("date", "date", "Fecha"),
     time: datetime("time", "time", "Hora"),
-    datetime: datetime("datetime", "datetime-local", "Fecha y hora"),
+    datetime: datetime("datetime", "datetime-local", "Fecha y hora", "2x1"),
     // Event: the last event type, which ESPHome sends when the event fires.
     // No details request: ESPHome answers GET /event/… with 404 (handleRequest
     // has no event branch) and already sends device_class and event_types in
@@ -1050,7 +1050,7 @@
         name: nameOf(e, "Alarma"),
         state: ALARM[s] || s,
         active: s !== "DISARMED" && s in ALARM,
-        size: "2x2",
+        size: "2x1",
         disabled: [s === "DISARMED" ? "disarm" : s.replace("ARMED_", "arm_").toLowerCase()]
       };
     } },
@@ -2198,7 +2198,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.41.2"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.41.3"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
