@@ -8,7 +8,7 @@ The interface works without any setup, but you can change names, groups, order a
 
 Click **Settings** in the navigation, or **Configure dashboard** at the bottom of the page.
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/editor-general.png" alt="Editor with the general settings" width="720">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/editor-general.png" alt="Editor with the general settings" width="720">
 
 Everything you change shows up at once on the dashboard (preview), but nothing is saved until you click **Save changes**.
 
@@ -22,7 +22,7 @@ Everything you change shows up at once on the dashboard (preview), but nothing i
 
 Expand **Entities** to see one sheet per entity of the device.
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/editor-entities.png" alt="Entity sheets in the editor" width="720">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/editor-entities.png" alt="Entity sheets in the editor" width="720">
 
 | Setting | What it does |
 | --- | --- |

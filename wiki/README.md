@@ -19,7 +19,7 @@ The screenshots come from the simulated device of `scripts/dev-server.js`:
 
 ```bash
 node scripts/wiki-screenshots.js            # wiki/images/es/
-node scripts/wiki-screenshots.js --lang en  # wiki/images/en/, once the English UI exists
+node scripts/wiki-screenshots.js --lang en  # wiki/images/en/
 ```
 
-They need Chromium and the Inter font, like the visual tests. The English pages use the Spanish screenshots until the interface is available in English.
+They need Chromium and the Inter font, like the visual tests. Spanish pages use `images/es/` and English pages `images/en/`. The demo device's entity names stay in Spanish in both, because they come from its YAML.

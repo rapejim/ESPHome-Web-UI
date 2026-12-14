@@ -21,6 +21,10 @@ La personalización del editor se guarda en la memoria del ESP con un componente
 - Usa el `web_server` **versión 2**, como los ejemplos.
 - Funciona igual con el ESPHome Dashboard, el complemento de Home Assistant o la línea de comandos.
 
+## Idioma
+
+La interfaz está en español y en inglés. El idioma se elige al compilar con el fichero de `js_include`: `ui.min.es.js` o `ui.min.en.js`. Cada firmware lleva un solo idioma, para no ocupar más memoria. Los nombres de las entidades son los de tu YAML, en el idioma en que los escribas.
+
 ## Navegadores
 
 Cualquier navegador actual: Chrome o Edge 111+, Firefox 113+ y Safari 16.2+ (todos de 2023 o posteriores), en ordenador, tablet o móvil.

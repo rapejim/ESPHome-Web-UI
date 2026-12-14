@@ -22,7 +22,7 @@ web_server:
   css_url: ""
   css_include: "esphome-web-ui/web/dist/ui.min.css"
   js_url: ""
-  js_include: "esphome-web-ui/web/dist/ui.min.js"
+  js_include: "esphome-web-ui/web/dist/ui.min.es.js"
   auth:
     type: digest
     username: admin
@@ -45,7 +45,7 @@ Si ya tienes un bloque `web_server:` u `ota:`, completa el tuyo en lugar de aña
 | `version: 2` | La versión del `web_server` sobre la que funciona la interfaz. |
 | `log: true` | Envía el registro del dispositivo a la interfaz. Con `false`, el panel de registro queda vacío. |
 | `css_url: ""` y `js_url: ""` | Evitan que la página cargue la interfaz de ESPHome desde Internet. |
-| `css_include` y `js_include` | Graban la interfaz dentro del firmware. Las rutas son relativas a la carpeta del YAML. |
+| `css_include` y `js_include` | Graban la interfaz dentro del firmware. Las rutas son relativas a la carpeta del YAML. El fichero de `js_include` elige el idioma: `ui.min.es.js` (español) o `ui.min.en.js` (inglés). |
 | `auth` | Usuario y contraseña que pide el navegador. Cámbialos. |
 | `dashboard_storage:` | Guarda la personalización del editor en la memoria del ESP. Solo existe para ESP32: en otras placas, quita esta línea y la de `external_components` (ver [[Requisitos y compatibilidad]]). |
 | `ota` con `platform: esphome` | Actualizaciones por Wi-Fi con su propia contraseña. Ver la nota de abajo. |

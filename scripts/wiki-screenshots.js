@@ -4,7 +4,7 @@
 // change. Needs the same Chromium and Inter font as the visual tests.
 //
 //   node scripts/wiki-screenshots.js            # writes wiki/images/es/
-//   node scripts/wiki-screenshots.js --lang en  # writes wiki/images/en/ (needs the English UI bundle)
+//   node scripts/wiki-screenshots.js --lang en  # writes wiki/images/en/
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { chromium } = require("@playwright/test");
@@ -13,6 +13,8 @@ const root = path.resolve(__dirname, "..");
 const args = process.argv.slice(2);
 const lang = args.includes("--lang") ? args[args.indexOf("--lang") + 1] : "es";
 const outDir = path.join(root, "wiki", "images", lang);
+// Interface texts the script clicks on, per language.
+const TEXT = { es: { entities: "Entidades", log: "Registro" }, en: { entities: "Entities", log: "Log" } }[lang];
 const FIXED_TIME = new Date("2026-01-15T10:30:00+01:00");
 
 function startServer(port, extra = []) {
@@ -73,7 +75,7 @@ async function main() {
     const editor = page.locator(".dashboard-editor");
     await editor.scrollIntoViewIfNeeded();
     await shot(editor, "editor-general.png");
-    await page.getByText("Entidades", { exact: true }).click();
+    await page.getByText(TEXT.entities, { exact: true }).click();
     await page.waitForTimeout(200);
     await shot(page, "editor-entities.png", { fullPage: true, clip: await pageBox(page, ".dashboard-editor", 760) });
     await page.context().close();
@@ -88,7 +90,7 @@ async function main() {
 
     page = await open(browser, 4180, { width: 390, height: 844, scale: 2, scheme: "dark", touch: true });
     await shot(page, "dashboard-mobile-dark.png");
-    await page.getByRole("navigation").getByRole("button", { name: lang === "es" ? "Registro" : "Log" }).tap();
+    await page.getByRole("navigation").getByRole("button", { name: TEXT.log }).tap();
     await page.waitForTimeout(400);
     await shot(page, "log-mobile-dark.png");
     await page.context().close();

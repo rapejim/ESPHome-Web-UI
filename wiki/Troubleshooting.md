@@ -22,7 +22,7 @@ Find the symptom you see. Each section explains the likely cause and how to fix 
 
 ## The editor says dashboard_storage is missing
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/storage-missing.png" alt="Editor warning when dashboard_storage is missing" width="720">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/storage-missing.png" alt="Editor warning when dashboard_storage is missing" width="720">
 
 The firmware does not include the component that saves customizations. Everything works, but editor changes are only a preview and are lost when you reload.
 

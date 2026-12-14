@@ -13,13 +13,17 @@ What you need to use the interface, and what to expect from it.
 
 Editor customizations are stored in the ESP's memory by a component of this project, `dashboard_storage`, which only exists for ESP32. On other boards ESPHome rejects the configuration if you include it ("This feature is only available on esp32"), so it has to be removed. Without it the interface works the same: it shows every entity, they can be controlled as usual and the editor lets you preview changes, but it warns that they cannot be saved.
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/storage-missing.png" alt="Editor warning when dashboard_storage is missing" width="720">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/storage-missing.png" alt="Editor warning when dashboard_storage is missing" width="720">
 
 ## ESPHome
 
 - Tested with the **stable release** of ESPHome (2026.11 as of December 2026). Every change to the project compiles the examples with the current stable release.
 - It uses `web_server` **version 2**, like the examples.
 - It works the same with the ESPHome Dashboard, the Home Assistant add-on or the command line.
+
+## Language
+
+The interface is available in English and Spanish. The language is chosen at compile time with the `js_include` file: `ui.min.en.js` or `ui.min.es.js`. Each firmware carries a single language, to save memory. Entity names are the ones in your YAML, in whatever language you write them.
 
 ## Browsers
 

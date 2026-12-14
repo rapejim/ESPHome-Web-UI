@@ -18,7 +18,7 @@ Para la interfaz solo hacen falta dos carpetas:
 
 | Carpeta | Para qué |
 | --- | --- |
-| `web/dist/` | La interfaz (`ui.min.js` y `ui.min.css`) que se graba en el ESP. |
+| `web/dist/` | La interfaz que se graba en el ESP: los estilos (`ui.min.css`) y un fichero por idioma, `ui.min.es.js` (español) o `ui.min.en.js` (inglés). |
 | `components/dashboard_storage/` | El componente que guarda la personalización en el ESP. |
 
 ## 2. Elige un ejemplo
@@ -37,6 +37,7 @@ En el YAML del ejemplo:
 1. Sustituye `REPLACE_WITH_WIFI_SSID` y `REPLACE_WITH_WIFI_PASSWORD` por los datos de tu Wi-Fi.
 2. Cambia `username` y `password` de `web_server` → `auth`. Son el usuario y la contraseña que pedirá el navegador.
 3. Cambia la `password` de `ota`, que protege las actualizaciones por red.
+4. Los ejemplos muestran la interfaz en español. Para tenerla en inglés, cambia `js_include` a `ui.min.en.js`. Cada firmware lleva un solo idioma.
 
 > ⚠️ No dejes las contraseñas de ejemplo en un dispositivo real.
 
@@ -59,7 +60,8 @@ El Dashboard solo muestra los YAML que están directamente en su carpeta de conf
        └── web/
            └── dist/
                ├── ui.min.css
-               └── ui.min.js
+               ├── ui.min.en.js
+               └── ui.min.es.js
    ```
 
 2. Copia el ejemplo elegido como `/config/esphome/mi-dispositivo.yaml`.
@@ -74,7 +76,7 @@ El Dashboard solo muestra los YAML que están directamente en su carpeta de conf
    web_server:
      # …
      css_include: "esphome-web-ui/web/dist/ui.min.css"
-     js_include: "esphome-web-ui/web/dist/ui.min.js"
+     js_include: "esphome-web-ui/web/dist/ui.min.es.js"
    ```
 
 4. En el Dashboard, abre el dispositivo y pulsa **Install**. La primera vez, conecta la placa por USB al ordenador o al servidor de Home Assistant y elige la opción de USB. Las siguientes veces se actualiza por Wi-Fi.

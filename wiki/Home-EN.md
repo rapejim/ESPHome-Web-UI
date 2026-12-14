@@ -5,11 +5,9 @@
 A modern web interface for your ESPHome devices. It replaces the page that ESPHome's `web_server` ships with, and the ESP32 serves it by itself: no Internet, external servers or Home Assistant needed.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-laptop-light.png" alt="The UI on a laptop, light theme" width="68%">
-  <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-mobile-dark.png" alt="The UI on a phone, dark theme" width="22%">
+  <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-laptop-light.png" alt="The UI on a laptop, light theme" width="68%">
+  <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-mobile-dark.png" alt="The UI on a phone, dark theme" width="22%">
 </p>
-
-> ℹ️ The screenshots still show the interface in Spanish. They will be replaced once the English interface is released.
 
 ## Why use it
 

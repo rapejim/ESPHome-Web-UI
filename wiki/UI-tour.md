@@ -4,11 +4,11 @@
 
 A walk through each part of the screen. The screenshots use the project's demo device.
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-desktop-dark.png" alt="The interface on a large monitor, dark theme" width="900">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-desktop-dark.png" alt="The interface on a large monitor, dark theme" width="900">
 
 ## Header and top bar
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/top-bar.png" alt="Header with the device name and the top bar" width="900">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/top-bar.png" alt="Header with the device name and the top bar" width="900">
 
 - **Device name and subtitle.** By default, the ESPHome name (`friendly_name`); you can change them in the [[editor|Customize the dashboard]].
 - **Device metrics:** Wi-Fi signal, uptime, internal temperature… They appear on their own if the YAML has those sensors as diagnostic (see [[Add the UI to an existing device]]).
@@ -41,7 +41,7 @@ When you use a control, the card and the control show that the command is on its
 
 ## Device log
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/log-mobile-dark.png" alt="Log open as a bottom sheet on a phone" width="320">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/log-mobile-dark.png" alt="Log open as a bottom sheet on a phone" width="320">
 
 The ESP's messages arrive in real time, just like in the ESPHome log.
 
@@ -64,6 +64,6 @@ Shows the version of the interface installed on the ESP. Include it if you [repo
 
 | Phone | Tablet | Laptop |
 | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-mobile-dark.png" alt="Phone" width="200"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-tablet-light.png" alt="Tablet" width="280"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-laptop-light.png" alt="Laptop" width="400"> |
+| <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-mobile-dark.png" alt="Phone" width="200"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-tablet-light.png" alt="Tablet" width="280"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-laptop-light.png" alt="Laptop" width="400"> |
 
 The interface can also be installed as an app, with its own window and icon: [Install the interface as an app](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/install-app.en.md).

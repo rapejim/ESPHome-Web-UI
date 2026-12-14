@@ -18,7 +18,7 @@ The interface only needs two folders:
 
 | Folder | What for |
 | --- | --- |
-| `web/dist/` | The interface (`ui.min.js` and `ui.min.css`) that is flashed to the ESP. |
+| `web/dist/` | The interface that is flashed to the ESP: the styles (`ui.min.css`) and one file per language, `ui.min.en.js` (English) or `ui.min.es.js` (Spanish). |
 | `components/dashboard_storage/` | The component that saves your customizations on the ESP. |
 
 ## 2. Pick an example
@@ -37,6 +37,7 @@ In the example YAML:
 1. Replace `REPLACE_WITH_WIFI_SSID` and `REPLACE_WITH_WIFI_PASSWORD` with your Wi-Fi details.
 2. Change `username` and `password` under `web_server` → `auth`. The browser will ask for them.
 3. Change the `password` under `ota`, which protects over-the-air updates.
+4. The examples show the interface in Spanish. For English, change `js_include` to `ui.min.en.js` (`../web/dist/ui.min.en.js` in the example). Each firmware carries a single language.
 
 > ⚠️ Never keep the example passwords on a real device.
 
@@ -59,7 +60,8 @@ The Dashboard only lists the YAML files that sit directly in its configuration f
        └── web/
            └── dist/
                ├── ui.min.css
-               └── ui.min.js
+               ├── ui.min.en.js
+               └── ui.min.es.js
    ```
 
 2. Copy the chosen example as `/config/esphome/my-device.yaml`.
@@ -74,7 +76,7 @@ The Dashboard only lists the YAML files that sit directly in its configuration f
    web_server:
      # …
      css_include: "esphome-web-ui/web/dist/ui.min.css"
-     js_include: "esphome-web-ui/web/dist/ui.min.js"
+     js_include: "esphome-web-ui/web/dist/ui.min.en.js"
    ```
 
 4. In the Dashboard, open the device and click **Install**. The first time, plug the board into your computer or the Home Assistant server over USB and choose the USB option. After that it updates over Wi-Fi.
@@ -87,7 +89,7 @@ From the project's root folder, with the board plugged in over USB:
 esphome run examples/esp32-basic.yaml
 ```
 
-No paths need changing here: the example already points to `../components` and `../web/dist/`.
+No paths need changing here: the example already points to `../components` and `../web/dist/`. For the English interface, remember the last point of step 3.
 
 ## 5. Open the interface
 
@@ -95,7 +97,7 @@ Once the ESP joins your Wi-Fi, find its IP address in the ESPHome log (`IP Addre
 
 You should see something like this:
 
-<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-laptop-light.png" alt="The interface with the example entities" width="720">
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-laptop-light.png" alt="The interface with the example entities" width="720">
 
 ## What to check
 
