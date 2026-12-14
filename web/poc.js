@@ -164,6 +164,33 @@
   };
   var icon = (name) => svg(ICONS[name]);
 
+  // web/src/i18n/es.js
+  var LANG = "es";
+  var detailsError = (name, message) => `No se pudieron cargar las capacidades de ${name}: ${message}`;
+  var sendError = (message) => `No se ha podido enviar la orden: ${message}`;
+  var deviceError = (status) => `Error del dispositivo (HTTP ${status}).`;
+  var badJsonResponse = (operation) => `${operation}: respuesta JSON no válida.`;
+  var badComponent = (domain) => `El componente "${domain}" debe implementar create(), update() y dispose().`;
+  var groupOrder = (name) => `Orden de ${name}`;
+  var topChoices = ["Sí", "Auto", "No"];
+  var spaceUsed = (percent3) => `Espacio usado: ${percent3} %`;
+  var logPending = (count) => `En pausa · ${count} pendientes`;
+  var levelNames = ["Error", "Aviso", "Info", "Depuración", "Detalle"];
+  var themeLabels = { auto: "Auto", light: "Claro", dark: "Oscuro" };
+  var themeNames = { auto: "automático", light: "claro", dark: "oscuro" };
+  var themeAria = (theme) => `Tema ${theme}. Cambiar tema`;
+  var themeTitle = (theme) => `Tema: ${theme}`;
+  var confirmPress = (name) => `¿${name}?`;
+  var confirmAction = (action, name) => `¿${action} ${name}?`;
+  var openAt = (percent3) => `Abierta · ${percent3} %`;
+  var assumed = (state) => `${state} (estado estimado)`;
+  var positionAt = (percent3) => `Posición: ${percent3} %`;
+  var lockStates = { LOCKED: "Bloqueada", UNLOCKED: "Desbloqueada", JAMMED: "Atascada", LOCKING: "Bloqueando…", UNLOCKING: "Desbloqueando…", OPENING: "Abriendo…", OPEN: "Abierta" };
+  var alarmStates = { DISARMED: "Desarmada", ARMED_HOME: "En casa", ARMED_AWAY: "Ausente", ARMED_NIGHT: "Noche", ARMED_VACATION: "Vacaciones", PENDING: "Pendiente", ARMING: "Armando…", DISARMING: "Desarmando…", TRIGGERED: "¡Disparada!" };
+  var updateStates = { "NO UPDATE": "Al día", "UPDATE AVAILABLE": "Actualización disponible", INSTALLING: "Instalando…" };
+  var heaterModes = { OFF: "Apagado", ECO: "Eco", ELECTRIC: "Eléctrico", PERFORMANCE: "Rendimiento", HIGH_DEMAND: "Alta demanda", HEAT_PUMP: "Bomba de calor", GAS: "Gas" };
+  var climateLabels = { HEATING: "Calentando", COOLING: "Enfriando", IDLE: "En reposo", DRYING: "Deshumidificando", FAN: "Ventilando", OFF: "Apagado", HEAT: "Calor", COOL: "Frío", AUTO: "Automático", HEAT_COOL: "Calor / frío", FAN_ONLY: "Solo ventilador", DRY: "Deshumidificar", ON: "Encendido", LOW: "Bajo", MEDIUM: "Medio", HIGH: "Alto", MIDDLE: "Intermedio", FOCUS: "Dirigido", DIFFUSE: "Difuso", QUIET: "Silencioso", BOTH: "Ambos", VERTICAL: "Vertical", HORIZONTAL: "Horizontal", NONE: "Ninguno", ECO: "Eco", AWAY: "Ausente", BOOST: "Potencia", COMFORT: "Confort", HOME: "Casa", SLEEP: "Sueño", ACTIVITY: "Actividad" };
+
   // web/src/option-control.js
   var sequence = 0;
   function dropdown(title, decorate2 = (value) => [value]) {
@@ -510,7 +537,7 @@
     return params;
   }
   var percent = (value) => Math.round(value / 2.55) + " %";
-  var TRANSITIONS = [["0", "Instantánea"], ["0.1", "0,1 s"], ["0.3", "0,3 s"], ["0.5", "0,5 s"], ["1", "1 s"], ["2", "2 s"], ["5", "5 s"], ["10", "10 s"]];
+  var TRANSITIONS = ["0", "0.1", "0.3", "0.5", "1", "2", "5", "10"].map((value) => [value, +value ? Number(value).toLocaleString("es-ES") + " s" : "Instantánea"]);
   var effectLabel = (value) => [value === "None" ? "Ninguno" : value];
   function createLightCard(entity, onCommand) {
     const card = createTile(entity, "light-card", { body: true });
@@ -655,7 +682,7 @@
   // web/src/climate-component.js
   var list2 = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.length))] : [];
   var number = num;
-  var LABELS = { HEATING: "Calentando", COOLING: "Enfriando", IDLE: "En reposo", DRYING: "Deshumidificando", FAN: "Ventilando", OFF: "Apagado", HEAT: "Calor", COOL: "Frío", AUTO: "Automático", HEAT_COOL: "Calor / frío", FAN_ONLY: "Solo ventilador", DRY: "Deshumidificar", ON: "Encendido", LOW: "Bajo", MEDIUM: "Medio", HIGH: "Alto", MIDDLE: "Intermedio", FOCUS: "Dirigido", DIFFUSE: "Difuso", QUIET: "Silencioso", BOTH: "Ambos", VERTICAL: "Vertical", HORIZONTAL: "Horizontal", NONE: "Ninguno", ECO: "Eco", AWAY: "Ausente", BOOST: "Potencia", COMFORT: "Confort", HOME: "Casa", SLEEP: "Sueño", ACTIVITY: "Actividad" };
+  var LABELS = climateLabels;
   function getClimatePresentation(entity) {
     const a = entity.attributes || {}, modes = list2(a.modes), fanModes = list2([...a.fan_modes || [], ...a.custom_fan_modes || []]), swingModes = list2(a.swing_modes), presets = list2([...a.presets || [], ...a.custom_presets || []]);
     const low = number(a.target_temperature_low), high = number(a.target_temperature_high), target = number(a.target_temperature);
@@ -726,7 +753,7 @@
     let status = { OPENING: "Abriendo", CLOSING: "Cerrando" }[operation];
     if (!status) {
       const name = { OPEN: "Abierta", CLOSED: "Cerrada" }[state];
-      status = assumedState && name ? name + " (estado estimado)" : supportsPosition ? "Posición: " + Math.round(unit(position) * 100) + " %" : name || "Estado desconocido";
+      status = assumedState && name ? assumed(name) : supportsPosition ? positionAt(Math.round(unit(position) * 100)) : name || "Estado desconocido";
     }
     return {
       name: entity.name || entity.objectId || "Persiana",
@@ -788,7 +815,7 @@
   }
 
   // web/src/entity-engine.js
-  var ask = (label2, name) => typeof confirm !== "function" || confirm(`¿${label2} ${name}?`);
+  var ask = (label2, name) => typeof confirm !== "function" || confirm(confirmAction(label2, name));
   function rangeValue(value, min, max) {
     const n = num(value);
     return n === null ? null : clamp(n, num(min) ?? n, num(max) ?? n);
@@ -925,10 +952,10 @@
   var unitOf = (a) => typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : typeof a.uom === "string" ? a.uom : "";
   var text2 = (value) => value == null || value === "" ? "—" : String(value);
   var upper = (e) => String(e.state ?? e.attributes?.state ?? "").toUpperCase();
-  var LOCK2 = { LOCKED: "Bloqueada", UNLOCKED: "Desbloqueada", JAMMED: "Atascada", LOCKING: "Bloqueando…", UNLOCKING: "Desbloqueando…", OPENING: "Abriendo…", OPEN: "Abierta" };
-  var ALARM = { DISARMED: "Desarmada", ARMED_HOME: "En casa", ARMED_AWAY: "Ausente", ARMED_NIGHT: "Noche", ARMED_VACATION: "Vacaciones", PENDING: "Pendiente", ARMING: "Armando…", DISARMING: "Desarmando…", TRIGGERED: "¡Disparada!" };
-  var UPDATE2 = { "NO UPDATE": "Al día", "UPDATE AVAILABLE": "Actualización disponible", INSTALLING: "Instalando…" };
-  var HEATER = { OFF: "Apagado", ECO: "Eco", ELECTRIC: "Eléctrico", PERFORMANCE: "Rendimiento", HIGH_DEMAND: "Alta demanda", HEAT_PUMP: "Bomba de calor", GAS: "Gas" };
+  var LOCK2 = lockStates;
+  var ALARM = alarmStates;
+  var UPDATE2 = updateStates;
+  var HEATER = heaterModes;
   function duration(s) {
     const d = Math.floor(s / 86400), hours = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
     return d ? `${d}d ${hours}h` : hours ? `${hours}h ${m}m` : `${m}m`;
@@ -993,7 +1020,7 @@
         name: nameOf(e, "Válvula"),
         active: !closed,
         size: position === null ? "2x1" : "2x2",
-        state: moving ? a.current_operation === "OPENING" ? "Abriendo…" : "Cerrando…" : closed ? "Cerrada" : position === null ? "Abierta" : `Abierta · ${Math.round(position * 100)} %`,
+        state: moving ? a.current_operation === "OPENING" ? "Abriendo…" : "Cerrando…" : closed ? "Cerrada" : position === null ? "Abierta" : openAt(Math.round(position * 100)),
         primary: moving ? "stop" : null,
         disabled: moving ? [] : ["stop"],
         range: { value: position, min: 0, max: 1, step: 0.01, format: (n) => Math.round(n * 100) + " %" }
@@ -1062,7 +1089,7 @@
     register(domain, component) {
       if (typeof domain !== "string" || !domain) throw new TypeError("El dominio debe ser una cadena no vacía.");
       if (!component || typeof component.create !== "function" || typeof component.update !== "function" || typeof component.dispose !== "function") {
-        throw new TypeError(`El componente "${domain}" debe implementar create(), update() y dispose().`);
+        throw new TypeError(badComponent(domain));
       }
       this.components.set(domain, { create: component.create, update: component.update, dispose: component.dispose, loadDetails: component.loadDetails === true });
       return this;
@@ -1216,7 +1243,7 @@
     return box;
   };
   var TOP = ["1", "", "0"];
-  var TOP_TEXT = ["Sí", "Auto", "No"];
+  var TOP_TEXT = topChoices;
   var triSwitch = (value) => {
     const input = h("input", { type: "range", min: "0", max: "2", step: "1", value: String(TOP.indexOf(value)), "aria-label": "Barra superior" });
     const sync = () => {
@@ -1263,7 +1290,7 @@
         { className: "editor-warning", role: "note" },
         h("strong", null, "Este dispositivo no tiene el componente dashboard_storage."),
         h("p", null, "Los cambios se ven en vista previa, pero no se pueden guardar. Añade dashboard_storage: al YAML (solo ESP32) y vuelve a instalar el firmware."),
-        h("a", { href: "https://github.com/rapejim/ESPHome-Web-UI/wiki", target: "_blank" }, "Cómo añadirlo")
+        h("a", { href: "https://github.com/rapejim/ESPHome-Web-UI/wiki/Soluci%C3%B3n-de-problemas#el-editor-avisa-de-que-falta-dashboard_storage", target: "_blank" }, "Cómo añadirlo")
       ));
       const name = h("input", { type: "text", maxLength: "48", className: "input", value: this.config.deviceName || "" });
       const subtitle = h("input", { type: "text", maxLength: "64", className: "input", value: this.config.subtitle || "" });
@@ -1380,7 +1407,7 @@
       };
       const updateSize = () => {
         const bytes = new TextEncoder().encode(JSON.stringify(buildConfig())).length;
-        usage.textContent = "Espacio usado: " + Math.ceil(bytes * 100 / CONFIG_LIMIT) + " %";
+        usage.textContent = spaceUsed(Math.ceil(bytes * 100 / CONFIG_LIMIT));
         tip.textContent = bytes + " / " + CONFIG_LIMIT + " bytes";
         size.classList.toggle("over-limit", bytes > CONFIG_LIMIT);
         save.disabled = !this.storage || bytes > CONFIG_LIMIT;
@@ -1395,9 +1422,9 @@
         groups.forEach((group, index) => {
           const card = h("div", { className: "editor-group" });
           const heading = h("div", { className: "editor-group-heading" });
-          const groupOrder = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(group.order ?? (index + 1) * 10), "aria-label": "Orden de " + group.title });
-          groupOrder.addEventListener("input", () => {
-            group.order = Math.max(0, Math.min(999, Number(groupOrder.value) || 0));
+          const groupOrder2 = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(group.order ?? (index + 1) * 10), "aria-label": groupOrder(group.title) });
+          groupOrder2.addEventListener("input", () => {
+            group.order = Math.max(0, Math.min(999, Number(groupOrder2.value) || 0));
             changed();
           });
           const remove = h("button", { type: "button", className: "button danger" }, "Eliminar");
@@ -1417,7 +1444,7 @@
             refreshGroupOptions();
             changed();
           });
-          heading.append(this.field("Nombre", title), this.field("Orden", groupOrder), remove);
+          heading.append(this.field("Nombre", title), this.field("Orden", groupOrder2), remove);
           const domainOptions = h("div", { className: "editor-domain-options" });
           domains.forEach((domain) => {
             const chip = domainChip(domain, group.domains.includes(domain), (checked) => {
@@ -1656,7 +1683,7 @@
   };
   function storageErrorMessage(error) {
     const status = error?.status;
-    return status === 404 ? "Falta el componente dashboard_storage: no se puede guardar." : status === 400 ? "Configuración no válida o mayor de 4 KB." : status === 500 ? "El dispositivo no pudo escribirla en su memoria." : status ? `Error del dispositivo (HTTP ${status}).` : "Sin conexión con el dispositivo.";
+    return status === 404 ? "Falta el componente dashboard_storage: no se puede guardar." : status === 400 ? "Configuración no válida o mayor de 4 KB." : status === 500 ? "El dispositivo no pudo escribirla en su memoria." : status ? deviceError(status) : "Sin conexión con el dispositivo.";
   }
   function entityPath(entityId) {
     if (typeof entityId !== "string" || !entityId.includes("/") || entityId.split("/").some((part) => !part)) {
@@ -1715,7 +1742,7 @@
         if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("JSON no válido");
         return value;
       } catch (error) {
-        const wrapped = new Error(`${operation}: respuesta JSON no válida.`);
+        const wrapped = new Error(badJsonResponse(operation));
         wrapped.cause = error;
         throw wrapped;
       }
@@ -1768,7 +1795,7 @@
   };
 
   // web/src/device-bar.js
-  var ask2 = (name) => typeof confirm !== "function" || confirm(`¿${name}?`);
+  var ask2 = (name) => typeof confirm !== "function" || confirm(confirmPress(name));
   function createDeviceBar(root, send) {
     const items = /* @__PURE__ */ new Map();
     return {
@@ -1800,7 +1827,7 @@
 
   // web/src/log-panel.js
   var LIMIT = 250;
-  var LEVELS = [["E", "Error"], ["W", "Aviso"], ["I", "Info"], ["D", "Depuración"], ["V", "Detalle"]];
+  var LEVELS = [..."EWIDV"].map((level, index) => [level, levelNames[index]]);
   var stamp = (now) => now.toLocaleString("es-ES", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
   function createLogPanel({ open = false } = {}) {
     let paused = false, pending = [];
@@ -1876,7 +1903,7 @@
       last.textContent = text3;
       if (paused) {
         if (pending.push(line) > LIMIT) pending.shift();
-        status.textContent = `En pausa · ${pending.length} pendientes`;
+        status.textContent = logPending(pending.length);
         return;
       }
       show([line]);
@@ -1888,8 +1915,8 @@
   // web/src/theme-control.js
   var THEME_STORAGE_KEY = "esphome-web-ui.theme";
   var THEME_CHOICES = ["auto", "light", "dark"];
-  var THEME_LABELS = { auto: "Auto", light: "Claro", dark: "Oscuro" };
-  var THEME_NAMES = { auto: "automático", light: "claro", dark: "oscuro" };
+  var THEME_LABELS = themeLabels;
+  var THEME_NAMES = themeNames;
   var THEME_ICONS = { auto: "theme-light-dark", light: "weather-sunny", dark: "weather-night" };
   function readThemeChoice(storage2) {
     try {
@@ -1909,8 +1936,8 @@
       if (target) target.dataset.theme = theme;
       if (button2) {
         button2.replaceChildren(icon(THEME_ICONS[choice]), h("span", { className: "theme-label" }, THEME_LABELS[choice]));
-        button2.setAttribute("aria-label", `Tema ${THEME_NAMES[choice]}. Cambiar tema`);
-        button2.title = `Tema: ${THEME_NAMES[choice]}`;
+        button2.setAttribute("aria-label", themeAria(THEME_NAMES[choice]));
+        button2.title = themeTitle(THEME_NAMES[choice]);
       }
       onChange?.(theme);
       return theme;
@@ -2031,6 +2058,7 @@
     headElement("link", "rel", "manifest").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify({
       name,
       short_name: name,
+      lang: LANG,
       start_url: "/",
       scope: "/",
       display: "standalone",
@@ -2057,6 +2085,7 @@
         document.head.append(viewport);
       }
       viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+      document.documentElement.lang = "es";
       if (this.dataset.initialized === "true") {
         this._bindTheme();
         if (!this._adapter) this._connectClient();
@@ -2077,7 +2106,7 @@
           h(
             "div",
             null,
-            h("p", { className: "eyebrow" }, "ESPHOME · LOCAL CONTROL"),
+            h("p", { className: "eyebrow" }, "ESPHOME · CONTROL LOCAL"),
             this._title = h("h1", { id: "device-title" }, "Mi dispositivo"),
             this._subtitle = h("p", { id: "device-subtitle", className: "subtitle" }, "Panel de control independiente")
           ),
@@ -2111,7 +2140,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.39.0"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.40.0"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
@@ -2313,7 +2342,7 @@
         if (this._registry.get(entity.id)) this._registry.update(detail);
       } catch (error) {
         if (this._registry.get(entity.id) && error.name !== "AbortError") {
-          this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
+          this._showFeedback(detailsError(entity.name, error.message));
         }
       }
     }
@@ -2366,7 +2395,7 @@
         this._showFeedback("Orden enviada correctamente.");
       } catch (error) {
         this._markCommand(card, trigger, "error");
-        this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);
+        this._showFeedback(sendError(error.message));
       }
     }
     // Visual command feedback on the card and on the control that triggered it:

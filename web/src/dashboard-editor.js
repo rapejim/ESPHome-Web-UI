@@ -1,6 +1,7 @@
 import { CONFIG_LIMIT, DASHBOARD_CONFIG, SIZES, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import * as T from "./i18n/index.js";
 
 // Domain chips: every domain of the default groups plus the ones in use.
 const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
@@ -21,9 +22,9 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
     return box;
   };
   // Three-position switch for the top bar: Sí (left), Auto (centre), No (right).
-  const TOP=["1","","0"],TOP_TEXT=["Sí","Auto","No"];
+  const TOP=["1","","0"],TOP_TEXT=T.topChoices;
   const triSwitch=value=>{
-    const input=h("input",{type:"range",min:"0",max:"2",step:"1",value:String(TOP.indexOf(value)),"aria-label":"Barra superior"});
+    const input=h("input",{type:"range",min:"0",max:"2",step:"1",value:String(TOP.indexOf(value)),"aria-label":T.topBar});
     const sync=()=>{input.dataset.pos=input.value;input.setAttribute("aria-valuetext",TOP_TEXT[input.value]);};
     input.addEventListener("input",sync);sync();
     return input;
@@ -39,42 +40,42 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
     render(){
       if(!this.config||!this.entities)return;
       const groups=cloneGroups(this.config.groups||[]);
-      const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,"es"));
+      const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,T.LANG));
       // Re-rendering (new entities, saves, discards) keeps open what was open.
       const wasOpen=[...this.querySelectorAll("details")].map(d=>d.open);
       const details=h("details",{className:"dashboard-editor",open:!!wasOpen[0]});
       // Closing the editor without saving drops the preview.
       details.addEventListener("toggle",()=>{if(!details.open&&!discard.disabled)this.onPreview?.(null);});
-      details.append(h("summary",null,icon("tune")," Configurar dashboard"));
+      details.append(h("summary",null,icon("tune")," "+T.configure));
       const body=h("div",{className:"editor-body"});
-      body.append(this.storage?h("p",{className:"editor-help"},"Los cambios se guardan en el dispositivo y se conservan tras reiniciarlo."):h("div",{className:"editor-warning",role:"note"},
-        h("strong",null,"Este dispositivo no tiene el componente dashboard_storage."),
-        h("p",null,"Los cambios se ven en vista previa, pero no se pueden guardar. Añade dashboard_storage: al YAML (solo ESP32) y vuelve a instalar el firmware."),
-        h("a",{href:"https://github.com/rapejim/ESPHome-Web-UI/wiki",target:"_blank"},"Cómo añadirlo")));
+      body.append(this.storage?h("p",{className:"editor-help"},T.editorHelp):h("div",{className:"editor-warning",role:"note"},
+        h("strong",null,T.noStorage),
+        h("p",null,T.noStorageHelp),
+        h("a",{href:T.howToAddUrl,target:"_blank"},T.howToAdd)));
       const name=h("input",{type:"text",maxLength:"48",className:"input",value:this.config.deviceName||""});
       const subtitle=h("input",{type:"text",maxLength:"64",className:"input",value:this.config.subtitle||""});
       const show=h("input",{type:"checkbox",checked:this.config.showUnconfiguredEntities!==false});
       const sparklines=h("input",{type:"checkbox",checked:this.config.sparklines!==false});
-      body.append(this.field("Nombre del panel",name),this.field("Subtítulo",subtitle),this.field("Mostrar entidades nuevas automáticamente",show),this.field("Fondo con gráfica en sensores y números",sparklines));
+      body.append(this.field(T.dashboardName,name),this.field(T.subtitle,subtitle),this.field(T.showNew,show),this.field(T.sparklines,sparklines));
       const groupSection=h("details",{className:"editor-subsection",open:!!wasOpen[1]});
-      groupSection.append(h("summary",null,"Grupos"));
+      groupSection.append(h("summary",null,T.groups));
       const groupContent=h("div",{className:"editor-subsection-content"});
       const groupList=h("div",{className:"editor-groups"});
       const create=h("div",{className:"editor-group-create"});
-      const newName=h("input",{type:"text",maxLength:"24",className:"input",placeholder:"Nombre del grupo"});
+      const newName=h("input",{type:"text",maxLength:"24",className:"input",placeholder:T.groupName});
       const domainChecks={};
       const domainBox=h("div",{className:"editor-domain-options"});
       domains.forEach(domain=>{const chip=domainChip(domain,["sensor","binary_sensor"].includes(domain),()=>{});domainChecks[domain]=chip.querySelector("input");domainBox.append(chip);});
-      const add=h("button",{type:"button",className:"button secondary"},"Añadir grupo");
+      const add=h("button",{type:"button",className:"button secondary"},T.addGroup);
       create.append(newName,domainBox,add);
       groupContent.append(create,groupList);
       groupSection.append(groupContent);
       body.append(groupSection);
       const entitySection=h("details",{className:"editor-subsection",open:!!wasOpen[2]});
-      entitySection.append(h("summary",null,"Entidades"));
+      entitySection.append(h("summary",null,T.entities));
       const entityContent=h("div",{className:"editor-subsection-content"});
       const list=h("div",{className:"editor-entities"}),rows=[];
-      this.entities.slice().sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id,"es")).forEach(entity=>{
+      this.entities.slice().sort((a,b)=>(a.name||a.id).localeCompare(b.name||b.id,T.LANG)).forEach(entity=>{
         const custom=this.config.entities[entity.id]||{};
         // Entity card: name and visibility on top, then the fields in as many
         // columns as fit; the group chips take a whole row.
@@ -82,19 +83,19 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
         const visible=h("input",{type:"checkbox",checked:custom.visible===undefined?show.checked:custom.visible===true});
         const copy=h("div",{className:"editor-entity-copy"});
         copy.append(h("strong",null,entity.name||entity.id),h("small",null,entity.id));
-        const label=h("input",{type:"text",maxLength:"32",className:"input",placeholder:"Título",value:custom.label||""});
-        const description=h("input",{type:"text",maxLength:"40",className:"input",placeholder:"Subtítulo",value:custom.description||""});
-        const group=chipChoice("group-"+entity.id,"Grupo");
-        const size=h("select",{className:"input"},h("option",{value:""},"Auto"),SIZES.map(value=>h("option",{value},value.replace("x","×"))));size.value=custom.size||"";
-        const order=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:custom.order===undefined?"":String(custom.order),placeholder:"Auto"});
-        row.append(h("div",{className:"editor-entity-head"},copy,h("label",{className:"check"},visible," Mostrar")),this.field("Título",label),this.field("Subtítulo",description),this.field("Tamaño",size),this.field("Orden",order));
+        const label=h("input",{type:"text",maxLength:"32",className:"input",placeholder:T.title,value:custom.label||""});
+        const description=h("input",{type:"text",maxLength:"40",className:"input",placeholder:T.subtitle,value:custom.description||""});
+        const group=chipChoice("group-"+entity.id,T.group);
+        const size=h("select",{className:"input"},h("option",{value:""},T.auto),SIZES.map(value=>h("option",{value},value.replace("x","×"))));size.value=custom.size||"";
+        const order=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:custom.order===undefined?"":String(custom.order),placeholder:T.auto});
+        row.append(h("div",{className:"editor-entity-head"},copy,h("label",{className:"check"},visible," "+T.show)),this.field(T.title,label),this.field(T.subtitle,description),this.field(T.size,size),this.field(T.order,order));
         // Background chart for numeric tiles; top bar for sensors and buttons
         // (Auto follows the ESPHome entity category and device class).
         const spark=["sensor","number"].includes(entity.domain)&&h("input",{type:"checkbox",checked:custom.spark!==false});
         const top=["sensor","text_sensor","button"].includes(entity.domain)&&triSwitch(custom.top===undefined?"":custom.top?"1":"0");
-        if(spark)row.append(this.field("Fondo con gráfica",spark));
-        if(top)row.append(this.field("Barra superior",h("span",{className:"tri"},top,TOP_TEXT.map(text=>h("small",null,text)))));
-        const groupField=h("div",{className:"editor-field editor-entity-group"});groupField.append(h("span",null,"Grupo"),group);row.append(groupField);
+        if(spark)row.append(this.field(T.spark,spark));
+        if(top)row.append(this.field(T.topBar,h("span",{className:"tri"},top,TOP_TEXT.map(text=>h("small",null,text)))));
+        const groupField=h("div",{className:"editor-field editor-entity-group"});groupField.append(h("span",null,T.group),group);row.append(groupField);
         list.append(row);rows.push({entity,visible,label,description,group,size,order,spark,top});
       });
       entityContent.append(list);
@@ -107,12 +108,12 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const usage=h("span"),tip=h("span",{className:"tip",id:"config-size-tip",role:"tooltip",hidden:true});
       const outside=event=>{if(!info.contains(event.target))showTip(false);};
       const showTip=open=>{tip.hidden=!open;info.setAttribute("aria-expanded",open);document[(open?"add":"remove")+"EventListener"]("pointerdown",outside);};
-      const info=h("button",{type:"button",className:"info","aria-label":"Bytes ocupados","aria-expanded":"false","aria-describedby":"config-size-tip",
+      const info=h("button",{type:"button",className:"info","aria-label":T.bytesUsed,"aria-expanded":"false","aria-describedby":"config-size-tip",
         onclick:()=>showTip(tip.hidden),onblur:()=>showTip(false),onkeydown:event=>{if(event.key==="Escape")showTip(false);}},"i");
       const size=h("span",{className:"editor-size"},usage,h("span",{className:"info-wrap"},info,tip));
-      const save=h("button",{type:"button",className:"button primary"},"Guardar cambios");
-      const discard=h("button",{type:"button",className:"button secondary",disabled:!this.changed,onclick:()=>this.onPreview?.(null)},"Descartar");
-      const reset=h("button",{type:"button",className:"button danger",disabled:!this.storage},"Restablecer");
+      const save=h("button",{type:"button",className:"button primary"},T.save);
+      const discard=h("button",{type:"button",className:"button secondary",disabled:!this.changed,onclick:()=>this.onPreview?.(null)},T.discard);
+      const reset=h("button",{type:"button",className:"button danger",disabled:!this.storage},T.reset);
       const status=h("span",{className:"editor-status","aria-live":"polite"});
       footer.append(size,status,reset,discard,save);body.append(footer);details.append(body);
       // The group list offers the groups of the entity's domain and the one
@@ -124,7 +125,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           const previous=row.group.value||this.config.entities?.[row.entity.id]?.group;
           const fallback=defaultGroup(row.entity,groups);
           const options=[...groups.filter(g=>g.domains.includes(row.entity.domain)),fallback].filter((g,i,list)=>list.findIndex(x=>x.id===g.id)===i);
-          row.group.setOptions([...options.map(g=>[g.id,g.title]),...options.some(g=>g.id==="other")?[]:[["other","Otras entidades"]]]);
+          row.group.setOptions([...options.map(g=>[g.id,g.title]),...options.some(g=>g.id==="other")?[]:[["other",T.groupOther]]]);
           row.group.value=options.some(g=>g.id===previous)?previous:fallback.id;
         });
       };
@@ -145,7 +146,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       };
       const updateSize=()=>{
         const bytes=new TextEncoder().encode(JSON.stringify(buildConfig())).length;
-        usage.textContent="Espacio usado: "+Math.ceil(bytes*100/CONFIG_LIMIT)+" %";tip.textContent=bytes+" / "+CONFIG_LIMIT+" bytes";
+        usage.textContent=T.spaceUsed(Math.ceil(bytes*100/CONFIG_LIMIT));tip.textContent=bytes+" / "+CONFIG_LIMIT+" bytes";
         size.classList.toggle("over-limit",bytes>CONFIG_LIMIT);save.disabled=!this.storage||bytes>CONFIG_LIMIT;
       };
       // Every change is previewed on the dashboard; Descartar undoes it.
@@ -156,9 +157,9 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           const card=h("div",{className:"editor-group"});
           // One line: name, order and delete; then the domain chips.
           const heading=h("div",{className:"editor-group-heading"});
-          const groupOrder=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:String(group.order??(index+1)*10),"aria-label":"Orden de "+group.title});
+          const groupOrder=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:String(group.order??(index+1)*10),"aria-label":T.groupOrder(group.title)});
           groupOrder.addEventListener("input",()=>{group.order=Math.max(0,Math.min(999,Number(groupOrder.value)||0));changed();});
-          const remove=h("button",{type:"button",className:"button danger"},"Eliminar");
+          const remove=h("button",{type:"button",className:"button danger"},T.remove);
           remove.addEventListener("click",()=>{
             const index=groups.findIndex(item=>item.id===group.id);if(index>=0)groups.splice(index,1);
             rows.forEach(row=>{if(row.group.value===group.id)row.group.value=groupOf(row.entity);});
@@ -166,7 +167,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           });
           const title=h("input",{type:"text",maxLength:"24",className:"input",value:group.title});
           title.addEventListener("input",()=>{group.title=title.value;refreshGroupOptions();changed();});
-          heading.append(this.field("Nombre",title),this.field("Orden",groupOrder),remove);
+          heading.append(this.field(T.name,title),this.field(T.order,groupOrder),remove);
           const domainOptions=h("div",{className:"editor-domain-options"});
           domains.forEach(domain=>{
             const chip=domainChip(domain,group.domains.includes(domain),checked=>{
@@ -175,31 +176,31 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
             });
             domainOptions.append(chip);
           });
-          const domainField=h("div",{className:"editor-field"});domainField.append(h("span",null,"Dominios"),domainOptions);card.append(heading,domainField);groupList.append(card);
+          const domainField=h("div",{className:"editor-field"});domainField.append(h("span",null,T.domains),domainOptions);card.append(heading,domainField);groupList.append(card);
         });
       };
       refreshGroups();refreshGroupOptions();
       show.addEventListener("change",()=>{rows.forEach(row=>row.visible.checked=show.checked);changed();});
       [name,subtitle,show,sparklines,...rows.flatMap(row=>[row.visible,row.label,row.description,row.group,row.size,row.order,row.spark,row.top])].filter(Boolean).forEach(input=>input.addEventListener("input",changed));
       add.addEventListener("click",()=>{
-        const title=newName.value.trim();if(!title){status.textContent="Indica un nombre para el grupo.";return;}
+        const title=newName.value.trim();if(!title){status.textContent=T.needGroupName;return;}
         const id=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,18);
-        if(!id||groups.some(group=>group.id===id)){status.textContent="Nombre de grupo no válido o repetido.";return;}
+        if(!id||groups.some(group=>group.id===id)){status.textContent=T.badGroupName;return;}
         const selectedDomains=domains.filter(domain=>domainChecks[domain]?.checked);
         groups.push({id,title,domains:selectedDomains,order:(groups.length+1)*10});
         newName.value="";refreshGroups();refreshGroupOptions();changed();
       });
       save.addEventListener("click",async()=>{
-        save.disabled=true;status.textContent="Guardando…";
-        try{await this.onSave(buildConfig());status.textContent="Guardado correctamente.";}
-        catch(error){status.textContent=error.message||"No se pudo guardar.";}
+        save.disabled=true;status.textContent=T.saving;
+        try{await this.onSave(buildConfig());status.textContent=T.savedOk;}
+        catch(error){status.textContent=error.message||T.saveFailed;}
         updateSize();
       });
       reset.addEventListener("click",async()=>{
-        if(typeof globalThis.confirm==="function"&&!globalThis.confirm("Se perderán los cambios personalizados y se recuperará la configuración incluida en el firmware. ¿Continuar?"))return;
-        reset.disabled=true;save.disabled=true;status.textContent="Restableciendo…";
-        try{await this.onSave({});status.textContent="Configuración de fábrica restaurada.";}
-        catch(error){status.textContent=error.message||"No se pudo restablecer.";}
+        if(typeof globalThis.confirm==="function"&&!globalThis.confirm(T.resetConfirm))return;
+        reset.disabled=true;save.disabled=true;status.textContent=T.resetting;
+        try{await this.onSave({});status.textContent=T.resetDone;}
+        catch(error){status.textContent=error.message||T.resetFailed;}
         reset.disabled=!this.storage;updateSize();
       });
       this.replaceChildren(details);updateSize();

@@ -43,7 +43,7 @@ If the domain fits one of the controls of the declarative engine (`web/src/entit
 | --- | --- | --- |
 | `readonly` (default) | the tile only | — |
 | `toggle` | switch in the head | `turn_on` / `turn_off` |
-| `momentary` | button in the head (`label`, default "Pulsar") | `action`, default `press` |
+| `momentary` | button in the head (`label`, default `T.press`, "Press") | `action`, default `press` |
 | `range` | slider, or a number box without a range or with `range.box` | `set?<rangeParam>=`, default `value` (clamped to the range) |
 | `options` | drop-down | `set?<optionParam>=`, default `option` (advertised options only) |
 | `actions` | button row `actions: [[action, label]]`; `confirm` lists the ones that ask for confirmation and `code` adds a code field | `<action>[?code=]` |
@@ -107,7 +107,7 @@ To add an icon, draw it in `icons.js` and add its name to the mapping (`DOMAINS`
 
 ### 5. Integrate the bundle
 
-There is nothing to change in `scripts/build.js`: esbuild bundles from `web/src/poc-app.js` following the `import` statements, so it is enough for the registry to import the component. The build generates `web/poc.js` and `web/dist/ui.min.js`; do not edit those files by hand. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `02-tile.css`.
+There is nothing to change in `scripts/build.js`: esbuild bundles from `web/src/poc-app.js` following the `import` statements, so it is enough for the registry to import the component. The build generates `web/poc.js` and `web/dist/ui.min.{es,en}.js`; do not edit those files by hand. Visible texts (default name, states, control labels) are not written in the module: add them with the same name to `web/src/i18n/es.js` and `en.js` and use them as `T.name`; `tests/i18n.test.js` fails if any is left outside. If styles are needed, add them under `web/styles/` using only the variables from `00-tokens.css` (no literal colors) and keep domain-specific styles narrowly scoped. If the domain has its own color, add a `--t-*` tint to the tokens and assign it in `02-tile.css`.
 
 ## Tests
 

@@ -50,9 +50,21 @@ Actualmente hay dos configuraciones, ambas con el mismo frontend:
 - Instrucciones de configuración y flasheo: [examples/README.md](examples/README.md)
 - Módulo JavaScript: [web/poc.js](web/poc.js) (bundle legible generado desde `web/src/`)
 - Hoja de estilos: [web/styles/](web/styles/) (fuentes por capas; el build genera `web/poc.css`)
-- Recursos que se embeben en el firmware: `web/dist/ui.min.js` y `web/dist/ui.min.css` (versiones minificadas generadas por `npm run build`)
+- Recursos que se embeben en el firmware: `web/dist/ui.min.es.js` o `web/dist/ui.min.en.js`, y `web/dist/ui.min.css` (versiones minificadas generadas por `npm run build`)
 
 La interfaz muestra automáticamente las entidades `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` y `cover` recibidas desde ESPHome. Utiliza el flujo SSE `/events` para recibir estados y mensajes de log, y los endpoints REST para enviar órdenes. En climatización consulta `detail=all` para descubrir modos, rangos de temperatura, ventilación, oscilación y presets compatibles; solo muestra los controles que anuncia el dispositivo.
+
+## Idioma de la interfaz
+
+La interfaz está en español y en inglés. El idioma se elige al compilar el firmware, cambiando solo el fichero de `js_include` en el YAML:
+
+```yaml
+web_server:
+  js_include: "../web/dist/ui.min.es.js"   # español
+  # js_include: "../web/dist/ui.min.en.js" # inglés
+```
+
+Cada firmware lleva un único idioma, así no gasta flash en textos que no usa; para cambiarlo hay que volver a compilar. Las fechas y horas del registro siguen el idioma elegido (`es-ES` o `en-US`). Los nombres de las entidades no se traducen: son los del YAML. Los textos están en `web/src/i18n/` (un fichero por idioma, con los mismos nombres) y un test comprueba que no queda ninguno fuera de los catálogos.
 
 ## Configuración del dashboard
 
@@ -74,7 +86,7 @@ ESPHome comprime con gzip los ficheros de `js_include` y `css_include` al compil
 
 ```bash
 npm ci              # instala las herramientas de build (solo desarrollo)
-npm run build       # genera web/poc.js y web/dist/ui.min.{js,css} y muestra sus tamaños
+npm run build       # genera web/poc.js, web/dist/ui.min.{es,en}.js y ui.min.css, y muestra sus tamaños
 npm run size:check  # comprueba los límites de size-budget.json
 ```
 
@@ -86,7 +98,8 @@ No hace falta flashear un ESP para ver la interfaz. `npm run dev` levanta un ser
 
 ```bash
 npm run dev                  # http://localhost:8080 con los ficheros minificados
-npm run dev -- --readable    # sirve web/poc.js y web/poc.css
+npm run dev -- --lang en     # interfaz en inglés (también con /?lang=en)
+npm run dev -- --readable    # bundle legible generado desde web/src/ en cada carga, y web/poc.css
 npm run dev -- --frozen      # sin actualizaciones periódicas
 npm run dev -- --no-storage  # firmware sin el componente dashboard_storage
 ```

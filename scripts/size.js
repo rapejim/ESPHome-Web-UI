@@ -11,7 +11,7 @@ const zlib = require("node:zlib");
 
 const root = path.resolve(__dirname, "..");
 const budgetFile = "size-budget.json";
-const reportedFiles = ["web/poc.js", "web/poc.css", "web/dist/ui.min.js", "web/dist/ui.min.css"];
+const reportedFiles = ["web/poc.js", "web/poc.css", "web/dist/ui.min.es.js", "web/dist/ui.min.en.js", "web/dist/ui.min.css"];
 
 function loadBudget(base = root) {
   return JSON.parse(fs.readFileSync(path.join(base, budgetFile), "utf8"));

@@ -6,17 +6,23 @@
 // the device.
 //
 //   npm run dev                  # minified files from web/dist, live updates
-//   npm run dev -- --readable    # readable web/poc.js and web/poc.css
+//   npm run dev -- --lang en     # interface in English (default: es)
+//   npm run dev -- --readable    # readable bundle built from web/src on each load, and web/poc.css
 //   npm run dev -- --frozen      # no periodic updates (used by visual tests)
 //   npm run dev -- --no-storage  # firmware without the dashboard_storage component
 //   npm run dev -- --port 9000
+//
+// The page also takes the language as a query parameter (/?lang=en), so one
+// server can show both languages side by side.
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { createDemoDevice } = require("../tests/fixtures/demo-device.js");
+const { LANGUAGES, bundleJs } = require("./build.js");
 
 const root = path.resolve(__dirname, "..");
-const PAGE = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><link rel="stylesheet" href="/0.css"><script type="module" src="/0.js"></script></head><body><esp-app></esp-app></body></html>';
+// Like ESPHome's page, without a language: the bundle sets <html lang>.
+const page = (lang) => `<!DOCTYPE html><html><head><meta charset="UTF-8"><link rel="icon" href="data:,"><link rel="stylesheet" href="/0.css"><script type="module" src="/0.js?lang=${lang}"></script></head><body><esp-app></esp-app></body></html>`;
 
 const MAX_SESSIONS = 50;
 const numericKeys = new Set(["brightness", "r", "g", "b", "white_value", "color_temp", "speed_level", "position", "tilt", "value", "target_temperature", "target_temperature_low", "target_temperature_high", "target_humidity"]);
@@ -105,12 +111,14 @@ function createSession() {
   return { demo: createDemoDevice(), clients: new Set(), dashboardConfig: null, motions: new Map() };
 }
 
-function createDevServer({ readable = false, frozen = false, storage = true } = {}) {
+function createDevServer({ readable = false, frozen = false, storage = true, lang: defaultLang = LANGUAGES[0] } = {}) {
+  if (!LANGUAGES.includes(defaultLang)) throw new Error(`Unknown language "${defaultLang}" (available: ${LANGUAGES.join(", ")}).`);
   const sessions = new Map();
   let sessionCounter = 0;
-  const assets = readable
-    ? { "/0.js": "web/poc.js", "/0.css": "web/poc.css" }
-    : { "/0.js": "web/dist/ui.min.js", "/0.css": "web/dist/ui.min.css" };
+  // Readable mode bundles web/src on every load, so source changes show up
+  // without running the build.
+  const script = (lang) => readable ? bundleJs(lang, false) : fs.readFileSync(path.join(root, `web/dist/ui.min.${lang}.js`));
+  const stylesheet = () => fs.readFileSync(path.join(root, readable ? "web/poc.css" : "web/dist/ui.min.css"));
 
   const send = (res, event, data) => res.write(`event: ${event}\ndata: ${typeof data === "string" ? data : JSON.stringify(data)}\n\n`);
   const broadcast = (session, event, data) => { for (const res of session.clients) send(res, event, data); };
@@ -133,13 +141,21 @@ function createDevServer({ readable = false, frozen = false, storage = true } = 
     }
     const session = sessions.get(sid);
     const { demo } = session;
+    const lang = LANGUAGES.includes(url.searchParams.get("lang")) ? url.searchParams.get("lang") : defaultLang;
     if (req.method === "GET" && pathname === "/") {
       res.writeHead(200, { ...headers, "Content-Type": "text/html; charset=utf-8" });
-      return res.end(PAGE);
+      return res.end(page(lang));
     }
-    if (req.method === "GET" && assets[pathname]) {
-      res.writeHead(200, { "Content-Type": pathname.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "Cache-Control": "no-store" });
-      return res.end(fs.readFileSync(path.join(root, assets[pathname])));
+    if (req.method === "GET" && (pathname === "/0.js" || pathname === "/0.css")) {
+      const js = pathname === "/0.js";
+      Promise.resolve(js ? script(lang) : stylesheet()).then((body) => {
+        res.writeHead(200, { "Content-Type": js ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(body);
+      }, (error) => {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end(String(error?.message || error));
+      });
+      return;
     }
     if (req.method === "GET" && pathname === "/events") {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
@@ -237,9 +253,9 @@ function createDevServer({ readable = false, frozen = false, storage = true } = 
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const portIndex = args.indexOf("--port");
-  const port = portIndex >= 0 ? Number(args[portIndex + 1]) : Number(process.env.PORT) || 8080;
-  const server = createDevServer({ readable: args.includes("--readable"), frozen: args.includes("--frozen"), storage: !args.includes("--no-storage") });
+  const option = (name) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
+  const port = Number(option("--port")) || Number(process.env.PORT) || 8080;
+  const server = createDevServer({ readable: args.includes("--readable"), frozen: args.includes("--frozen"), storage: !args.includes("--no-storage"), lang: option("--lang") });
   server.listen(port, "127.0.0.1", () => console.log(`ESPHome Web UI dev server: http://localhost:${port}/`));
 }
 

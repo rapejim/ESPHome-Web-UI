@@ -2,11 +2,12 @@ import { h } from "./dom.js";
 import { icon } from "./icons.js";
 import { iconFor } from "./icon-map.js";
 import { DOMAINS } from "./domains.js";
+import * as T from "./i18n/index.js";
 
 // Top bar items mirroring device entities (see isTopEntity in
 // dashboard-config.js): sensors become compact metrics and buttons become icon
 // buttons that always ask for confirmation (restart, safe mode…).
-const ask = (name) => typeof confirm !== "function" || confirm(`¿${name}?`);
+const ask = (name) => typeof confirm !== "function" || confirm(T.confirmPress(name));
 
 function createDeviceBar(root, send) {
   const items = new Map();

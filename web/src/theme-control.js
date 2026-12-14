@@ -1,13 +1,14 @@
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import * as T from "./i18n/index.js";
 
 // Theme choice: "auto" follows prefers-color-scheme; "light"/"dark" are kept in
 // localStorage. The resolved theme is written to <html data-theme>, which is
 // what the CSS tokens read.
 const THEME_STORAGE_KEY="esphome-web-ui.theme";
 const THEME_CHOICES=["auto","light","dark"];
-const THEME_LABELS={auto:"Auto",light:"Claro",dark:"Oscuro"};
-const THEME_NAMES={auto:"automático",light:"claro",dark:"oscuro"};
+const THEME_LABELS=T.themeLabels;
+const THEME_NAMES=T.themeNames;
 // Icons of the shared set, drawn with currentColor so they follow the theme.
 const THEME_ICONS={auto:"theme-light-dark",light:"weather-sunny",dark:"weather-night"};
 function readThemeChoice(storage){try{const value=storage?.getItem(THEME_STORAGE_KEY);return THEME_CHOICES.includes(value)?value:"auto";}catch{return"auto";}}
@@ -18,7 +19,7 @@ function createThemeController({target,button=null,storage=null,media=null,onCha
  const apply=()=>{
   const theme=resolveTheme(choice,!!media?.matches);
   if(target)target.dataset.theme=theme;
-  if(button){button.replaceChildren(icon(THEME_ICONS[choice]),h("span",{className:"theme-label"},THEME_LABELS[choice]));button.setAttribute("aria-label",`Tema ${THEME_NAMES[choice]}. Cambiar tema`);button.title=`Tema: ${THEME_NAMES[choice]}`;}
+  if(button){button.replaceChildren(icon(THEME_ICONS[choice]),h("span",{className:"theme-label"},THEME_LABELS[choice]));button.setAttribute("aria-label",T.themeAria(THEME_NAMES[choice]));button.title=T.themeTitle(THEME_NAMES[choice]);}
   onChange?.(theme);
   return theme;
  };

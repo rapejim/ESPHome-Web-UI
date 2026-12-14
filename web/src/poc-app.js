@@ -9,6 +9,7 @@ import { createThemeController } from "./theme-control.js";
 import { h } from "./dom.js";
 import { createToTop } from "./to-top.js";
 import { updateAppMeta } from "./app-meta.js";
+import * as T from "./i18n/index.js";
 
 const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
@@ -26,6 +27,8 @@ class ESPHomeWebUI extends HTMLElement {
       document.head.append(viewport);
     }
     viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+    // ESPHome's page declares no language: it is the one of this bundle.
+    document.documentElement.lang = T.LANG;
 
     if (this.dataset.initialized === "true") {
       this._bindTheme();
@@ -44,24 +47,24 @@ class ESPHomeWebUI extends HTMLElement {
     this.replaceChildren(this._shell = h("div", { className: "shell", "data-view": "all" },
       h("header", { className: "topbar" },
         h("div", null,
-          h("p", { className: "eyebrow" }, "ESPHOME · LOCAL CONTROL"),
-          this._title = h("h1", { id: "device-title" }, "Mi dispositivo"),
-          this._subtitle = h("p", { id: "device-subtitle", className: "subtitle" }, "Panel de control independiente")),
+          h("p", { className: "eyebrow" }, T.eyebrow),
+          this._title = h("h1", { id: "device-title" }, T.defaultTitle),
+          this._subtitle = h("p", { id: "device-subtitle", className: "subtitle" }, T.defaultSubtitle)),
         h("div", { className: "topbar-actions" },
           // Device metrics and buttons (device-bar.js).
           deviceActions,
           this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
-          this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…")))),
-      this._nav = h("nav", { className: "nav", "aria-label": "Secciones" },
-        view("all", "Todo"), this._navGroups = h("div", { className: "nav-groups" }), view("logs", "Registro"), view("editor", "Configuración")),
+          this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, T.connecting)))),
+      this._nav = h("nav", { className: "nav", "aria-label": T.sections },
+        view("all", T.navAll), this._navGroups = h("div", { className: "nav-groups" }), view("logs", T.navLogs), view("editor", T.navEditor)),
       h("main", { className: "content" },
         sections,
         this._feedback = h("p", { id: "feedback", className: "feedback", role: "status", "aria-live": "polite" }),
         this._editor = h("dashboard-editor")),
-      h("section", { className: "logs-section", "aria-label": "Registro del dispositivo" },
+      h("section", { className: "logs-section", "aria-label": T.deviceLog },
         // Docked and open from the start on wide screens.
         log.panel),
-      h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v__APP_VERSION__"), " · Sin servicios externos"),
+      h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v__APP_VERSION__"), " · " + T.noExternalServices),
       // Floating "back to top" button, shown once the page has scrolled.
       (this._toTop = createToTop(storage())).button));
     this._setView("all");
@@ -127,7 +130,7 @@ class ESPHomeWebUI extends HTMLElement {
         this._renderDeviceHeader();
       }),
       this._adapter.on("log", (message) => this._log.append(message)),
-      this._adapter.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización.")),
+      this._adapter.on("protocolError", () => this._showFeedback(T.protocolError)),
     ];
     // Recreate existing cards with the new adapter API after a DOM reconnect.
     for (const entity of this._registry.getAll()) this._renderEntity(entity);
@@ -142,7 +145,7 @@ class ESPHomeWebUI extends HTMLElement {
     this._adapterUnsubscribers = [];
     this._adapter.close();
     this._adapter = null;
-    this._setConnection(false, "Desconectado");
+    this._setConnection(false, T.disconnected);
   }
 
   // ESPHome's web_server answers an unknown path with 404 only in recent
@@ -207,13 +210,13 @@ class ESPHomeWebUI extends HTMLElement {
     this._savedConfig = this._dashboardConfig = mergeDashboardConfig(DASHBOARD_CONFIG, config);
     this._applyDashboardConfig();
     this._renderEditor();
-    this._showFeedback(result.changed ? "Configuración guardada." : "La configuración ya estaba guardada.");
+    this._showFeedback(result.changed ? T.configSaved : T.configUnchanged);
   }
 
   _renderDeviceHeader() {
     const info = this._deviceInfo, config = this._dashboardConfig;
-    this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
-    this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
+    this._title.textContent = config.deviceName.trim() || info.title || T.defaultTitle;
+    this._subtitle.textContent = config.subtitle.trim() || info.comment || T.defaultSubtitle;
     updateAppMeta(this._title.textContent);
   }
 
@@ -281,7 +284,7 @@ class ESPHomeWebUI extends HTMLElement {
       if (this._registry.get(entity.id)) this._registry.update(detail);
     } catch (error) {
       if (this._registry.get(entity.id) && error.name !== "AbortError") {
-        this._showFeedback(`No se pudieron cargar las capacidades de ${entity.name}: ${error.message}`);
+        this._showFeedback(T.detailsError(entity.name, error.message));
       }
     }
   }
@@ -331,14 +334,14 @@ class ESPHomeWebUI extends HTMLElement {
     const trigger = card && recent && card.contains(recent) ? recent : null;
     this._lastTrigger = null;
     this._markCommand(card, trigger, "pending");
-    this._showFeedback("Enviando orden…");
+    this._showFeedback(T.sending);
     try {
       await this._adapter.executeEntityCommand(entityId, action, params);
       this._markCommand(card, trigger, "ok");
-      this._showFeedback("Orden enviada correctamente.");
+      this._showFeedback(T.sent);
     } catch (error) {
       this._markCommand(card, trigger, "error");
-      this._showFeedback(`No se ha podido enviar la orden: ${error.message}`);
+      this._showFeedback(T.sendError(error.message));
     }
   }
 

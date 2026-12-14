@@ -1,5 +1,6 @@
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import * as T from "./i18n/index.js";
 
 // Drop-down selector: a toggle shows the current choice and opens a group of
 // chips. Opening one closes the others of the same tile. `decorate(value)`
@@ -49,7 +50,7 @@ function dropdown(title, decorate = (value) => [value]) {
   }
   function mark() {
     for (const chip of list.children) chip.setAttribute("aria-pressed", String(chip.dataset.value === selected));
-    current.replaceChildren(...(selected ? decorate(selected) : ["Seleccionar"]));
+    current.replaceChildren(...(selected ? decorate(selected) : [T.choose]));
   }
   // Rebuild the chips only when the list of options changes.
   function update(values, value, handler) {

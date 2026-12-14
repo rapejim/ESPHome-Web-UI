@@ -1,7 +1,8 @@
+import * as T from "./i18n/index.js";
 const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,sparklines:true,groups:[
-  {id:"readings",title:"Estado ambiental",domains:["sensor","text_sensor","event"],order:10},
-  {id:"binary",title:"Sensores binarios",domains:["binary_sensor"],order:20},
-  {id:"controls",title:"Controles",domains:["switch","button","light","fan","climate","number","select","cover","lock","valve","text","date","time","datetime","update","alarm_control_panel","water_heater"],order:30}],entities:{}};
+  {id:"readings",title:T.groupReadings,domains:["sensor","text_sensor","event"],order:10},
+  {id:"binary",title:T.groupBinary,domains:["binary_sensor"],order:20},
+  {id:"controls",title:T.groupControls,domains:["switch","button","light","fan","climate","number","select","cover","lock","valve","text","date","time","datetime","update","alarm_control_panel","water_heater"],order:30}],entities:{}};
  // Tile sizes (columns x rows) an entity can be given in the editor.
  const SIZES=["1x1","2x1","2x2","2x3"];
  const clone=value=>JSON.parse(JSON.stringify(value));
@@ -25,7 +26,7 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  // Without a saved choice, ESPHome metadata places the entity: entity_category
  // config/diagnostic (1/2) goes to a system group, sorting_group to a group of
  // that name and sorting_weight sets the order. Saved configuration wins.
- const SYSTEM_GROUP={id:"system",title:"Sistema",order:900};
+ const SYSTEM_GROUP={id:"system",title:T.groupSystem,order:900};
  function metaGroup(a={}){
   if(typeof a.sorting_group==="string"&&a.sorting_group.trim())return {id:"sg:"+a.sorting_group.trim(),title:a.sorting_group.trim(),order:500};
   if([1,2,"config","diagnostic"].includes(a.entity_category))return SYSTEM_GROUP;
@@ -38,7 +39,7 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
    :domain==="button"&&([1,"config"].includes(a.entity_category)||a.device_class==="restart");
  }
  // Group of an entity without a saved choice.
- const OTHER={id:"other",title:"Otras entidades",order:1000};
+ const OTHER={id:"other",title:T.groupOther,order:1000};
  const defaultGroup=(entity,groups)=>metaGroup(entity.attributes)||groups.find(g=>g.domains.includes(entity.domain))||OTHER;
  function getDashboardEntityConfig(entity,config=DASHBOARD_CONFIG){
   const custom=config.entities?.[entity.id]||{},compatible=config.groups.filter(g=>g.domains.includes(entity.domain)),a=entity.attributes;
