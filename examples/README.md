@@ -61,7 +61,9 @@ Las actualizaciones por red usan la OTA nativa de ESPHome (`ota: platform: espho
 
 ## Notas de implementación
 
-El servidor web versión 2 de ESPHome genera una estructura HTML mínima que contiene un elemento `<esp-app>`. Con `js_url: ""` y `js_include`, el dispositivo sirve nuestro módulo en `/0.js`; el módulo define el elemento personalizado `esp-app` y genera toda la interfaz. `css_include` sirve la hoja de estilos en `/0.css`.
+El servidor web de ESPHome (versión 2 o 3) genera una estructura HTML mínima que contiene un elemento `<esp-app>`. Con `js_url: ""` y `js_include`, el dispositivo sirve nuestro módulo en `/0.js`; el módulo define el elemento personalizado `esp-app` y genera toda la interfaz. `css_include` sirve la hoja de estilos en `/0.css`.
+
+`esp32-basic.yaml` usa `version: 2` y `esp32-c6-mini.yaml` usa `version: 3` con `sorting_groups` y `sorting_weight`, para mostrar los grupos y el orden definidos en el YAML (ver «web_server versión 2 o 3» en el [README](../README.md)).
 
 Los ejemplos no configuran `local: true`: esa opción incorpora el frontend incluido en ESPHome, mientras que esta PoC utiliza la estructura HTML configurable y las rutas locales para los recursos. Los valores vacíos de `js_url` y `css_url` evitan solicitudes a recursos externos.
 

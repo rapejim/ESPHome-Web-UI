@@ -20,7 +20,8 @@ function duration(s) {
 }
 const list = (value) => Array.isArray(value) ? value.filter((x) => typeof x === "string") : [];
 // Editable date and time values: ESPHome sends them in `value`.
-const datetime = (kind, input, fallback) => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size: "2x1", input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
+// A date or a time fits one column; a date and time needs two.
+const datetime = (kind, input, fallback, size = "1x1") => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size, input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
 
 const DOMAINS = {
   // ESPHome sends the state already formatted ("22.4 °C"); the unit is shown
@@ -80,7 +81,7 @@ const DOMAINS = {
   } },
   date: datetime("date", "date", T.dateName),
   time: datetime("time", "time", T.timeName),
-  datetime: datetime("datetime", "datetime-local", T.dateTime),
+  datetime: datetime("datetime", "datetime-local", T.dateTime, "2x1"),
   // Event: the last event type, which ESPHome sends when the event fires.
   // No details request: ESPHome answers GET /event/… with 404 (handleRequest
   // has no event branch) and already sends device_class and event_types in

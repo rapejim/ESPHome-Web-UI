@@ -166,6 +166,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 svg .fill { fill: currentColor; stroke: none; }
 @media (max-width: 599px) {
   .theme-label { display: none; } .theme-toggle { padding: 0 10px; }
+  /* A date or time field does not fit a third of a phone. */
+  .date-card, .time-card { grid-column: span 2; }
   /* Phones: the log opens as a bottom sheet over the dashboard. */
   [data-view="logs"] .logs-section { position: fixed; inset: auto 0 0; z-index: 3; margin: 0; }
   [data-view="logs"] .logs-panel { padding-bottom: env(safe-area-inset-bottom); background: var(--sf-2); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow); }
@@ -286,6 +288,8 @@ svg .fill { fill: currentColor; stroke: none; }
 .field-head output { background: rgb(var(--tint) / .2); color: var(--fg); font-size: .82rem; font-weight: 700; }
 .field-scale span { border: 1px solid var(--bd); color: var(--fg-5); font-size: .66rem; }
 .input, .color { min-width: 0; min-height: 40px; padding: 6px 9px; border: 1px solid var(--bd-2); border-radius: var(--r-sm); background: var(--sf-in); color: var(--fg); font: inherit; font-size: .8rem; }
+/* Date and time tiles are one column wide: a tighter field fits a 12-hour time. */
+.date-card .input, .time-card .input { padding-inline: 5px; font-size: .75rem; }
 .color { width: 52px; padding: 2px; cursor: pointer; }
 .check { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-3); font-size: .72rem; white-space: nowrap; }
 /* Checkboxes of the log and the editor look like a small switch: the knob is
@@ -359,7 +363,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .editor-subsection-content { padding: 10px; border-top: 1px solid var(--bd); }
 /* Entity and group cards: as many per row as fit; entity fields in auto
    columns inside. */
-.editor-entities, .editor-groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.editor-entities, .editor-groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
 .editor-entity { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); align-items: start; gap: 8px 10px; padding: 10px; }
 .editor-entity-head, .editor-entity-group { grid-column: 1 / -1; }
 .editor-entity-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

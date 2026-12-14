@@ -1,8 +1,7 @@
 import * as T from "./i18n/index.js";
 const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,sparklines:true,groups:[
-  {id:"readings",title:T.groupReadings,domains:["sensor","text_sensor","event"],order:10},
-  {id:"binary",title:T.groupBinary,domains:["binary_sensor"],order:20},
-  {id:"controls",title:T.groupControls,domains:["switch","button","light","fan","climate","number","select","cover","lock","valve","text","date","time","datetime","update","alarm_control_panel","water_heater"],order:30}],entities:{}};
+  {id:"readings",title:T.groupReadings,domains:["sensor","binary_sensor","text_sensor","event"],order:10},
+  {id:"controls",title:T.groupControls,domains:["switch","button","light","fan","climate","number","select","cover","lock","valve","text","date","time","datetime","update","alarm_control_panel","water_heater"],order:20}],entities:{},sortingGroups:{}};
  // Tile sizes (columns x rows) an entity can be given in the editor.
  const SIZES=["1x1","2x1","2x2","2x3"];
  const clone=value=>JSON.parse(JSON.stringify(value));
@@ -21,15 +20,52 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
    .filter(g=>typeof g.title==="string"&&Array.isArray(g.domains));
   const entities=saved.entities&&typeof saved.entities==="object"&&!Array.isArray(saved.entities)?Object.fromEntries(Object.entries(saved.entities).filter(([,v])=>v&&typeof v==="object"&&!Array.isArray(v)).map(([id,v])=>[id,rename(v,LONG)])):{};
   return {...base,deviceName:typeof saved.deviceName==="string"?saved.deviceName:base.deviceName,subtitle:typeof saved.subtitle==="string"?saved.subtitle:base.subtitle,
-   showUnconfiguredEntities:typeof saved.showUnconfiguredEntities==="boolean"?saved.showUnconfiguredEntities:base.showUnconfiguredEntities,sparklines:saved.sparklines!==false,groups,entities:{...base.entities,...entities}};
+   showUnconfiguredEntities:typeof saved.showUnconfiguredEntities==="boolean"?saved.showUnconfiguredEntities:base.showUnconfiguredEntities,sparklines:saved.sparklines!==false,groups,entities:{...base.entities,...entities},
+   sortingGroups:cleanSortingGroups(saved.sortingGroups)};
  }
+ // Editor changes to the ESPHome sorting groups, by group name: a title and an
+ // order (0-999). Anything else is dropped.
+ function cleanSortingGroups(value){
+  const result={};
+  if(!value||typeof value!=="object"||Array.isArray(value))return result;
+  for(const [name,v] of Object.entries(value)){
+   if(!v||typeof v!=="object")continue;const item={};
+   if(typeof v.title==="string"&&v.title.trim()&&v.title.trim()!==name)item.title=v.title.trim();
+   if(v.order!==null&&v.order!==""&&Number.isFinite(Number(v.order)))item.order=Math.max(0,Math.min(999,Number(v.order)));
+   if(Object.keys(item).length)result[name]=item;
+  }
+  return result;
+ }
+ // ESPHome sorting groups (web_server version 3). The YAML's sorting_groups
+ // reach the page as `sorting_group` events with their weight, and each entity
+ // names its group in sorting_group. known maps group names to their weight
+ // (undefined when only an entity named it; ESPHome's default weight is 50).
+ // A group's weight is its order among all groups (Sensores 10, Controles 20,
+ // Configuración 30, Diagnóstico 40...); equal orders sort by title. A title
+ // or order saved in the editor wins.
+ const SORTING_WEIGHT=50;
+ const groupWeight=w=>Number.isFinite(w)?w:SORTING_WEIGHT;
+ function sortingGroupList(config,known=new Map()){
+  const saved=config.sortingGroups||{};
+  return [...known].map(([name,w])=>{
+   const custom=saved[name]||{};
+   return {id:"sg:"+name,name,title:custom.title||name,order:custom.order??groupWeight(w),weight:groupWeight(w),esphome:true,domains:[]};
+  }).sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,T.LANG));
+ }
+ // The config with its ESPHome groups resolved (esphomeGroups), as used to
+ // place the entities; nothing of it is saved.
+ const withSortingGroups=(config,known)=>({...config,esphomeGroups:sortingGroupList(config,known)});
  // Without a saved choice, ESPHome metadata places the entity: entity_category
- // config/diagnostic (1/2) goes to a system group, sorting_group to a group of
+ // config (1) goes to Configuración, diagnostic (2) to Diagnóstico, sorting_group to a group of
  // that name and sorting_weight sets the order. Saved configuration wins.
- const SYSTEM_GROUP={id:"system",title:T.groupSystem,order:900};
- function metaGroup(a={}){
-  if(typeof a.sorting_group==="string"&&a.sorting_group.trim())return {id:"sg:"+a.sorting_group.trim(),title:a.sorting_group.trim(),order:500};
-  if([1,2,"config","diagnostic"].includes(a.entity_category))return SYSTEM_GROUP;
+ // Like ESPHome's own version 3 page: Sensores, Controles, Configuración,
+ // Diagnóstico and then the YAML's groups.
+ const CONFIG_GROUP={id:"config",title:T.groupConfig,order:30},DIAGNOSTIC_GROUP={id:"diagnostic",title:T.groupDiagnostic,order:40};
+ function metaGroup(a={},esphomeGroups=[]){
+  const name=typeof a.sorting_group==="string"&&a.sorting_group.trim();
+  if(name)return esphomeGroups.find(g=>g.name===name)||{id:"sg:"+name,name,title:name,order:SORTING_WEIGHT,weight:SORTING_WEIGHT,esphome:true,domains:[]};
+  if([1,"config"].includes(a.entity_category))return CONFIG_GROUP;
+  if([2,"diagnostic"].includes(a.entity_category))return DIAGNOSTIC_GROUP;
  }
  // Device metrics and buttons shown in the top bar: diagnostic temperature,
  // WiFi signal and uptime sensors, and config or restart buttons (restart,
@@ -40,10 +76,10 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  }
  // Group of an entity without a saved choice.
  const OTHER={id:"other",title:T.groupOther,order:1000};
- const defaultGroup=(entity,groups)=>metaGroup(entity.attributes)||groups.find(g=>g.domains.includes(entity.domain))||OTHER;
+ const defaultGroup=(entity,groups,esphomeGroups)=>metaGroup(entity.attributes,esphomeGroups)||groups.find(g=>g.domains.includes(entity.domain))||OTHER;
  function getDashboardEntityConfig(entity,config=DASHBOARD_CONFIG){
-  const custom=config.entities?.[entity.id]||{},compatible=config.groups.filter(g=>g.domains.includes(entity.domain)),a=entity.attributes;
-  const group=compatible.find(g=>g.id===custom.group)||defaultGroup(entity,config.groups);
+  const custom=config.entities?.[entity.id]||{},compatible=[...config.groups.filter(g=>g.domains.includes(entity.domain)),...config.esphomeGroups||[]],a=entity.attributes;
+  const group=compatible.find(g=>g.id===custom.group)||defaultGroup(entity,config.groups,config.esphomeGroups);
   const order=[custom.order,a?.sorting_weight].find(v=>v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)));
   return {visible:custom.visible===undefined?config.showUnconfiguredEntities!==false:custom.visible===true,label:custom.label||entity.name,description:custom.description||"",size:SIZES.includes(custom.size)?custom.size:"",group,order:order===undefined?1000:Number(order),
    spark:config.sparklines!==false&&custom.spark!==false,top:typeof custom.top==="boolean"?custom.top:isTopEntity(entity)};
@@ -59,10 +95,12 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
   for(const [id,c] of Object.entries(config.entities||{})){const e=byId.get(id),d={};
    if(c.visible!==undefined&&c.visible!==(config.showUnconfiguredEntities!==false))d.visible=c.visible;
    if(c.label&&(!e||c.label!==e.name))d.label=c.label;if(c.description)d.description=c.description;if(SIZES.includes(c.size))d.size=c.size;
-   if(c.group&&(!e||c.group!==defaultGroup(e,config.groups).id))d.group=c.group;
+   if(c.group&&(!e||c.group!==defaultGroup(e,config.groups,config.esphomeGroups).id))d.group=c.group;
    if(c.order!==undefined&&c.order!==1000)d.order=c.order;if(c.spark===false)d.spark=false;
    if(typeof c.top==="boolean"&&(!e||c.top!==isTopEntity(e)))d.top=c.top;if(Object.keys(d).length)entities[id]=rename(d,SHORT);
   }
-  if(Object.keys(entities).length)saved.entities=entities;return saved;
+  if(Object.keys(entities).length)saved.entities=entities;
+  const sortingGroups=cleanSortingGroups(config.sortingGroups);if(Object.keys(sortingGroups).length)saved.sortingGroups=sortingGroups;
+  return saved;
  }
- export { DASHBOARD_CONFIG, CONFIG_LIMIT, SIZES, defaultGroup, metaGroup, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig };
+ export { DASHBOARD_CONFIG, CONFIG_LIMIT, SIZES, defaultGroup, metaGroup, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig, sortingGroupList, withSortingGroups };

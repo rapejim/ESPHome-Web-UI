@@ -961,7 +961,7 @@
     return d ? `${d}d ${hours}h` : hours ? `${hours}h ${m}m` : `${m}m`;
   }
   var list3 = (value) => Array.isArray(value) ? value.filter((x) => typeof x === "string") : [];
-  var datetime = (kind, input, fallback) => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size: "2x1", input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
+  var datetime = (kind, input, fallback, size = "1x1") => ({ kind, control: "input", input, read: (e) => ({ name: nameOf(e, fallback), size, input: { value: String(e.attributes?.value ?? e.state ?? "") } }) });
   var DOMAINS2 = {
     // ESPHome sends the state already formatted ("22.4 °C"); the unit is shown
     // small next to the number, so it is removed from the value.
@@ -1033,7 +1033,7 @@
     } },
     date: datetime("date", "date", "Fecha"),
     time: datetime("time", "time", "Hora"),
-    datetime: datetime("datetime", "datetime-local", "Fecha y hora"),
+    datetime: datetime("datetime", "datetime-local", "Fecha y hora", "2x1"),
     // Event: the last event type, which ESPHome sends when the event fires.
     // No details request: ESPHome answers GET /event/… with 404 (handleRequest
     // has no event branch) and already sends device_class and event_types in
@@ -1129,10 +1129,9 @@
 
   // web/src/dashboard-config.js
   var DASHBOARD_CONFIG = { deviceName: "", subtitle: "", showUnconfiguredEntities: true, sparklines: true, groups: [
-    { id: "readings", title: "Estado ambiental", domains: ["sensor", "text_sensor", "event"], order: 10 },
-    { id: "binary", title: "Sensores binarios", domains: ["binary_sensor"], order: 20 },
-    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover", "lock", "valve", "text", "date", "time", "datetime", "update", "alarm_control_panel", "water_heater"], order: 30 }
-  ], entities: {} };
+    { id: "readings", title: "Sensores", domains: ["sensor", "binary_sensor", "text_sensor", "event"], order: 10 },
+    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover", "lock", "valve", "text", "date", "time", "datetime", "update", "alarm_control_panel", "water_heater"], order: 20 }
+  ], entities: {}, sortingGroups: {} };
   var SIZES = ["1x1", "2x1", "2x2", "2x3"];
   var clone = (value) => JSON.parse(JSON.stringify(value));
   var CONFIG_LIMIT = 4096;
@@ -1154,22 +1153,48 @@
       showUnconfiguredEntities: typeof saved.showUnconfiguredEntities === "boolean" ? saved.showUnconfiguredEntities : base.showUnconfiguredEntities,
       sparklines: saved.sparklines !== false,
       groups,
-      entities: { ...base.entities, ...entities }
+      entities: { ...base.entities, ...entities },
+      sortingGroups: cleanSortingGroups(saved.sortingGroups)
     };
   }
-  var SYSTEM_GROUP = { id: "system", title: "Sistema", order: 900 };
-  function metaGroup(a = {}) {
-    if (typeof a.sorting_group === "string" && a.sorting_group.trim()) return { id: "sg:" + a.sorting_group.trim(), title: a.sorting_group.trim(), order: 500 };
-    if ([1, 2, "config", "diagnostic"].includes(a.entity_category)) return SYSTEM_GROUP;
+  function cleanSortingGroups(value) {
+    const result = {};
+    if (!value || typeof value !== "object" || Array.isArray(value)) return result;
+    for (const [name, v] of Object.entries(value)) {
+      if (!v || typeof v !== "object") continue;
+      const item = {};
+      if (typeof v.title === "string" && v.title.trim() && v.title.trim() !== name) item.title = v.title.trim();
+      if (v.order !== null && v.order !== "" && Number.isFinite(Number(v.order))) item.order = Math.max(0, Math.min(999, Number(v.order)));
+      if (Object.keys(item).length) result[name] = item;
+    }
+    return result;
+  }
+  var SORTING_WEIGHT = 50;
+  var groupWeight = (w) => Number.isFinite(w) ? w : SORTING_WEIGHT;
+  function sortingGroupList(config, known = /* @__PURE__ */ new Map()) {
+    const saved = config.sortingGroups || {};
+    return [...known].map(([name, w]) => {
+      const custom = saved[name] || {};
+      return { id: "sg:" + name, name, title: custom.title || name, order: custom.order ?? groupWeight(w), weight: groupWeight(w), esphome: true, domains: [] };
+    }).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, "es"));
+  }
+  var withSortingGroups = (config, known) => ({ ...config, esphomeGroups: sortingGroupList(config, known) });
+  var CONFIG_GROUP = { id: "config", title: "Configuración", order: 30 };
+  var DIAGNOSTIC_GROUP = { id: "diagnostic", title: "Diagnóstico", order: 40 };
+  function metaGroup(a = {}, esphomeGroups = []) {
+    const name = typeof a.sorting_group === "string" && a.sorting_group.trim();
+    if (name) return esphomeGroups.find((g) => g.name === name) || { id: "sg:" + name, name, title: name, order: SORTING_WEIGHT, weight: SORTING_WEIGHT, esphome: true, domains: [] };
+    if ([1, "config"].includes(a.entity_category)) return CONFIG_GROUP;
+    if ([2, "diagnostic"].includes(a.entity_category)) return DIAGNOSTIC_GROUP;
   }
   function isTopEntity({ domain, attributes: a = {} }) {
     return domain === "sensor" ? [2, "diagnostic"].includes(a.entity_category) && ["temperature", "signal_strength", "duration"].includes(a.device_class) : domain === "button" && ([1, "config"].includes(a.entity_category) || a.device_class === "restart");
   }
   var OTHER = { id: "other", title: "Otras entidades", order: 1e3 };
-  var defaultGroup = (entity, groups) => metaGroup(entity.attributes) || groups.find((g) => g.domains.includes(entity.domain)) || OTHER;
+  var defaultGroup = (entity, groups, esphomeGroups) => metaGroup(entity.attributes, esphomeGroups) || groups.find((g) => g.domains.includes(entity.domain)) || OTHER;
   function getDashboardEntityConfig(entity, config = DASHBOARD_CONFIG) {
-    const custom = config.entities?.[entity.id] || {}, compatible = config.groups.filter((g) => g.domains.includes(entity.domain)), a = entity.attributes;
-    const group = compatible.find((g) => g.id === custom.group) || defaultGroup(entity, config.groups);
+    const custom = config.entities?.[entity.id] || {}, compatible = [...config.groups.filter((g) => g.domains.includes(entity.domain)), ...config.esphomeGroups || []], a = entity.attributes;
+    const group = compatible.find((g) => g.id === custom.group) || defaultGroup(entity, config.groups, config.esphomeGroups);
     const order = [custom.order, a?.sorting_weight].find((v) => v !== void 0 && v !== null && v !== "" && Number.isFinite(Number(v)));
     return {
       visible: custom.visible === void 0 ? config.showUnconfiguredEntities !== false : custom.visible === true,
@@ -1209,13 +1234,15 @@
       if (c.label && (!e || c.label !== e.name)) d.label = c.label;
       if (c.description) d.description = c.description;
       if (SIZES.includes(c.size)) d.size = c.size;
-      if (c.group && (!e || c.group !== defaultGroup(e, config.groups).id)) d.group = c.group;
+      if (c.group && (!e || c.group !== defaultGroup(e, config.groups, config.esphomeGroups).id)) d.group = c.group;
       if (c.order !== void 0 && c.order !== 1e3) d.order = c.order;
       if (c.spark === false) d.spark = false;
       if (typeof c.top === "boolean" && (!e || c.top !== isTopEntity(e))) d.top = c.top;
       if (Object.keys(d).length) entities[id] = rename(d, SHORT);
     }
     if (Object.keys(entities).length) saved.entities = entities;
+    const sortingGroups = cleanSortingGroups(config.sortingGroups);
+    if (Object.keys(sortingGroups).length) saved.sortingGroups = sortingGroups;
     return saved;
   }
 
@@ -1277,6 +1304,8 @@
     render() {
       if (!this.config || !this.entities) return;
       const groups = cloneGroups(this.config.groups || []);
+      const esphomeGroups = this.config.esphomeGroups || [], sgEdits = JSON.parse(JSON.stringify(this.config.sortingGroups || {}));
+      const sgTitled = () => esphomeGroups.map((g) => ({ ...g, title: sgEdits[g.name]?.title || g.name }));
       const domains = [...new Set([...BASE_DOMAINS, ...this.entities.map((entity) => entity.domain), ...groups.flatMap((group) => group.domains || [])].filter((domain) => typeof domain === "string" && domain.length))].sort((a, b) => a.localeCompare(b, "es"));
       const wasOpen = [...this.querySelectorAll("details")].map((d) => d.open);
       const details = h("details", { className: "dashboard-editor", open: !!wasOpen[0] });
@@ -1376,12 +1405,12 @@
       footer.append(size, status, reset, discard, save);
       body.append(footer);
       details.append(body);
-      const groupOf = (entity) => defaultGroup(entity, groups).id;
+      const groupOf = (entity) => defaultGroup(entity, groups, esphomeGroups).id;
       const refreshGroupOptions = () => {
         rows.forEach((row) => {
           const previous = row.group.value || this.config.entities?.[row.entity.id]?.group;
-          const fallback = defaultGroup(row.entity, groups);
-          const options = [...groups.filter((g) => g.domains.includes(row.entity.domain)), fallback].filter((g, i, list5) => list5.findIndex((x) => x.id === g.id) === i);
+          const titled = sgTitled(), fallback = defaultGroup(row.entity, groups, titled);
+          const options = [...groups.filter((g) => g.domains.includes(row.entity.domain)), ...titled, fallback].filter((g, i, list5) => list5.findIndex((x) => x.id === g.id) === i);
           row.group.setOptions([...options.map((g) => [g.id, g.title]), ...options.some((g) => g.id === "other") ? [] : [["other", "Otras entidades"]]]);
           row.group.value = options.some((g) => g.id === previous) ? previous : fallback.id;
         });
@@ -1403,7 +1432,7 @@
           if (top && top === "1" !== isTopEntity(row.entity)) custom.top = top === "1";
           if (Object.keys(custom).length) entities[row.entity.id] = custom;
         });
-        return serializeDashboardConfig({ deviceName: name.value.trim(), subtitle: subtitle.value.trim(), showUnconfiguredEntities: show.checked, sparklines: sparklines.checked, groups: cloneGroups(groups), entities }, this.entities);
+        return serializeDashboardConfig({ deviceName: name.value.trim(), subtitle: subtitle.value.trim(), showUnconfiguredEntities: show.checked, sparklines: sparklines.checked, groups: cloneGroups(groups), entities, sortingGroups: sgEdits, esphomeGroups }, this.entities);
       };
       const updateSize = () => {
         const bytes = new TextEncoder().encode(JSON.stringify(buildConfig())).length;
@@ -1458,6 +1487,25 @@
           domainField.append(h("span", null, "Dominios"), domainOptions);
           card.append(heading, domainField);
           groupList.append(card);
+        });
+        esphomeGroups.forEach((group) => {
+          const edit = sgEdits[group.name] ||= {};
+          const title = h("input", { type: "text", maxLength: "24", className: "input", value: edit.title || "", placeholder: group.name });
+          title.addEventListener("input", () => {
+            edit.title = title.value.trim();
+            refreshGroupOptions();
+            changed();
+          });
+          const groupOrder2 = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(edit.order ?? group.weight), placeholder: String(group.weight), "aria-label": groupOrder(group.name) });
+          groupOrder2.addEventListener("input", () => {
+            const value = groupOrder2.value.trim(), order = Math.max(0, Math.min(999, Number(value) || 0));
+            if (value && order !== group.weight) edit.order = order;
+            else delete edit.order;
+            changed();
+          });
+          const heading = h("div", { className: "editor-group-heading" });
+          heading.append(this.field("Nombre", title), this.field("Orden", groupOrder2));
+          groupList.append(h("div", { className: "editor-group esphome" }, heading, h("p", { className: "editor-help" }, "Grupo definido en el YAML de ESPHome (sorting_groups); su orden inicial es su sorting_weight. Un campo vacío vuelve al valor del YAML.")));
         });
       };
       refreshGroups();
@@ -1634,6 +1682,16 @@
         this._emit("state", data);
       });
       this.events.addEventListener("log", (event) => this._emit("log", event.data));
+      this.events.addEventListener("sorting_group", (event) => {
+        let group;
+        try {
+          group = JSON.parse(event.data);
+        } catch (error) {
+          this._emit("protocolError", error);
+          return;
+        }
+        if (typeof group?.name === "string" && group.name.trim()) this._emit("sortingGroup", group);
+      });
       this.events.addEventListener("ping", (event) => {
         this.lastPingAt = this.now();
         if (event.data) {
@@ -2125,7 +2183,7 @@
           view("all", "Todo"),
           this._navGroups = h("div", { className: "nav-groups" }),
           view("logs", "Registro"),
-          view("editor", "Configuración")
+          view("editor", "Ajustes")
         ),
         h(
           "main",
@@ -2140,7 +2198,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.40.0"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.41.4"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
@@ -2152,9 +2210,12 @@
       this._savedConfig = this._dashboardConfig = DASHBOARD_CONFIG;
       this._storageAvailable = true;
       this._deviceInfo = {};
+      this._sortingGroups = /* @__PURE__ */ new Map();
       this._registry = new ESPHomeEntityRegistry();
       this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
         if (type === "added" || type === "updated") {
+          const group = entity.attributes?.sorting_group;
+          if (typeof group === "string" && group.trim() && !this._sortingGroups.has(group.trim())) this._setSortingGroup(group.trim());
           this._renderEntity(entity);
           if (type === "added") this._renderEditor();
         } else if (type === "removed") {
@@ -2201,6 +2262,7 @@
           for (const key of ["title", "comment"]) if (typeof config?.[key] === "string" && config[key].trim()) this._deviceInfo[key] = config[key].trim();
           this._renderDeviceHeader();
         }),
+        this._adapter.on("sortingGroup", ({ name, sorting_weight: weight }) => this._setSortingGroup(name.trim(), Number.isFinite(Number(weight)) ? Number(weight) : void 0)),
         this._adapter.on("log", (message) => this._log.append(message)),
         this._adapter.on("protocolError", () => this._showFeedback("No se ha podido interpretar una actualización."))
       ];
@@ -2244,10 +2306,23 @@
       this._storageAvailable = false;
       this._renderEditor();
     }
+    // Configuration shown with its ESPHome groups resolved; rebuilt when the
+    // configuration or the known groups change.
+    _config() {
+      if (this._resolved?.source !== this._dashboardConfig) this._resolved = { source: this._dashboardConfig, config: withSortingGroups(this._dashboardConfig, this._sortingGroups) };
+      return this._resolved.config;
+    }
+    _setSortingGroup(name, weight) {
+      if (this._sortingGroups.has(name) && (weight === void 0 || this._sortingGroups.get(name) === weight)) return;
+      this._sortingGroups.set(name, weight);
+      this._resolved = null;
+      this._applyDashboardConfig();
+      this._renderEditor();
+    }
     _renderEditor() {
       if (!this._editor) return;
       this._editor.setData(
-        this._dashboardConfig,
+        this._config(),
         this._registry.getAll(),
         (config) => this._saveDashboardConfig(config),
         (config) => this._previewDashboardConfig(config),
@@ -2281,13 +2356,13 @@
       this._showFeedback(result.changed ? "Configuración guardada." : "La configuración ya estaba guardada.");
     }
     _renderDeviceHeader() {
-      const info = this._deviceInfo, config = this._dashboardConfig;
+      const info = this._deviceInfo, config = this._config();
       this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
       this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
       updateAppMeta(this._title.textContent);
     }
     _renderEntity(entity) {
-      const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
+      const presentation = getDashboardEntityConfig(entity, this._config());
       if (presentation.top) this._bar.set(entity, presentation.label || entity.name);
       else this._bar.remove(entity.id);
       let record = this._entityCards.get(entity.id);
@@ -2370,14 +2445,16 @@
       }
       group.title.textContent = group.tab.textContent = title;
       group.section.dataset.order = group.tab.dataset.order = String(order);
+      group.section.dataset.title = group.tab.dataset.title = title;
       this._sortChildren(this._sections);
       if (this._navGroups) this._sortChildren(this._navGroups);
       return group;
     }
     // Do not detach/reappend nodes that are already in place: doing so on every
     // SSE update can reset the browser's scroll anchoring on long dashboards.
+    // Groups with the same order sort by title.
     _sortChildren(parent) {
-      [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order).forEach((child, index) => {
+      [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order || (a.dataset.title || "").localeCompare(b.dataset.title || "", "es")).forEach((child, index) => {
         const current = parent.children[index];
         if (current !== child) parent.insertBefore(child, current || null);
       });

@@ -60,6 +60,19 @@ class ESPHomeClient {
 
       this.events.addEventListener("log", (event) => this._emit("log", event.data));
 
+      // web_server version 3 sends each of the YAML's sorting_groups on
+      // connection: { name, sorting_weight }.
+      this.events.addEventListener("sorting_group", (event) => {
+        let group;
+        try {
+          group = JSON.parse(event.data);
+        } catch (error) {
+          this._emit("protocolError", error);
+          return;
+        }
+        if (typeof group?.name === "string" && group.name.trim()) this._emit("sortingGroup", group);
+      });
+
       this.events.addEventListener("ping", (event) => {
         this.lastPingAt = this.now();
         if (event.data) {

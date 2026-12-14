@@ -40,6 +40,10 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
     render(){
       if(!this.config||!this.entities)return;
       const groups=cloneGroups(this.config.groups||[]);
+      // ESPHome sorting groups (web_server version 3) and the changes made to
+      // them here, by name: an empty field keeps the YAML's value.
+      const esphomeGroups=this.config.esphomeGroups||[],sgEdits=JSON.parse(JSON.stringify(this.config.sortingGroups||{}));
+      const sgTitled=()=>esphomeGroups.map(g=>({...g,title:sgEdits[g.name]?.title||g.name}));
       const domains=[...new Set([...BASE_DOMAINS,...this.entities.map(entity=>entity.domain),...groups.flatMap(group=>group.domains||[])].filter(domain=>typeof domain==="string"&&domain.length))].sort((a,b)=>a.localeCompare(b,T.LANG));
       // Re-rendering (new entities, saves, discards) keeps open what was open.
       const wasOpen=[...this.querySelectorAll("details")].map(d=>d.open);
@@ -117,14 +121,14 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const status=h("span",{className:"editor-status","aria-live":"polite"});
       footer.append(size,status,reset,discard,save);body.append(footer);details.append(body);
       // The group list offers the groups of the entity's domain and the one
-      // ESPHome metadata gives it (Sistema, sorting_group); the effective group
+      // ESPHome metadata gives it (Configuración, Diagnóstico, sorting_group); the effective group
       // is selected.
-      const groupOf=entity=>defaultGroup(entity,groups).id;
+      const groupOf=entity=>defaultGroup(entity,groups,esphomeGroups).id;
       const refreshGroupOptions=()=>{
         rows.forEach(row=>{
           const previous=row.group.value||this.config.entities?.[row.entity.id]?.group;
-          const fallback=defaultGroup(row.entity,groups);
-          const options=[...groups.filter(g=>g.domains.includes(row.entity.domain)),fallback].filter((g,i,list)=>list.findIndex(x=>x.id===g.id)===i);
+          const titled=sgTitled(),fallback=defaultGroup(row.entity,groups,titled);
+          const options=[...groups.filter(g=>g.domains.includes(row.entity.domain)),...titled,fallback].filter((g,i,list)=>list.findIndex(x=>x.id===g.id)===i);
           row.group.setOptions([...options.map(g=>[g.id,g.title]),...options.some(g=>g.id==="other")?[]:[["other",T.groupOther]]]);
           row.group.value=options.some(g=>g.id===previous)?previous:fallback.id;
         });
@@ -142,7 +146,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           const top=row.top&&TOP[row.top.value];if(top&&(top==="1")!==isTopEntity(row.entity))custom.top=top==="1";
           if(Object.keys(custom).length)entities[row.entity.id]=custom;
         });
-        return serializeDashboardConfig({deviceName:name.value.trim(),subtitle:subtitle.value.trim(),showUnconfiguredEntities:show.checked,sparklines:sparklines.checked,groups:cloneGroups(groups),entities},this.entities);
+        return serializeDashboardConfig({deviceName:name.value.trim(),subtitle:subtitle.value.trim(),showUnconfiguredEntities:show.checked,sparklines:sparklines.checked,groups:cloneGroups(groups),entities,sortingGroups:sgEdits,esphomeGroups},this.entities);
       };
       const updateSize=()=>{
         const bytes=new TextEncoder().encode(JSON.stringify(buildConfig())).length;
@@ -177,6 +181,18 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
             domainOptions.append(chip);
           });
           const domainField=h("div",{className:"editor-field"});domainField.append(h("span",null,T.domains),domainOptions);card.append(heading,domainField);groupList.append(card);
+        });
+        // ESPHome groups: title and order only; they hold the entities that
+        // name them in the YAML, so they have no domains and cannot be removed.
+        esphomeGroups.forEach(group=>{
+          const edit=sgEdits[group.name]||={};
+          const title=h("input",{type:"text",maxLength:"24",className:"input",value:edit.title||"",placeholder:group.name});
+          title.addEventListener("input",()=>{edit.title=title.value.trim();refreshGroupOptions();changed();});
+          const groupOrder=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:String(edit.order??group.weight),placeholder:String(group.weight),"aria-label":T.groupOrder(group.name)});
+          // Filled with the YAML weight; only a different value is saved.
+          groupOrder.addEventListener("input",()=>{const value=groupOrder.value.trim(),order=Math.max(0,Math.min(999,Number(value)||0));if(value&&order!==group.weight)edit.order=order;else delete edit.order;changed();});
+          const heading=h("div",{className:"editor-group-heading"});heading.append(this.field(T.name,title),this.field(T.order,groupOrder));
+          groupList.append(h("div",{className:"editor-group esphome"},heading,h("p",{className:"editor-help"},T.esphomeGroup)));
         });
       };
       refreshGroups();refreshGroupOptions();
