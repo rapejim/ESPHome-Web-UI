@@ -188,8 +188,9 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
           const edit=sgEdits[group.name]||={};
           const title=h("input",{type:"text",maxLength:"24",className:"input",value:edit.title||"",placeholder:group.name});
           title.addEventListener("input",()=>{edit.title=title.value.trim();refreshGroupOptions();changed();});
-          const groupOrder=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:edit.order??"",placeholder:T.auto,"aria-label":T.groupOrder(group.name)});
-          groupOrder.addEventListener("input",()=>{const value=groupOrder.value.trim();if(value)edit.order=Math.max(0,Math.min(999,Number(value)||0));else delete edit.order;changed();});
+          const groupOrder=h("input",{type:"number",min:"0",max:"999",step:"1",className:"input editor-order",value:String(edit.order??group.weight),placeholder:String(group.weight),"aria-label":T.groupOrder(group.name)});
+          // Filled with the YAML weight; only a different value is saved.
+          groupOrder.addEventListener("input",()=>{const value=groupOrder.value.trim(),order=Math.max(0,Math.min(999,Number(value)||0));if(value&&order!==group.weight)edit.order=order;else delete edit.order;changed();});
           const heading=h("div",{className:"editor-group-heading"});heading.append(this.field(T.name,title),this.field(T.order,groupOrder));
           groupList.append(h("div",{className:"editor-group esphome"},heading,h("p",{className:"editor-help"},T.esphomeGroup)));
         });

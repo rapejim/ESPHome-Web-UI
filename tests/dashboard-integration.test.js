@@ -409,8 +409,9 @@ test("ESPHome sorting groups place their sections by weight as they arrive", () 
   const order = () => [...dashboardSections.children].map((section) => section.dataset.groupId);
   app._setSortingGroup("Riego", 20);
   app._setSortingGroup("Salón", 10);
-  assert.deepEqual(order(), ["readings", "sg:Salón", "sg:Riego"]);
+  // Salón (10) ties with Sensores (10) and goes first by title; Riego (20).
+  assert.deepEqual(order(), ["sg:Salón", "readings", "sg:Riego"]);
   app._previewDashboardConfig({ sortingGroups: { "Riego": { title: "Jardín", order: 1 } } });
-  assert.deepEqual(order(), ["sg:Riego", "readings", "sg:Salón"]);
+  assert.deepEqual(order(), ["sg:Riego", "sg:Salón", "readings"]);
   assert.equal(dashboardSections.querySelector('[data-group-id="sg:Riego"] h2').textContent, "Jardín");
 });

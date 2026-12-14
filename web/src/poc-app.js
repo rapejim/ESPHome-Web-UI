@@ -335,6 +335,7 @@ class ESPHomeWebUI extends HTMLElement {
     }
     group.title.textContent = group.tab.textContent = title;
     group.section.dataset.order = group.tab.dataset.order = String(order);
+    group.section.dataset.title = group.tab.dataset.title = title;
     this._sortChildren(this._sections);
     if (this._navGroups) this._sortChildren(this._navGroups);
     return group;
@@ -342,8 +343,9 @@ class ESPHomeWebUI extends HTMLElement {
 
   // Do not detach/reappend nodes that are already in place: doing so on every
   // SSE update can reset the browser's scroll anchoring on long dashboards.
+  // Groups with the same order sort by title.
   _sortChildren(parent) {
-    [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order).forEach((child, index) => {
+    [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order || (a.dataset.title || "").localeCompare(b.dataset.title || "", T.LANG)).forEach((child, index) => {
       const current = parent.children[index];
       if (current !== child) parent.insertBefore(child, current || null);
     });

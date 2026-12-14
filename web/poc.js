@@ -1169,21 +1169,21 @@
     }
     return result;
   }
-  var SORTING_ORDER = 500;
   var SORTING_WEIGHT = 50;
+  var groupWeight = (w) => Number.isFinite(w) ? w : SORTING_WEIGHT;
   function sortingGroupList(config, known = /* @__PURE__ */ new Map()) {
-    const saved = config.sortingGroups || {}, weight = (w) => Number.isFinite(w) ? w : SORTING_WEIGHT;
-    return [...known].sort(([a, wa], [b, wb]) => weight(wa) - weight(wb) || a.localeCompare(b, "es")).map(([name, w], index) => {
+    const saved = config.sortingGroups || {};
+    return [...known].map(([name, w]) => {
       const custom = saved[name] || {};
-      return { id: "sg:" + name, name, title: custom.title || name, order: custom.order ?? SORTING_ORDER + index, auto: custom.order === void 0, weight: w, esphome: true, domains: [] };
-    });
+      return { id: "sg:" + name, name, title: custom.title || name, order: custom.order ?? groupWeight(w), weight: groupWeight(w), esphome: true, domains: [] };
+    }).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, "es"));
   }
   var withSortingGroups = (config, known) => ({ ...config, esphomeGroups: sortingGroupList(config, known) });
   var CONFIG_GROUP = { id: "config", title: "Configuración", order: 30 };
   var DIAGNOSTIC_GROUP = { id: "diagnostic", title: "Diagnóstico", order: 40 };
   function metaGroup(a = {}, esphomeGroups = []) {
     const name = typeof a.sorting_group === "string" && a.sorting_group.trim();
-    if (name) return esphomeGroups.find((g) => g.name === name) || { id: "sg:" + name, name, title: name, order: SORTING_ORDER, esphome: true, domains: [] };
+    if (name) return esphomeGroups.find((g) => g.name === name) || { id: "sg:" + name, name, title: name, order: SORTING_WEIGHT, weight: SORTING_WEIGHT, esphome: true, domains: [] };
     if ([1, "config"].includes(a.entity_category)) return CONFIG_GROUP;
     if ([2, "diagnostic"].includes(a.entity_category)) return DIAGNOSTIC_GROUP;
   }
@@ -1496,16 +1496,16 @@
             refreshGroupOptions();
             changed();
           });
-          const groupOrder2 = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: edit.order ?? "", placeholder: "Auto", "aria-label": groupOrder(group.name) });
+          const groupOrder2 = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(edit.order ?? group.weight), placeholder: String(group.weight), "aria-label": groupOrder(group.name) });
           groupOrder2.addEventListener("input", () => {
-            const value = groupOrder2.value.trim();
-            if (value) edit.order = Math.max(0, Math.min(999, Number(value) || 0));
+            const value = groupOrder2.value.trim(), order = Math.max(0, Math.min(999, Number(value) || 0));
+            if (value && order !== group.weight) edit.order = order;
             else delete edit.order;
             changed();
           });
           const heading = h("div", { className: "editor-group-heading" });
           heading.append(this.field("Nombre", title), this.field("Orden", groupOrder2));
-          groupList.append(h("div", { className: "editor-group esphome" }, heading, h("p", { className: "editor-help" }, "Grupo definido en el YAML de ESPHome (sorting_groups). Los campos vacíos usan el valor del YAML.")));
+          groupList.append(h("div", { className: "editor-group esphome" }, heading, h("p", { className: "editor-help" }, "Grupo definido en el YAML de ESPHome (sorting_groups); su orden inicial es su sorting_weight. Un campo vacío vuelve al valor del YAML.")));
         });
       };
       refreshGroups();
@@ -2445,14 +2445,16 @@
       }
       group.title.textContent = group.tab.textContent = title;
       group.section.dataset.order = group.tab.dataset.order = String(order);
+      group.section.dataset.title = group.tab.dataset.title = title;
       this._sortChildren(this._sections);
       if (this._navGroups) this._sortChildren(this._navGroups);
       return group;
     }
     // Do not detach/reappend nodes that are already in place: doing so on every
     // SSE update can reset the browser's scroll anchoring on long dashboards.
+    // Groups with the same order sort by title.
     _sortChildren(parent) {
-      [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order).forEach((child, index) => {
+      [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order || (a.dataset.title || "").localeCompare(b.dataset.title || "", "es")).forEach((child, index) => {
         const current = parent.children[index];
         if (current !== child) parent.insertBefore(child, current || null);
       });

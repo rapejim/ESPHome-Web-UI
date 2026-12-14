@@ -34,10 +34,12 @@ web_server:
   sorting_groups:
     - id: group_climate
       name: "Clima"
-      sorting_weight: 10
+      # Group weight = its place among the interface's groups: Sensores 10,
+      # Controles 20, Configuración 30, Diagnóstico 40 (ties sort by name).
+      sorting_weight: 15
     - id: group_demo_controls
       name: "Demo"
-      sorting_weight: 20
+      sorting_weight: 50
   log: true
   css_url: ""
   css_include: "../web/dist/ui.min.css"

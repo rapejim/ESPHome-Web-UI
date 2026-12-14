@@ -76,7 +76,7 @@ web_server:
   sorting_groups:
     - id: grupo_clima
       name: "Clima"
-      sorting_weight: 10
+      sorting_weight: 15
 
 sensor:
   - platform: template
@@ -86,7 +86,7 @@ sensor:
       sorting_weight: 1
 ```
 
-Cada `sorting_group` aparece como un grupo con ese nombre, ordenado por su `sorting_weight`. Sin cambios en el editor, los grupos siguen el orden de la página oficial de ESPHome v3: Sensores, Controles, Configuración, Diagnóstico y después los grupos del YAML. Dentro de cada grupo, las entidades se ordenan por su `sorting_weight`. Desde el editor se pueden renombrar y reordenar estos grupos y mover entidades a otros grupos; lo guardado en el editor siempre prevalece sobre el YAML, y «Restablecer» vuelve a lo que diga el YAML. Con la versión 2 no se pueden usar estas opciones (ESPHome da error al compilar) y la interfaz se comporta como siempre. No uses `local: true` con ninguna versión: incrusta la interfaz oficial de ESPHome en lugar de esta.
+Los grupos propios de la interfaz son, por este orden, Sensores (10), Controles (20), Configuración (30, entidades con `entity_category: config`) y Diagnóstico (40, `diagnostic`). Cada `sorting_group` aparece como un grupo con ese nombre y su `sorting_weight` es su posición entre todos ellos: con 15 queda entre Sensores y Controles, con 50 después de Diagnóstico (50 es el valor por defecto de ESPHome). Si dos grupos tienen el mismo orden, se ordenan alfabéticamente. Dentro de cada grupo, las entidades se ordenan por su `sorting_weight`. Desde el editor se pueden renombrar y reordenar estos grupos y mover entidades a otros grupos; lo guardado en el editor siempre prevalece sobre el YAML, y «Restablecer» vuelve a lo que diga el YAML. Con la versión 2 no se pueden usar estas opciones (ESPHome da error al compilar) y la interfaz se comporta como siempre. No uses `local: true` con ninguna versión: incrusta la interfaz oficial de ESPHome en lugar de esta.
 
 ## Configuración del dashboard
 

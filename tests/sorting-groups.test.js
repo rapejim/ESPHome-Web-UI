@@ -22,9 +22,11 @@ const entity = (id, attributes = {}) => ({ id, domain: id.split("/")[0], name: i
 const temp = entity("sensor/Temp", { sorting_group: "Salón", sorting_weight: 3 });
 const valve = entity("valve/Riego", { sorting_group: "Riego", sorting_weight: 1 });
 
-test("ESPHome groups follow their weight, after Configuración and Diagnóstico", () => {
+test("an ESPHome group's weight is its order among all groups", () => {
   const groups = sortingGroupList(DASHBOARD_CONFIG, known);
-  assert.deepEqual(groups.map((g) => [g.id, g.title, g.order, g.auto]), [["sg:Salón", "Salón", 500, true], ["sg:Riego", "Riego", 501, true]]);
+  assert.deepEqual(groups.map((g) => [g.id, g.title, g.order, g.weight]), [["sg:Salón", "Salón", 10, 10], ["sg:Riego", "Riego", 20, 20]]);
+  // Equal orders sort by title.
+  assert.deepEqual(sortingGroupList(DASHBOARD_CONFIG, new Map([["Beta", 10], ["Alfa", 10]])).map((g) => g.name), ["Alfa", "Beta"]);
   // A group only named by an entity takes ESPHome's default weight (50).
   assert.deepEqual(sortingGroupList(DASHBOARD_CONFIG, new Map([["Zeta", 60], ["Solo", undefined], ["Alfa", 40]])).map((g) => g.name), ["Alfa", "Solo", "Zeta"]);
 });
@@ -32,8 +34,8 @@ test("ESPHome groups follow their weight, after Configuración and Diagnóstico"
 test("without editor changes, entities take the YAML group and weight", () => {
   const config = withSortingGroups(DASHBOARD_CONFIG, known);
   const shown = getDashboardEntityConfig(temp, config);
-  assert.deepEqual([shown.group.id, shown.group.title, shown.group.order, shown.order], ["sg:Salón", "Salón", 500, 3]);
-  assert.equal(getDashboardEntityConfig(valve, config).group.order, 501);
+  assert.deepEqual([shown.group.id, shown.group.title, shown.group.order, shown.order], ["sg:Salón", "Salón", 10, 3]);
+  assert.equal(getDashboardEntityConfig(valve, config).group.order, 20);
 });
 
 test("a version 2 configuration (no sorting groups) is unchanged", () => {
@@ -48,7 +50,7 @@ test("editor changes win over the YAML: group title and order, entity group and 
   const saved = { sortingGroups: { "Riego": { title: "Jardín", order: 5 } }, entities: { "sensor/Temp": { g: "sg:Riego", o: 7 }, "valve/Riego": { g: "controls" } } };
   const config = withSortingGroups(mergeDashboardConfig(DASHBOARD_CONFIG, saved), known);
   const riego = config.esphomeGroups.find((g) => g.name === "Riego");
-  assert.deepEqual([riego.title, riego.order, riego.auto], ["Jardín", 5, false]);
+  assert.deepEqual([riego.title, riego.order, riego.weight], ["Jardín", 5, 20]);
   const shown = getDashboardEntityConfig(temp, config);
   assert.deepEqual([shown.group.id, shown.group.title, shown.order], ["sg:Riego", "Jardín", 7]);
   assert.equal(getDashboardEntityConfig(valve, config).group.id, "controls");
@@ -92,7 +94,7 @@ test("the editor lists ESPHome groups, offers them to every entity and saves onl
   const [title, order] = cards[1].querySelectorAll("input");
   assert.equal(title.getAttribute("placeholder"), "Riego");
   assert.equal(title.value, "");
-  assert.equal(order.value, "");
+  assert.equal(order.value, "20", "filled with the YAML weight");
   // Every entity can be placed in an ESPHome group; its YAML group is chosen.
   const choices = (id) => [...editor.querySelector(`[aria-label="Grupo"] input[name="group-${id}"]`).closest("[role=radiogroup]").querySelectorAll("input")];
   assert.ok(choices("switch/Enchufe").some((input) => input.value === "sg:Riego"));
@@ -102,6 +104,9 @@ test("the editor lists ESPHome groups, offers them to every entity and saves onl
   order.value = "5";
   order.dispatchEvent(new globalThis.window.Event("input", { bubbles: true }));
   assert.deepEqual(previews.at(-1), { sortingGroups: { Riego: { title: "Jardín", order: 5 } } });
+  order.value = "20";
+  order.dispatchEvent(new globalThis.window.Event("input", { bubbles: true }));
+  assert.deepEqual(previews.at(-1), { sortingGroups: { Riego: { title: "Jardín" } } }, "the YAML weight is not saved");
   order.value = "";
   order.dispatchEvent(new globalThis.window.Event("input", { bubbles: true }));
   title.value = "";

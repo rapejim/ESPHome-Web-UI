@@ -40,16 +40,17 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  // reach the page as `sorting_group` events with their weight, and each entity
  // names its group in sorting_group. known maps group names to their weight
  // (undefined when only an entity named it; ESPHome's default weight is 50).
- // Without changes in the editor they come after the default groups,
- // Configuración and Diagnóstico (order 500 on), sorted by weight and then name; a title or
- // order saved in the editor wins.
- const SORTING_ORDER=500,SORTING_WEIGHT=50;
+ // A group's weight is its order among all groups (Sensores 10, Controles 20,
+ // Configuración 30, Diagnóstico 40...); equal orders sort by title. A title
+ // or order saved in the editor wins.
+ const SORTING_WEIGHT=50;
+ const groupWeight=w=>Number.isFinite(w)?w:SORTING_WEIGHT;
  function sortingGroupList(config,known=new Map()){
-  const saved=config.sortingGroups||{},weight=w=>Number.isFinite(w)?w:SORTING_WEIGHT;
-  return [...known].sort(([a,wa],[b,wb])=>weight(wa)-weight(wb)||a.localeCompare(b,T.LANG)).map(([name,w],index)=>{
+  const saved=config.sortingGroups||{};
+  return [...known].map(([name,w])=>{
    const custom=saved[name]||{};
-   return {id:"sg:"+name,name,title:custom.title||name,order:custom.order??SORTING_ORDER+index,auto:custom.order===undefined,weight:w,esphome:true,domains:[]};
-  });
+   return {id:"sg:"+name,name,title:custom.title||name,order:custom.order??groupWeight(w),weight:groupWeight(w),esphome:true,domains:[]};
+  }).sort((a,b)=>a.order-b.order||a.title.localeCompare(b.title,T.LANG));
  }
  // The config with its ESPHome groups resolved (esphomeGroups), as used to
  // place the entities; nothing of it is saved.
@@ -62,7 +63,7 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  const CONFIG_GROUP={id:"config",title:T.groupConfig,order:30},DIAGNOSTIC_GROUP={id:"diagnostic",title:T.groupDiagnostic,order:40};
  function metaGroup(a={},esphomeGroups=[]){
   const name=typeof a.sorting_group==="string"&&a.sorting_group.trim();
-  if(name)return esphomeGroups.find(g=>g.name===name)||{id:"sg:"+name,name,title:name,order:SORTING_ORDER,esphome:true,domains:[]};
+  if(name)return esphomeGroups.find(g=>g.name===name)||{id:"sg:"+name,name,title:name,order:SORTING_WEIGHT,weight:SORTING_WEIGHT,esphome:true,domains:[]};
   if([1,"config"].includes(a.entity_category))return CONFIG_GROUP;
   if([2,"diagnostic"].includes(a.entity_category))return DIAGNOSTIC_GROUP;
  }
