@@ -3,6 +3,7 @@ import { num, clamp, toggle, setToggle, slider, setSlider, sliderValue } from ".
 import { dropdown } from "./option-control.js";
 import { later, hold, pick } from "./draft.js";
 import { createTile, setTile } from "./tile.js";
+import * as T from "./i18n/index.js";
 
 const channel = (value) => clamp(Math.round(num(value) ?? 0), 0, 255);
 const list = (value) => Array.isArray(value) ? [...new Set(value.filter((item) => typeof item === "string" && item.length))] : [];
@@ -20,9 +21,9 @@ function getLightPresentation(entity) {
   const effects = list(a.effects);
   const isOn = entity.state === "ON" || entity.state === true;
   return {
-    name: entity.name || entity.objectId || "Luz",
+    name: entity.name || entity.objectId || T.lightName,
     isOn,
-    state: isOn ? "Encendida" : "Apagada",
+    state: isOn ? T.lightOn : T.lightOff,
     colorMode,
     supportsColor,
     supportsBrightness: brightness !== null,
@@ -74,8 +75,9 @@ function buildLightCommandParams(s = {}) {
 }
 
 const percent = (value) => Math.round(value / 2.55) + " %";
-const TRANSITIONS = [["0", "Instantánea"], ["0.1", "0,1 s"], ["0.3", "0,3 s"], ["0.5", "0,5 s"], ["1", "1 s"], ["2", "2 s"], ["5", "5 s"], ["10", "10 s"]];
-const effectLabel = (value) => [value === "None" ? "Ninguno" : value];
+// Transition times in seconds, written with the decimal separator of the language.
+const TRANSITIONS = ["0", "0.1", "0.3", "0.5", "1", "2", "5", "10"].map((value) => [value, +value ? Number(value).toLocaleString(T.LOCALE) + " s" : T.instant]);
+const effectLabel = (value) => [value === "None" ? T.noEffect : value];
 
 function createLightCard(entity, onCommand) {
   const card = createTile(entity, "light-card", { body: true });
@@ -86,15 +88,15 @@ function createLightCard(entity, onCommand) {
       clearTimeout(card._timers?.send);
       card._view.isOn ? send("turn_off", buildLightCommandParams({ transition: c.transition.value })) : send("turn_on", buildLightCommandParams(settings()));
     }),
-    color: h("input", { type: "color", className: "color", "aria-label": "Elegir color", oninput: () => tint(card, c.color.value), onchange: schedule }),
-    brightness: slider("Brillo", { format: percent, onChange: schedule }),
-    white: slider("Canal blanco", { format: percent, onChange: schedule }),
-    temp: slider("Temperatura", { className: "ct", format: (k) => Math.round(k) + " K", onInput: (k) => paintTemp(card, k), onChange: schedule }),
-    effect: dropdown("Efecto", effectLabel),
-    transition: h("select", { className: "input", "aria-label": "Duración de transición" }, TRANSITIONS.map(([value, label]) => h("option", { value, selected: value === "0.3" }, label))),
+    color: h("input", { type: "color", className: "color", "aria-label": T.pickColor, oninput: () => tint(card, c.color.value), onchange: schedule }),
+    brightness: slider(T.brightness, { format: percent, onChange: schedule }),
+    white: slider(T.whiteChannel, { format: percent, onChange: schedule }),
+    temp: slider(T.temperature, { className: "ct", format: (k) => Math.round(k) + " K", onInput: (k) => paintTemp(card, k), onChange: schedule }),
+    effect: dropdown(T.effect, effectLabel),
+    transition: h("select", { className: "input", "aria-label": T.transitionTime }, TRANSITIONS.map(([value, label]) => h("option", { value, selected: value === "0.3" }, label))),
   };
-  c.colorField = h("label", { className: "field row" }, h("span", null, "Color"), c.color);
-  c.transitionField = h("label", { className: "field row" }, h("span", null, "Transición"), c.transition);
+  c.colorField = h("label", { className: "field row" }, h("span", null, T.color), c.color);
+  c.transitionField = h("label", { className: "field row" }, h("span", null, T.transition), c.transition);
 
   function settings() {
     const v = card._view;

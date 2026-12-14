@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { checkBudget, formatReport, measureAssets } = require("../scripts/size.js");
+const { LANGUAGES } = require("../scripts/build.js");
 
 const root = path.join(__dirname, "..");
 
@@ -25,22 +26,26 @@ function loadGlobals(file) {
 
 test("bundles run in their own scope and only register the custom elements", () => {
   const readable = loadGlobals("web/poc.js");
-  const minified = loadGlobals("web/dist/ui.min.js");
   assert.deepEqual(readable.names, [], "no module leaks into the global scope");
-  assert.deepEqual(minified.names, []);
-  assert.deepEqual(minified.elements, ["dashboard-editor", "esp-app"]);
-  assert.deepEqual(minified.elements, readable.elements);
+  for (const lang of LANGUAGES) {
+    const minified = loadGlobals(`web/dist/ui.min.${lang}.js`);
+    assert.deepEqual(minified.names, []);
+    assert.deepEqual(minified.elements, ["dashboard-editor", "esp-app"]);
+    assert.deepEqual(minified.elements, readable.elements);
+  }
 });
 
-test("minified bundle keeps the application version", () => {
+test("minified bundles keep the application version", () => {
   const version = require("../package.json").version;
-  assert.match(fs.readFileSync(path.join(root, "web/dist/ui.min.js"), "utf8"), new RegExp(`v${version.replaceAll(".", "\\.")}`));
+  for (const lang of LANGUAGES) {
+    assert.match(fs.readFileSync(path.join(root, `web/dist/ui.min.${lang}.js`), "utf8"), new RegExp(`v${version.replaceAll(".", "\\.")}`));
+  }
 });
 
-test("ESPHome examples embed the minified frontend", () => {
+test("ESPHome examples embed the minified frontend in one language", () => {
   for (const example of ["esp32-basic.yaml", "esp32-c6-mini.yaml"]) {
     const yaml = fs.readFileSync(path.join(root, "examples", example), "utf8");
-    assert.match(yaml, /js_include:\s*"\.\.\/web\/dist\/ui\.min\.js"/);
+    assert.match(yaml, /js_include:\s*"\.\.\/web\/dist\/ui\.min\.(es|en)\.js"/);
     assert.match(yaml, /css_include:\s*"\.\.\/web\/dist\/ui\.min\.css"/);
   }
 });
@@ -60,5 +65,7 @@ test("size budget reports files over the limit", () => {
 test("current frontend files are within the size budget", () => {
   const measurements = measureAssets(root);
   assert.deepEqual(checkBudget(measurements), []);
-  assert.match(formatReport(measurements), /web\/dist\/ui\.min\.js/);
+  for (const lang of LANGUAGES) {
+    assert.match(formatReport(measurements), new RegExp(`web/dist/ui\\.min\\.${lang}\\.js`));
+  }
 });

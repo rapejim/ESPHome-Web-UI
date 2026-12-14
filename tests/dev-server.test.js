@@ -34,6 +34,30 @@ test("dev server serves the embedded assets like ESPHome", async () => {
   });
 });
 
+test("dev server serves the bundle of the language asked for", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const bundle = (lang) => fs.readFileSync(path.join(__dirname, "..", `web/dist/ui.min.${lang}.js`), "utf8");
+  await withServer(async (base) => {
+    const request = await session(base);
+    assert.match(await (await request("/")).text(), /src="\/0\.js\?lang=en"/);
+    assert.equal(await (await request("/0.js?lang=en")).text(), bundle("en"));
+    assert.equal(await (await request("/0.js?lang=es")).text(), bundle("es"));
+    // An unknown language falls back to the server's.
+    assert.equal(await (await request("/0.js?lang=xx")).text(), bundle("en"));
+  }, { lang: "en" });
+  assert.throws(() => createDevServer({ lang: "xx" }), /Unknown language/);
+});
+
+test("readable mode bundles web/src in the language of the page", async () => {
+  await withServer(async (base) => {
+    const request = await session(base);
+    const js = await (await request("/0.js?lang=en")).text();
+    assert.match(js, /"My device"/);
+    assert.doesNotMatch(js, /"Mi dispositivo"/);
+  }, { readable: true });
+});
+
 test("dev server answers capabilities and applies commands", async () => {
   await withServer(async (base) => {
     const request = await session(base);

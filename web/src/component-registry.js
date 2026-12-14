@@ -6,6 +6,7 @@ import { clearTimers } from "./draft.js";
 import { createEntityCard, needsDetails } from "./entity-engine.js";
 import { DOMAINS } from "./domains.js";
 import { setIcon } from "./tile.js";
+import * as T from "./i18n/index.js";
 
 // Pending timers (debounced commands, drafts) are cancelled with the card.
 function disposeComponentCard(card) {
@@ -20,9 +21,9 @@ class ESPHomeComponentRegistry {
     for (const [domain, component] of Object.entries(components)) this.register(domain, component);
   }
   register(domain, component) {
-    if (typeof domain !== "string" || !domain) throw new TypeError("El dominio debe ser una cadena no vacía.");
+    if (typeof domain !== "string" || !domain) throw new TypeError(T.badDomain);
     if (!component || typeof component.create !== "function" || typeof component.update !== "function" || typeof component.dispose !== "function") {
-      throw new TypeError(`El componente "${domain}" debe implementar create(), update() y dispose().`);
+      throw new TypeError(T.badComponent(domain));
     }
     this.components.set(domain, { create: component.create, update: component.update, dispose: component.dispose, loadDetails: component.loadDetails === true });
     return this;

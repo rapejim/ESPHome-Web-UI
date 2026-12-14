@@ -2,6 +2,7 @@ import { h } from "./dom.js";
 import { num, button, slider, setSlider } from "./controls.js";
 import { later, hold, pick } from "./draft.js";
 import { createTile, setTile } from "./tile.js";
+import * as T from "./i18n/index.js";
 
 const unit = (value) => Math.max(0, Math.min(1, Number(value)));
 
@@ -12,13 +13,13 @@ function getCoverPresentation(entity) {
   const state = String(entity.state || a.state || "").toUpperCase() || (fallback !== null ? (fallback > 0 ? "OPEN" : "CLOSED") : "");
   const operation = String(a.current_operation || "IDLE").toUpperCase();
   const supportsPosition = position !== null && !assumedState;
-  let status = { OPENING: "Abriendo", CLOSING: "Cerrando" }[operation];
+  let status = { OPENING: T.coverOpening, CLOSING: T.coverClosing }[operation];
   if (!status) {
-    const name = { OPEN: "Abierta", CLOSED: "Cerrada" }[state];
-    status = assumedState && name ? name + " (estado estimado)" : supportsPosition ? "Posición: " + Math.round(unit(position) * 100) + " %" : name || "Estado desconocido";
+    const name = { OPEN: T.isOpen, CLOSED: T.isClosed }[state];
+    status = assumedState && name ? T.assumed(name) : supportsPosition ? T.positionAt(Math.round(unit(position) * 100)) : name || T.unknownState;
   }
   return {
-    name: entity.name || entity.objectId || "Persiana", state, status, operation,
+    name: entity.name || entity.objectId || T.coverName, state, status, operation,
     isMoving: operation === "OPENING" || operation === "CLOSING",
     position: supportsPosition ? unit(position) : null, tilt: tilt !== null ? unit(tilt) : null,
     supportsPosition, supportsTilt: tilt !== null, supportsStopTilt: a.supports_stop_tilt === true, assumedState,
@@ -42,12 +43,12 @@ function createCoverCard(entity, onCommand) {
     onCommand(entity.id, "set", buildCoverCommandParams({ [key]: value / 100 }));
   }, 100);
   const b = card._buttons = {
-    open: button("Abrir", command("open")),
-    stop: button("Detener", command("stop")),
-    close: button("Cerrar", command("close")),
-    stopTilt: button("Detener inclinación", command("stop_tilt")),
+    open: button(T.open, command("open")),
+    stop: button(T.stop, command("stop")),
+    close: button(T.close, command("close")),
+    stopTilt: button(T.stopTilt, command("stop_tilt")),
   };
-  const s = card._sliders = { position: slider("Posición", { format: percent, onChange: sendSlider("position") }), tilt: slider("Inclinación", { format: percent, onChange: sendSlider("tilt") }) };
+  const s = card._sliders = { position: slider(T.position, { format: percent, onChange: sendSlider("position") }), tilt: slider(T.tilt, { format: percent, onChange: sendSlider("tilt") }) };
   card._tile.body.append(s.position, s.tilt, h("div", { className: "actions" }, b.open, b.stop, b.close, b.stopTilt));
   card._refresh = () => updateCoverCard(card, card._entity);
   updateCoverCard(card, entity);

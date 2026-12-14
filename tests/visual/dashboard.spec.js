@@ -8,7 +8,7 @@ const { test, expect, chromium } = require("@playwright/test");
 const FIXED_TIME = new Date("2026-01-15T10:30:00+01:00");
 const ENTITY_COUNT = require("../fixtures/demo-device.js").createDemoDevice().state.size;
 
-async function openDashboard(page, colorScheme) {
+async function openDashboard(page, colorScheme, url = "/") {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -16,7 +16,7 @@ async function openDashboard(page, colorScheme) {
   });
   await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(FIXED_TIME);
-  await page.goto("/");
+  await page.goto(url);
   await expect(page.locator("#connection-status")).toHaveClass(/online/);
   await expect(page.locator("#dashboard-sections .tile")).not.toHaveCount(0);
   await expect(page.locator("#log-count")).toHaveText("3");
@@ -339,4 +339,37 @@ test("a floating button goes back to the top and can be dragged to the other sid
   await page.reload();
   await expect(page.locator("#connection-status")).toHaveClass(/online/);
   await expect(page.locator(".to-top")).toHaveAttribute("data-side", "left");
+});
+
+// English bundle (ui.min.en.js), served by the simulator for /?lang=en. Entity
+// names come from the device, so they stay as the demo YAML writes them.
+test.describe("English interface", () => {
+  test.use({ locale: "en-US" });
+
+  test("the interface, dates and confirmations are in English", async ({ page }, testInfo) => {
+    const errors = await openDashboard(page, "dark", "/?lang=en");
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe("en");
+    await expect(page.locator("#connection-status")).toHaveText("Connected");
+    await expect(page.locator("#device-subtitle")).not.toHaveText("Panel de control independiente");
+    await expect(page.locator(".logs-panel .log-timestamp").first()).toHaveText("01/15/2026, 10:30:00");
+    await expect(page.locator('[data-entity-id="switch/Relé riego"] .tile-state')).toHaveText("Off");
+    await expect(page.locator('[data-entity-id="climate/Climatización"] .dd-title').first()).toHaveText("Mode");
+    await expect(page.locator(".section h2").first()).toHaveText("Environment");
+    if (["mobile", "laptop"].includes(testInfo.project.name)) {
+      await expect(page).toHaveScreenshot(`${testInfo.project.name}-en.png`, { fullPage: true });
+    }
+    await page.getByText("Configure dashboard").click();
+    await page.getByText("Entities", { exact: true }).click();
+    const footer = page.locator(".editor-footer");
+    await expect(footer.getByText(/^Space used: \d+ %$/)).toBeVisible();
+    await expect(footer.getByRole("button", { name: "Save changes" })).toBeVisible();
+    const wifi = page.locator(".editor-entity", { hasText: "sensor/Señal WiFi" });
+    await expect(wifi.getByRole("radiogroup", { name: "Group" }).getByRole("radio", { name: "System" })).toBeChecked();
+    await expect(wifi.getByRole("slider", { name: "Top bar" })).toHaveAttribute("aria-valuetext", "Auto");
+    const dialogs = [];
+    page.on("dialog", (dialog) => { dialogs.push(dialog.message()); dialog.dismiss(); });
+    await page.locator("#device-actions").getByRole("button", { name: "Reiniciar" }).click();
+    expect(dialogs).toEqual(["Reiniciar?"]);
+    expect(errors).toEqual([]);
+  });
 });

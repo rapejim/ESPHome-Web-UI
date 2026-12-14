@@ -177,6 +177,30 @@ jobs:
               -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
           )
 
+      # The examples embed the Spanish bundle; each one is compiled again with
+      # the English one, as a user would by changing only js_include. The copy
+      # keeps the device name, so the build reuses the directory above.
+      - name: Compile ESPHome examples in English
+        shell: bash
+        run: |
+          image=ghcr.io/esphome/esphome:stable
+          while IFS= read -r -d '' config; do
+            english="${config%.*}.en-ci.yaml"
+            sed 's#ui\.min\.es\.js#ui.min.en.js#' "$config" > "$english"
+            grep -q 'js_include: "../web/dist/ui.min.en.js"' "$english"
+            echo "::group::Compiling ${english}"
+            docker run --rm \
+              -v "${GITHUB_WORKSPACE}:/config" \
+              -v "${GITHUB_WORKSPACE}/.esphome:/config/.esphome" \
+              -w /config "$image" compile "${english}"
+            echo "::endgroup::"
+            sudo rm -f "$english" "$(dirname "$english")/.esphome/storage/${english##*/}.json"
+          done < <(
+            find examples \
+              -type d -name .esphome -prune -o \
+              -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | sort -z
+          )
+
       - name: Exclude private validated-config caches
         shell: bash
         run: |

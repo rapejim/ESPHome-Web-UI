@@ -43,7 +43,7 @@ Si el dominio encaja en uno de los controles del motor declarativo (`web/src/ent
 | --- | --- | --- |
 | `readonly` (por defecto) | solo la tile | — |
 | `toggle` | interruptor en la cabecera | `turn_on` / `turn_off` |
-| `momentary` | botón en la cabecera (`label`, por defecto «Pulsar») | `action`, por defecto `press` |
+| `momentary` | botón en la cabecera (`label`, por defecto `T.press`, «Pulsar») | `action`, por defecto `press` |
 | `range` | deslizador, o caja numérica si no hay rango o `range.box` | `set?<rangeParam>=`, por defecto `value` (limitado al rango) |
 | `options` | desplegable | `set?<optionParam>=`, por defecto `option` (solo opciones anunciadas) |
 | `actions` | fila de botones `actions: [[acción, etiqueta]]`; `confirm` lista las que piden confirmación y `code` añade un campo de código | `<acción>[?code=]` |
@@ -107,7 +107,7 @@ Para añadir un icono, dibújalo en `icons.js` y añade su nombre al mapeo (`DOM
 
 ### 5. Integrar el bundle
 
-No hay que tocar `scripts/build.js`: esbuild empaqueta desde `web/src/poc-app.js` siguiendo los `import`, así que basta con que el registro importe el componente. El build genera `web/poc.js` y `web/dist/ui.min.js`; no edites esos ficheros a mano. Si añades estilos, hazlo en `web/styles/` usando solo las variables de `00-tokens.css` (sin colores literales) y mantén los estilos específicos del dominio acotados. Si el dominio tiene un color propio, añade un tinte `--t-*` en los tokens y asígnalo en `02-tile.css`.
+No hay que tocar `scripts/build.js`: esbuild empaqueta desde `web/src/poc-app.js` siguiendo los `import`, así que basta con que el registro importe el componente. El build genera `web/poc.js` y `web/dist/ui.min.{es,en}.js`; no edites esos ficheros a mano. Los textos visibles (nombre por defecto, estados, etiquetas de controles) no se escriben en el módulo: añádelos con el mismo nombre a `web/src/i18n/es.js` y `en.js` y úsalos como `T.nombre`; `tests/i18n.test.js` falla si queda alguno fuera. Si añades estilos, hazlo en `web/styles/` usando solo las variables de `00-tokens.css` (sin colores literales) y mantén los estilos específicos del dominio acotados. Si el dominio tiene un color propio, añade un tinte `--t-*` en los tokens y asígnalo en `02-tile.css`.
 
 ## Pruebas
 
