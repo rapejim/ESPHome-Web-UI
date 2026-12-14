@@ -68,7 +68,7 @@ Cada firmware lleva un único idioma, así no gasta flash en textos que no usa; 
 
 ## web_server versión 2 o 3
 
-La interfaz funciona igual con `version: 2` y `version: 3` de `web_server`: con `js_url: ""` y `css_url: ""` ESPHome genera la misma página y expone los mismos endpoints y eventos. La versión 3 añade una ventaja: el YAML puede agrupar y ordenar las entidades, y la interfaz lo usa como punto de partida.
+La interfaz funciona igual con `version: 2` y `version: 3` de `web_server`: con `js_url: ""` y `css_url: ""` ESPHome genera la misma página y expone los mismos endpoints y eventos. Se recomienda la versión 3 porque añade una ventaja: el YAML puede agrupar y ordenar las entidades, y la interfaz lo usa como punto de partida.
 
 ```yaml
 web_server:
@@ -86,7 +86,7 @@ sensor:
       sorting_weight: 1
 ```
 
-Cada `sorting_group` aparece como un grupo con ese nombre, ordenado por su `sorting_weight`, después de los grupos propios de la interfaz y antes de «Sistema». Dentro de cada grupo, las entidades se ordenan por su `sorting_weight`. Desde el editor se pueden renombrar y reordenar estos grupos y mover entidades a otros grupos; lo guardado en el editor siempre prevalece sobre el YAML, y «Restablecer» vuelve a lo que diga el YAML. Con la versión 2 no se pueden usar estas opciones (ESPHome da error al compilar) y la interfaz se comporta como siempre. No uses `local: true` con ninguna versión: incrusta la interfaz oficial de ESPHome en lugar de esta.
+Cada `sorting_group` aparece como un grupo con ese nombre, ordenado por su `sorting_weight`. Sin cambios en el editor, los grupos siguen el orden de la página oficial de ESPHome v3: Sensores, Controles, Configuración, Diagnóstico y después los grupos del YAML. Dentro de cada grupo, las entidades se ordenan por su `sorting_weight`. Desde el editor se pueden renombrar y reordenar estos grupos y mover entidades a otros grupos; lo guardado en el editor siempre prevalece sobre el YAML, y «Restablecer» vuelve a lo que diga el YAML. Con la versión 2 no se pueden usar estas opciones (ESPHome da error al compilar) y la interfaz se comporta como siempre. No uses `local: true` con ninguna versión: incrusta la interfaz oficial de ESPHome en lugar de esta.
 
 ## Configuración del dashboard
 

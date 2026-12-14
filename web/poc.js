@@ -1129,9 +1129,8 @@
 
   // web/src/dashboard-config.js
   var DASHBOARD_CONFIG = { deviceName: "", subtitle: "", showUnconfiguredEntities: true, sparklines: true, groups: [
-    { id: "readings", title: "Estado ambiental", domains: ["sensor", "text_sensor", "event"], order: 10 },
-    { id: "binary", title: "Sensores binarios", domains: ["binary_sensor"], order: 20 },
-    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover", "lock", "valve", "text", "date", "time", "datetime", "update", "alarm_control_panel", "water_heater"], order: 30 }
+    { id: "readings", title: "Sensores", domains: ["sensor", "binary_sensor", "text_sensor", "event"], order: 10 },
+    { id: "controls", title: "Controles", domains: ["switch", "button", "light", "fan", "climate", "number", "select", "cover", "lock", "valve", "text", "date", "time", "datetime", "update", "alarm_control_panel", "water_heater"], order: 20 }
   ], entities: {}, sortingGroups: {} };
   var SIZES = ["1x1", "2x1", "2x2", "2x3"];
   var clone = (value) => JSON.parse(JSON.stringify(value));
@@ -1180,11 +1179,13 @@
     });
   }
   var withSortingGroups = (config, known) => ({ ...config, esphomeGroups: sortingGroupList(config, known) });
-  var SYSTEM_GROUP = { id: "system", title: "Sistema", order: 900 };
+  var CONFIG_GROUP = { id: "config", title: "Configuración", order: 30 };
+  var DIAGNOSTIC_GROUP = { id: "diagnostic", title: "Diagnóstico", order: 40 };
   function metaGroup(a = {}, esphomeGroups = []) {
     const name = typeof a.sorting_group === "string" && a.sorting_group.trim();
     if (name) return esphomeGroups.find((g) => g.name === name) || { id: "sg:" + name, name, title: name, order: SORTING_ORDER, esphome: true, domains: [] };
-    if ([1, 2, "config", "diagnostic"].includes(a.entity_category)) return SYSTEM_GROUP;
+    if ([1, "config"].includes(a.entity_category)) return CONFIG_GROUP;
+    if ([2, "diagnostic"].includes(a.entity_category)) return DIAGNOSTIC_GROUP;
   }
   function isTopEntity({ domain, attributes: a = {} }) {
     return domain === "sensor" ? [2, "diagnostic"].includes(a.entity_category) && ["temperature", "signal_strength", "duration"].includes(a.device_class) : domain === "button" && ([1, "config"].includes(a.entity_category) || a.device_class === "restart");
@@ -2182,7 +2183,7 @@
           view("all", "Todo"),
           this._navGroups = h("div", { className: "nav-groups" }),
           view("logs", "Registro"),
-          view("editor", "Configuración")
+          view("editor", "Ajustes")
         ),
         h(
           "main",

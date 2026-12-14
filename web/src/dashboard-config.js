@@ -1,8 +1,7 @@
 import * as T from "./i18n/index.js";
 const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,sparklines:true,groups:[
-  {id:"readings",title:T.groupReadings,domains:["sensor","text_sensor","event"],order:10},
-  {id:"binary",title:T.groupBinary,domains:["binary_sensor"],order:20},
-  {id:"controls",title:T.groupControls,domains:["switch","button","light","fan","climate","number","select","cover","lock","valve","text","date","time","datetime","update","alarm_control_panel","water_heater"],order:30}],entities:{},sortingGroups:{}};
+  {id:"readings",title:T.groupReadings,domains:["sensor","binary_sensor","text_sensor","event"],order:10},
+  {id:"controls",title:T.groupControls,domains:["switch","button","light","fan","climate","number","select","cover","lock","valve","text","date","time","datetime","update","alarm_control_panel","water_heater"],order:20}],entities:{},sortingGroups:{}};
  // Tile sizes (columns x rows) an entity can be given in the editor.
  const SIZES=["1x1","2x1","2x2","2x3"];
  const clone=value=>JSON.parse(JSON.stringify(value));
@@ -41,8 +40,8 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  // reach the page as `sorting_group` events with their weight, and each entity
  // names its group in sorting_group. known maps group names to their weight
  // (undefined when only an entity named it; ESPHome's default weight is 50).
- // Without changes in the editor they come after the default groups and
- // before Sistema (order 500 on), sorted by weight and then name; a title or
+ // Without changes in the editor they come after the default groups,
+ // Configuración and Diagnóstico (order 500 on), sorted by weight and then name; a title or
  // order saved in the editor wins.
  const SORTING_ORDER=500,SORTING_WEIGHT=50;
  function sortingGroupList(config,known=new Map()){
@@ -56,13 +55,16 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  // place the entities; nothing of it is saved.
  const withSortingGroups=(config,known)=>({...config,esphomeGroups:sortingGroupList(config,known)});
  // Without a saved choice, ESPHome metadata places the entity: entity_category
- // config/diagnostic (1/2) goes to a system group, sorting_group to a group of
+ // config (1) goes to Configuración, diagnostic (2) to Diagnóstico, sorting_group to a group of
  // that name and sorting_weight sets the order. Saved configuration wins.
- const SYSTEM_GROUP={id:"system",title:T.groupSystem,order:900};
+ // Like ESPHome's own version 3 page: Sensores, Controles, Configuración,
+ // Diagnóstico and then the YAML's groups.
+ const CONFIG_GROUP={id:"config",title:T.groupConfig,order:30},DIAGNOSTIC_GROUP={id:"diagnostic",title:T.groupDiagnostic,order:40};
  function metaGroup(a={},esphomeGroups=[]){
   const name=typeof a.sorting_group==="string"&&a.sorting_group.trim();
   if(name)return esphomeGroups.find(g=>g.name===name)||{id:"sg:"+name,name,title:name,order:SORTING_ORDER,esphome:true,domains:[]};
-  if([1,2,"config","diagnostic"].includes(a.entity_category))return SYSTEM_GROUP;
+  if([1,"config"].includes(a.entity_category))return CONFIG_GROUP;
+  if([2,"diagnostic"].includes(a.entity_category))return DIAGNOSTIC_GROUP;
  }
  // Device metrics and buttons shown in the top bar: diagnostic temperature,
  // WiFi signal and uptime sensors, and config or restart buttons (restart,

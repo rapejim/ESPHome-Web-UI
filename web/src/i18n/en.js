@@ -93,10 +93,10 @@ export const saveFailed = "Could not save.";
 export const resetting = "Resetting…";
 export const resetDone = "Factory settings restored.";
 export const resetFailed = "Could not reset.";
-export const groupReadings = "Environment";
-export const groupBinary = "Binary sensors";
+export const groupReadings = "Sensors";
 export const groupControls = "Controls";
-export const groupSystem = "System";
+export const groupConfig = "Configuration";
+export const groupDiagnostic = "Diagnostic";
 export const groupOther = "Other entities";
 
 // Device log (log-panel.js).

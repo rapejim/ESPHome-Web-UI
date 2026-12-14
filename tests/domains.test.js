@@ -120,7 +120,7 @@ test("select reads unique options and only sends advertised ones", () => {
 test("ESPHome metadata groups and orders entities unless the saved configuration says otherwise", () => {
   const entity = (attributes, domain = "sensor") => ({ id: `${domain}/x`, domain, name: "x", attributes });
   assert.equal(getDashboardEntityConfig(entity({})).group.id, "readings");
-  for (const category of ["diagnostic", "config", 1, 2]) assert.equal(getDashboardEntityConfig(entity({ entity_category: category })).group.id, "system", String(category));
+  for (const [category, group] of [["config", "config"], [1, "config"], ["diagnostic", "diagnostic"], [2, "diagnostic"]]) assert.equal(getDashboardEntityConfig(entity({ entity_category: category })).group.id, group, String(category));
   assert.equal(getDashboardEntityConfig(entity({ entity_category: 0 })).group.id, "readings");
   const sorted = getDashboardEntityConfig(entity({ sorting_group: "Cocina", sorting_weight: 15 }));
   assert.equal(sorted.group.title, "Cocina");

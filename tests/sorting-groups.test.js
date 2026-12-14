@@ -22,7 +22,7 @@ const entity = (id, attributes = {}) => ({ id, domain: id.split("/")[0], name: i
 const temp = entity("sensor/Temp", { sorting_group: "Salón", sorting_weight: 3 });
 const valve = entity("valve/Riego", { sorting_group: "Riego", sorting_weight: 1 });
 
-test("ESPHome groups follow their weight, after the default groups and before Sistema", () => {
+test("ESPHome groups follow their weight, after Configuración and Diagnóstico", () => {
   const groups = sortingGroupList(DASHBOARD_CONFIG, known);
   assert.deepEqual(groups.map((g) => [g.id, g.title, g.order, g.auto]), [["sg:Salón", "Salón", 500, true], ["sg:Riego", "Riego", 501, true]]);
   // A group only named by an entity takes ESPHome's default weight (50).

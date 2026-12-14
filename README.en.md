@@ -68,7 +68,7 @@ Each firmware carries a single language, so it spends no flash on texts it does 
 
 ## web_server version 2 or 3
 
-The interface works the same with `web_server` `version: 2` and `version: 3`: with `js_url: ""` and `css_url: ""` ESPHome builds the same page and exposes the same endpoints and events. Version 3 adds one benefit: the YAML can group and order the entities, and the interface uses that as its starting point.
+The interface works the same with `web_server` `version: 2` and `version: 3`: with `js_url: ""` and `css_url: ""` ESPHome builds the same page and exposes the same endpoints and events. Version 3 is recommended because it adds one benefit: the YAML can group and order the entities, and the interface uses that as its starting point.
 
 ```yaml
 web_server:
@@ -86,7 +86,7 @@ sensor:
       sorting_weight: 1
 ```
 
-Each `sorting_group` shows as a group of that name, ordered by its `sorting_weight`, after the interface's own groups and before "System". Within each group, entities are ordered by their `sorting_weight`. The editor can rename and reorder these groups and move entities to other groups; what is saved in the editor always wins over the YAML, and "Reset" goes back to the YAML. Version 2 does not accept these options (ESPHome fails to compile) and the interface behaves as always. Do not use `local: true` with either version: it embeds ESPHome's official interface instead of this one.
+Each `sorting_group` shows as a group of that name, ordered by its `sorting_weight`. Without editor changes, groups follow the order of ESPHome's own version 3 page: Sensors, Controls, Configuration, Diagnostic and then the YAML groups. Within each group, entities are ordered by their `sorting_weight`. The editor can rename and reorder these groups and move entities to other groups; what is saved in the editor always wins over the YAML, and "Reset" goes back to the YAML. Version 2 does not accept these options (ESPHome fails to compile) and the interface behaves as always. Do not use `local: true` with either version: it embeds ESPHome's official interface instead of this one.
 
 ## Dashboard configuration
 

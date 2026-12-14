@@ -121,7 +121,7 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       const status=h("span",{className:"editor-status","aria-live":"polite"});
       footer.append(size,status,reset,discard,save);body.append(footer);details.append(body);
       // The group list offers the groups of the entity's domain and the one
-      // ESPHome metadata gives it (Sistema, sorting_group); the effective group
+      // ESPHome metadata gives it (Configuración, Diagnóstico, sorting_group); the effective group
       // is selected.
       const groupOf=entity=>defaultGroup(entity,groups,esphomeGroups).id;
       const refreshGroupOptions=()=>{

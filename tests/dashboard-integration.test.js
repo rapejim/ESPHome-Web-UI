@@ -101,7 +101,8 @@ test("dashboard composition covers supported domains, fallback, partial updates 
   assert.equal(app._entityCards.get("custom_domain/demo").instance, fallback);
   assert.equal(fallback.querySelector(".tile-value strong").textContent, "updated");
 
-  assert.equal(dashboardSections.children.length, 4);
+  // Sensors (with binary sensors), controls and the generic fallback group.
+  assert.equal(dashboardSections.children.length, 3);
 });
 
 test("entity group changes move the existing card without creating a duplicate", () => {
@@ -321,7 +322,7 @@ test("the shell offers group navigation and a one-line log with the latest messa
   adapter.emit("log", "[I][app]: listo");
   const shell = app.querySelector(".shell");
   const buttons = () => [...app.querySelectorAll(".nav button")].map((button) => button.textContent);
-  assert.deepEqual(buttons(), ["Todo", ...[...app.querySelectorAll(".section h2")].map((h2) => h2.textContent), "Registro", "Configuración"]);
+  assert.deepEqual(buttons(), ["Todo", ...[...app.querySelectorAll(".section h2")].map((h2) => h2.textContent), "Registro", "Ajustes"]);
   assert.equal(app.querySelector(".log-last").textContent, "[I][app]: listo");
   assert.ok(app.querySelector("#device-actions"), "slot reserved for device actions");
 
@@ -387,9 +388,9 @@ test("configurations saved by earlier versions still load", () => {
 
 test("a group chosen against the ESPHome metadata group is saved; the metadata group itself is not", () => {
   const wifi = { id: "sensor/wifi", domain: "sensor", name: "wifi", attributes: { entity_category: 2 } };
-  assert.equal(getDashboardEntityConfig(wifi, DASHBOARD_CONFIG).group.id, "system");
+  assert.equal(getDashboardEntityConfig(wifi, DASHBOARD_CONFIG).group.id, "diagnostic");
   const save = (group) => serializeDashboardConfig({ ...DASHBOARD_CONFIG, entities: { "sensor/wifi": { group } } }, [wifi]);
-  assert.deepEqual(save("system"), {});
+  assert.deepEqual(save("diagnostic"), {});
   assert.deepEqual(save("readings"), { entities: { "sensor/wifi": { g: "readings" } } });
   const moved = mergeDashboardConfig(DASHBOARD_CONFIG, save("readings"));
   assert.equal(getDashboardEntityConfig(wifi, moved).group.id, "readings");
