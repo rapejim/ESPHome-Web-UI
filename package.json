@@ -1,7 +1,7 @@
 {
   "name": "esphome-web-ui",
   "private": true,
-  "version": "0.41.3",
+  "version": "0.41.4",
   "description": "Self-hosted web UI for ESPHome devices",
   "license": "MPL-2.0",
   "scripts": {

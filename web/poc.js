@@ -669,7 +669,7 @@
   function updateFanCard(card, e) {
     const v = card._view = getFanPresentation(e);
     card._entity = e;
-    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x1" : "1x1" });
+    setTile(card, { name: v.name, state: v.state, active: v.isOn, size: v.supportsSpeed || v.supportsOscillation ? "2x2" : "1x1" });
     setToggle(card._power, v.isOn);
     card._speed.hidden = !v.supportsSpeed;
     card._oscRow.hidden = !v.supportsOscillation;
@@ -1019,7 +1019,7 @@
       return {
         name: nameOf(e, "Válvula"),
         active: !closed,
-        size: "2x1",
+        size: position === null ? "2x1" : "2x2",
         state: moving ? a.current_operation === "OPENING" ? "Abriendo…" : "Cerrando…" : closed ? "Cerrada" : position === null ? "Abierta" : openAt(Math.round(position * 100)),
         primary: moving ? "stop" : null,
         disabled: moving ? [] : ["stop"],
@@ -1050,7 +1050,7 @@
         name: nameOf(e, "Alarma"),
         state: ALARM[s] || s,
         active: s !== "DISARMED" && s in ALARM,
-        size: "2x1",
+        size: "2x2",
         disabled: [s === "DISARMED" ? "disarm" : s.replace("ARMED_", "arm_").toLowerCase()]
       };
     } },
@@ -2198,7 +2198,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.41.3"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v0.41.4"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
