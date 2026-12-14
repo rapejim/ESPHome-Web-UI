@@ -1,0 +1,1 @@
+[ESPHome Web UI](https://github.com/rapejim/ESPHome-Web-UI) · [Issues](https://github.com/rapejim/ESPHome-Web-UI/issues) · [Releases](https://github.com/rapejim/ESPHome-Web-UI/releases) · [Docs técnicos / Technical docs](https://github.com/rapejim/ESPHome-Web-UI/tree/main/docs) · [MPL-2.0](https://github.com/rapejim/ESPHome-Web-UI/blob/main/LICENSE)
