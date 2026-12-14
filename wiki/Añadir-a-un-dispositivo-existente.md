@@ -15,13 +15,6 @@ external_components:
       path: esphome-web-ui/components
     components: [dashboard_storage]
 
-esp32:
-  # …tu board y framework, sin cambios…
-  framework:
-    # …
-    sdkconfig_options:
-      CONFIG_HTTPD_MAX_REQ_HDR_LEN: "4096"
-
 web_server:
   port: 80
   version: 2
@@ -42,14 +35,13 @@ ota:
     password: "otra-clave"
 ```
 
-Si ya tienes un bloque `web_server:`, `esp32:` u `ota:`, completa el tuyo en lugar de añadir otro.
+Si ya tienes un bloque `web_server:` u `ota:`, completa el tuyo en lugar de añadir otro.
 
 ## Qué hace cada parte
 
 | Línea | Para qué sirve |
 | --- | --- |
 | `external_components` | Carga el componente `dashboard_storage` desde la carpeta del proyecto. |
-| `sdkconfig_options` → `CONFIG_HTTPD_MAX_REQ_HDR_LEN` | Permite cabeceras más largas. Sin él, Chrome y Edge fallan al entrar por HTTPS a través de un proxy (error 431). Solo gasta memoria de más cuando llegan cabeceras largas, y la libera tras cada petición. |
 | `version: 2` | La versión del `web_server` sobre la que funciona la interfaz. |
 | `log: true` | Envía el registro del dispositivo a la interfaz. Con `false`, el panel de registro queda vacío. |
 | `css_url: ""` y `js_url: ""` | Evitan que la página cargue la interfaz de ESPHome desde Internet. |
@@ -57,6 +49,21 @@ Si ya tienes un bloque `web_server:`, `esp32:` u `ota:`, completa el tuyo en lug
 | `auth` | Usuario y contraseña que pide el navegador. Cámbialos. |
 | `dashboard_storage:` | Guarda la personalización del editor en la memoria del ESP. Solo existe para ESP32: en otras placas, quita esta línea y la de `external_components` (ver [[Requisitos y compatibilidad]]). |
 | `ota` con `platform: esphome` | Actualizaciones por Wi-Fi con su propia contraseña. Ver la nota de abajo. |
+
+### Solo si accedes por HTTPS a través de un proxy
+
+Por HTTP (`http://192.168.x.x`) no hace falta. Si vas a entrar por HTTPS a través de un proxy inverso, añade también este ajuste en tu bloque `esp32:`:
+
+```yaml
+esp32:
+  # …tu board y framework, sin cambios…
+  framework:
+    # …
+    sdkconfig_options:
+      CONFIG_HTTPD_MAX_REQ_HDR_LEN: "4096"
+```
+
+Por HTTPS, Chrome y Edge envían más cabeceras y el proxy añade las suyas; sin este ajuste el ESP responde con el error 431. Solo gasta memoria de más cuando llegan cabeceras largas, y la libera tras cada petición.
 
 ### No añadas `local: true`
 

@@ -31,7 +31,7 @@ El firmware no incluye el componente que guarda la personalización. Todo funcio
 
 ## Error «431 Header fields are too long»
 
-Ocurre con Chrome y Edge al entrar por HTTPS a través de un proxy inverso: el navegador y el proxy envían más cabeceras de las que ESPHome admite por defecto. Añade al YAML y vuelve a instalar:
+Ocurre con Chrome y Edge al entrar por HTTPS a través de un proxy inverso: el navegador y el proxy envían más cabeceras de las que ESPHome admite por defecto. Por HTTP no ocurre y el ajuste no hace falta. Añade al YAML y vuelve a instalar:
 
 ```yaml
 esp32:

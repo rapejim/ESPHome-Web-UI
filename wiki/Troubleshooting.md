@@ -31,7 +31,7 @@ The firmware does not include the component that saves customizations. Everythin
 
 ## "431 Header fields are too long" error
 
-It happens with Chrome and Edge over HTTPS through a reverse proxy: the browser and the proxy send more headers than ESPHome allows by default. Add this to the YAML and install again:
+It happens with Chrome and Edge over HTTPS through a reverse proxy: the browser and the proxy send more headers than ESPHome allows by default. It does not happen over HTTP, where the setting is not needed. Add this to the YAML and install again:
 
 ```yaml
 esp32:
