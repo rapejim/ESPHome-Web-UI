@@ -14,13 +14,14 @@ const args = process.argv.slice(2);
 const lang = args.includes("--lang") ? args[args.indexOf("--lang") + 1] : "es";
 const outDir = path.join(root, "wiki", "images", lang);
 // Interface texts the script clicks on, per language.
-const TEXT = { es: { entities: "Entidades", log: "Registro" }, en: { entities: "Entities", log: "Log" } }[lang];
+const TEXT = { es: { groups: "Grupos", entities: "Entidades", log: "Registro" }, en: { groups: "Groups", entities: "Entities", log: "Log" } }[lang];
 const FIXED_TIME = new Date("2026-01-15T10:30:00+01:00");
 
 function startServer(port, extra = []) {
   // The simulator serves the Spanish UI by default.
   const language = lang === "es" ? [] : ["--lang", lang];
-  const server = spawn(process.execPath, ["scripts/dev-server.js", "--frozen", "--port", String(port), ...language, ...extra], { cwd: root, stdio: "ignore" });
+  // web_server version 3, the one the Wiki recommends: YAML groups and order.
+  const server = spawn(process.execPath, ["scripts/dev-server.js", "--frozen", "--v3", "--port", String(port), ...language, ...extra], { cwd: root, stdio: "ignore" });
   return new Promise((resolve, reject) => {
     const started = Date.now();
     const poll = () => fetch(`http://127.0.0.1:${port}/`).then(() => resolve(server), () => {
@@ -75,6 +76,10 @@ async function main() {
     const editor = page.locator(".dashboard-editor");
     await editor.scrollIntoViewIfNeeded();
     await shot(editor, "editor-general.png");
+    await page.getByText(TEXT.groups, { exact: true }).click();
+    await page.waitForTimeout(200);
+    await shot(page, "editor-groups.png", { fullPage: true, clip: await pageBox(page, ".dashboard-editor .editor-subsection[open]", 620) });
+    await page.getByText(TEXT.groups, { exact: true }).click();
     await page.getByText(TEXT.entities, { exact: true }).click();
     await page.waitForTimeout(200);
     await shot(page, "editor-entities.png", { fullPage: true, clip: await pageBox(page, ".dashboard-editor", 760) });

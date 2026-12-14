@@ -39,16 +39,20 @@ Expand **Entities** to see one sheet per entity of the device.
 
 Expand **Groups** to organise them:
 
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/editor-groups.png" alt="Groups section of the editor" width="720">
+
+
 - **Create:** type a name, tick which entity types it accepts (sensors, lights, switches…) and click **Add group**. Then assign entities to it from their sheets.
 - **Rename** and **sort:** change each group's name or order number.
 - **Delete:** its entities go back to their default group.
 - **Accepted types:** tick or untick types to decide which entities can go in it.
+- **YAML groups:** with `web_server` version 3, the groups in `sorting_groups` appear here with their name and order already filled in. You can rename them, reorder them and move any entity to them. Leaving a field empty goes back to the YAML value (see [[Add the UI to an existing device]]).
 
 ## Save, discard and reset
 
 - **Save changes** writes them to the ESP. They survive restarts, power cuts and firmware updates, and they are the same from any browser or phone.
 - **Discard** (or closing the editor without saving) goes back to what was last saved.
-- **Reset** removes every customization and goes back to the factory configuration. It asks for confirmation.
+- **Reset** removes every customization and goes back to the factory configuration: the one in the firmware, with the YAML groups and order if you have them. It asks for confirmation.
 
 The light or dark theme and the position of the back-to-top button are not saved on the ESP but in each browser.
 
@@ -65,6 +69,7 @@ To free up space:
 
 ## Good to know
 
+- What you save in the editor always takes priority over the YAML groups and order.
 - Customizations are tied to each entity. If you change an entity's `name:` in the YAML, it loses its settings and appears as new.
 - They are only erased if you click **Reset** or fully erase the ESP's flash memory (for example, with the erase option of a web installer).
 - Without the `dashboard_storage` component (non-ESP32 boards, or a YAML without that line), the editor works as a preview but warns that nothing can be saved. See [[Troubleshooting]].

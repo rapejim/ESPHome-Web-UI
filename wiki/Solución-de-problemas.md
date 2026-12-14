@@ -18,7 +18,7 @@ Busca el síntoma que ves. Cada apartado explica la causa probable y cómo resol
 | `Could not find file` en `js_include` o `css_include` | La ruta no apunta a `web/dist/`. Las rutas son relativas a la carpeta del YAML. Revisa la estructura de carpetas de [[Instalación rápida]]. |
 | `Could not find directory` en `external_components` | La ruta de `external_components` no apunta a la carpeta `components/` del proyecto, o falta alguno de sus tres ficheros (`__init__.py`, `dashboard_storage.h`, `dashboard_storage.cpp`). |
 | `This feature is only available on [esp32]` | Tu placa no es ESP32. Quita `dashboard_storage:` y su `external_components`; la interfaz funcionará sin guardar la personalización. |
-| `'sorting_groups' is only valid when 'version' is 3` o `sorting_weight on entities is not supported in web_server version 2` | La interfaz usa la versión 2. Quita esas opciones y ordena desde el [[editor|Personalizar el dashboard]]. |
+| `'sorting_groups' is only valid when 'version' is 3` o `sorting_weight on entities is not supported in web_server version 2` | Esas opciones solo existen en la versión 3. Pon `version: 3` en `web_server` (recomendado) o quítalas y ordena desde el [[editor|Personalizar el dashboard]]. |
 
 ## El editor avisa de que falta dashboard_storage
 

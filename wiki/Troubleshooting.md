@@ -18,7 +18,7 @@ Find the symptom you see. Each section explains the likely cause and how to fix 
 | `Could not find file` in `js_include` or `css_include` | The path does not point to `web/dist/`. Paths are relative to the YAML's folder. Check the folder layout in [[Quick start]]. |
 | `Could not find directory` in `external_components` | The `external_components` path does not point to the project's `components/` folder, or one of its three files (`__init__.py`, `dashboard_storage.h`, `dashboard_storage.cpp`) is missing. |
 | `This feature is only available on [esp32]` | Your board is not an ESP32. Remove `dashboard_storage:` and its `external_components`; the interface will work without saving customizations. |
-| `'sorting_groups' is only valid when 'version' is 3` or `sorting_weight on entities is not supported in web_server version 2` | The interface uses version 2. Remove those options and sort from the [[editor|Customize the dashboard]]. |
+| `'sorting_groups' is only valid when 'version' is 3` or `sorting_weight on entities is not supported in web_server version 2` | Those options only exist in version 3. Set `version: 3` in `web_server` (recommended), or remove them and sort from the [[editor|Customize the dashboard]]. |
 
 ## The editor says dashboard_storage is missing
 

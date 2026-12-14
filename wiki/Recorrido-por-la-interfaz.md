@@ -18,12 +18,12 @@ Un paseo por cada parte de la pantalla. Las capturas usan el dispositivo de demo
 
 ## Navegación por grupos
 
-Las entidades se reparten en grupos: «Estado ambiental» (sensores), «Sensores binarios», «Controles» y «Sistema» (diagnóstico), más los que crees en el editor.
+Las entidades se reparten en grupos: «Sensores» (también los binarios), «Controles», «Configuración» y «Diagnóstico» (según su `entity_category`) y «Otras entidades». Se suman los grupos que definas en el YAML con la versión 3 del `web_server` y los que crees en el editor.
 
 - En portátil y monitor, los grupos están en una barra lateral a la izquierda.
 - En móvil y tablet, son pestañas que se desplazan en horizontal bajo la cabecera.
 
-«Todo» muestra todos los grupos; al elegir uno, solo se ve ese. Desde la misma navegación se abren el **Registro** y la **Configuración**.
+«Todo» muestra todos los grupos; al elegir uno, solo se ve ese. Desde la misma navegación se abren el **Registro** y los **Ajustes** (el editor).
 
 ## Tarjetas
 

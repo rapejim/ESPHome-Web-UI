@@ -18,7 +18,7 @@ La personalización del editor se guarda en la memoria del ESP con un componente
 ## ESPHome
 
 - Se prueba con la **versión estable** de ESPHome (en diciembre de 2026, la 2026.11). Cada cambio del proyecto compila los ejemplos con la estable del momento.
-- Usa el `web_server` **versión 2**, como los ejemplos.
+- Se recomienda el `web_server` **versión 3**: además permite ordenar y agrupar las entidades desde el YAML. La **versión 2** también es compatible y funciona igual, salvo esas opciones de orden y grupos.
 - Funciona igual con el ESPHome Dashboard, el complemento de Home Assistant o la línea de comandos.
 
 ## Idioma

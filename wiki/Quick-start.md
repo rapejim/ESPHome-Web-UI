@@ -25,8 +25,8 @@ The interface only needs two folders:
 
 | Example | Board |
 | --- | --- |
-| [`examples/esp32-basic.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-basic.yaml) | ESP32 DevKit (classic ESP32), Arduino framework |
-| [`examples/esp32-c6-mini.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-c6-mini.yaml) | ESP32-C6 Super Mini, ESP-IDF framework |
+| [`examples/esp32-basic.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-basic.yaml) | ESP32 DevKit (classic ESP32), Arduino framework, `web_server` version 2 |
+| [`examples/esp32-c6-mini.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-c6-mini.yaml) | ESP32-C6 Super Mini, ESP-IDF framework, `web_server` version 3 with groups in the YAML |
 
 If your board is a different one, use the closest example and change the `esp32:` block (`board` and `framework`).
 

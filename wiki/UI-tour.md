@@ -18,12 +18,12 @@ A walk through each part of the screen. The screenshots use the project's demo d
 
 ## Group navigation
 
-Entities are split into groups: "Environment" (sensors), "Binary sensors", "Controls" and "System" (diagnostics), plus any you create in the editor.
+Entities are split into groups: "Sensors" (binary sensors included), "Controls", "Configuration" and "Diagnostic" (by their `entity_category`) and "Other entities". Groups you define in the YAML with `web_server` version 3, and those you create in the editor, are added to them.
 
 - On laptops and monitors, groups are in a side bar on the left.
 - On phones and tablets, they are tabs that scroll sideways below the header.
 
-"All" shows every group; picking one shows only that group. The same navigation opens the **Log** and the **Settings**.
+"All" shows every group; picking one shows only that group. The same navigation opens the **Log** and the **Settings** (the editor).
 
 ## Cards
 

@@ -18,7 +18,7 @@ Editor customizations are stored in the ESP's memory by a component of this proj
 ## ESPHome
 
 - Tested with the **stable release** of ESPHome (2026.11 as of December 2026). Every change to the project compiles the examples with the current stable release.
-- It uses `web_server` **version 2**, like the examples.
+- `web_server` **version 3** is recommended: it also lets you group and sort entities from the YAML. **Version 2** is compatible too and works the same, except for those grouping and sorting options.
 - It works the same with the ESPHome Dashboard, the Home Assistant add-on or the command line.
 
 ## Language

@@ -17,7 +17,7 @@ external_components:
 
 web_server:
   port: 80
-  version: 2
+  version: 3
   log: true
   css_url: ""
   css_include: "esphome-web-ui/web/dist/ui.min.css"
@@ -42,7 +42,7 @@ Si ya tienes un bloque `web_server:` u `ota:`, completa el tuyo en lugar de aña
 | Línea | Para qué sirve |
 | --- | --- |
 | `external_components` | Carga el componente `dashboard_storage` desde la carpeta del proyecto. |
-| `version: 2` | La versión del `web_server` sobre la que funciona la interfaz. |
+| `version: 3` | La versión recomendada del `web_server`: permite agrupar y ordenar las entidades desde el YAML (ver abajo). Con `version: 2` también funciona, pero sin esas opciones. |
 | `log: true` | Envía el registro del dispositivo a la interfaz. Con `false`, el panel de registro queda vacío. |
 | `css_url: ""` y `js_url: ""` | Evitan que la página cargue la interfaz de ESPHome desde Internet. |
 | `css_include` y `js_include` | Graban la interfaz dentro del firmware. Las rutas son relativas a la carpeta del YAML. El fichero de `js_include` elige el idioma: `ui.min.es.js` (español) o `ui.min.en.js` (inglés). |
@@ -79,7 +79,7 @@ La interfaz decide icono, color, grupo y tipo de control a partir de lo que ya d
 
 - **`device_class`** en sensores y sensores binarios elige el icono y el formato (temperatura, humedad, puerta, movimiento…).
 - **`icon: mdi:…`** cambia el icono, si ese dibujo está en el conjunto que incluye la interfaz. Si no, se usa el de su `device_class` o su tipo.
-- **`entity_category: diagnostic`** o **`config`** lleva la entidad al grupo «Sistema». Los sensores de diagnóstico de temperatura, señal Wi-Fi y tiempo activo, y los botones de reinicio y modo seguro, aparecen además en la barra superior.
+- **`entity_category: config`** lleva la entidad al grupo «Configuración», y **`entity_category: diagnostic`** al grupo «Diagnóstico». Los sensores de diagnóstico de temperatura, señal Wi-Fi y tiempo activo, y los botones de reinicio y modo seguro, aparecen además en la barra superior.
 - **`mode: slider`** o **`mode: box`** en un `number` elige deslizador o casilla numérica.
 - **`internal: true`** oculta la entidad en la interfaz (y en Home Assistant).
 
@@ -107,7 +107,33 @@ button:
     name: "Modo seguro"
 ```
 
-> ℹ️ ESPHome no permite `sorting_weight` ni `sorting_groups` con la versión 2 del `web_server`. El orden y los grupos se cambian desde el [[editor|Personalizar el dashboard]].
+### Grupos y orden desde el YAML (versión 3)
+
+Con `version: 3` puedes crear grupos en el YAML y decidir en cuál va cada entidad y en qué orden:
+
+```yaml
+web_server:
+  version: 3
+  # …el resto de opciones de arriba…
+  sorting_groups:
+    - id: grupo_clima
+      name: "Clima"
+      sorting_weight: 15
+
+sensor:
+  - platform: template
+    name: "Temperatura"
+    # …
+    web_server:
+      sorting_group_id: grupo_clima
+      sorting_weight: 1
+```
+
+- El `sorting_weight` de un **grupo** es su posición entre todos los grupos. Los grupos de la interfaz usan estos números: Sensores 10, Controles 20, Configuración 30, Diagnóstico 40 y Otras entidades 1000. Así, 15 coloca el grupo entre Sensores y Controles. Si no le pones número, ESPHome usa 50, después de Diagnóstico. Con el mismo número, van por orden alfabético.
+- El `sorting_weight` de una **entidad** la ordena dentro de su grupo: menor, antes.
+- Lo que cambies en el [[editor|Personalizar el dashboard]] tiene prioridad sobre el YAML.
+
+Con `version: 2`, ESPHome da error al compilar si pones estas opciones. En ese caso, agrupa y ordena desde el editor.
 
 ## Compila y comprueba
 

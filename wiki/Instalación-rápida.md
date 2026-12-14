@@ -25,8 +25,8 @@ Para la interfaz solo hacen falta dos carpetas:
 
 | Ejemplo | Placa |
 | --- | --- |
-| [`examples/esp32-basic.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-basic.yaml) | ESP32 DevKit (ESP32 clásico), framework Arduino |
-| [`examples/esp32-c6-mini.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-c6-mini.yaml) | ESP32-C6 Super Mini, framework ESP-IDF |
+| [`examples/esp32-basic.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-basic.yaml) | ESP32 DevKit (ESP32 clásico), framework Arduino, `web_server` versión 2 |
+| [`examples/esp32-c6-mini.yaml`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/examples/esp32-c6-mini.yaml) | ESP32-C6 Super Mini, framework ESP-IDF, `web_server` versión 3 con grupos en el YAML |
 
 Si tu placa es otra, usa el que más se parezca y cambia el bloque `esp32:` (`board` y `framework`).
 
