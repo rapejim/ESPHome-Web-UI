@@ -101,7 +101,8 @@ test("dashboard composition covers supported domains, fallback, partial updates 
   assert.equal(app._entityCards.get("custom_domain/demo").instance, fallback);
   assert.equal(fallback.querySelector(".tile-value strong").textContent, "updated");
 
-  assert.equal(dashboardSections.children.length, 4);
+  // Sensors (with binary sensors), controls and the generic fallback group.
+  assert.equal(dashboardSections.children.length, 3);
 });
 
 test("entity group changes move the existing card without creating a duplicate", () => {
@@ -321,7 +322,7 @@ test("the shell offers group navigation and a one-line log with the latest messa
   adapter.emit("log", "[I][app]: listo");
   const shell = app.querySelector(".shell");
   const buttons = () => [...app.querySelectorAll(".nav button")].map((button) => button.textContent);
-  assert.deepEqual(buttons(), ["Todo", ...[...app.querySelectorAll(".section h2")].map((h2) => h2.textContent), "Registro", "Configuración"]);
+  assert.deepEqual(buttons(), ["Todo", ...[...app.querySelectorAll(".section h2")].map((h2) => h2.textContent), "Registro", "Ajustes"]);
   assert.equal(app.querySelector(".log-last").textContent, "[I][app]: listo");
   assert.ok(app.querySelector("#device-actions"), "slot reserved for device actions");
 
@@ -387,10 +388,30 @@ test("configurations saved by earlier versions still load", () => {
 
 test("a group chosen against the ESPHome metadata group is saved; the metadata group itself is not", () => {
   const wifi = { id: "sensor/wifi", domain: "sensor", name: "wifi", attributes: { entity_category: 2 } };
-  assert.equal(getDashboardEntityConfig(wifi, DASHBOARD_CONFIG).group.id, "system");
+  assert.equal(getDashboardEntityConfig(wifi, DASHBOARD_CONFIG).group.id, "diagnostic");
   const save = (group) => serializeDashboardConfig({ ...DASHBOARD_CONFIG, entities: { "sensor/wifi": { group } } }, [wifi]);
-  assert.deepEqual(save("system"), {});
+  assert.deepEqual(save("diagnostic"), {});
   assert.deepEqual(save("readings"), { entities: { "sensor/wifi": { g: "readings" } } });
   const moved = mergeDashboardConfig(DASHBOARD_CONFIG, save("readings"));
   assert.equal(getDashboardEntityConfig(wifi, moved).group.id, "readings");
+});
+
+test("ESPHome sorting groups place their sections by weight as they arrive", () => {
+  const { app, dashboardSections } = createAppHarness();
+  app._savedConfig = app._dashboardConfig;
+  app._sortingGroups = new Map();
+  app._title = element("h1");
+  app._subtitle = element("p");
+  app._renderEditor = () => {};
+  app._registry.update({ name_id: "sensor/a", name: "A", state: "1", sorting_group: "Riego" });
+  app._registry.update({ name_id: "sensor/b", name: "B", state: "1", sorting_group: "Salón" });
+  app._registry.update({ name_id: "sensor/c", name: "C", state: "1" });
+  const order = () => [...dashboardSections.children].map((section) => section.dataset.groupId);
+  app._setSortingGroup("Riego", 20);
+  app._setSortingGroup("Salón", 10);
+  // Salón (10) ties with Sensores (10) and goes first by title; Riego (20).
+  assert.deepEqual(order(), ["sg:Salón", "readings", "sg:Riego"]);
+  app._previewDashboardConfig({ sortingGroups: { "Riego": { title: "Jardín", order: 1 } } });
+  assert.deepEqual(order(), ["sg:Riego", "sg:Salón", "readings"]);
+  assert.equal(dashboardSections.querySelector('[data-group-id="sg:Riego"] h2').textContent, "Jardín");
 });

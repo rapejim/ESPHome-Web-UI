@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 "use strict";
-// Local development server that imitates an ESPHome web_server (version 2):
+// Local development server that imitates an ESPHome web_server (version 2, or
+// version 3 with sorting groups and weights when started with --v3):
 // it serves the page, the embedded /0.js and /0.css, the /events SSE stream,
 // the REST entity endpoints and /dashboard-config. Nothing here is shipped to
 // the device.
@@ -10,6 +11,7 @@
 //   npm run dev -- --readable    # readable bundle built from web/src on each load, and web/poc.css
 //   npm run dev -- --frozen      # no periodic updates (used by visual tests)
 //   npm run dev -- --no-storage  # firmware without the dashboard_storage component
+//   npm run dev -- --v3          # web_server version 3: sorting_groups and sorting_weight
 //   npm run dev -- --port 9000
 //
 // The page also takes the language as a query parameter (/?lang=en), so one
@@ -107,11 +109,11 @@ function stepCover(entity, motion) {
 
 // Every browser context gets its own simulated device (keyed by a cookie), so
 // parallel tests and several open browsers do not interfere with each other.
-function createSession() {
-  return { demo: createDemoDevice(), clients: new Set(), dashboardConfig: null, motions: new Map() };
+function createSession(v3) {
+  return { demo: createDemoDevice({ v3 }), clients: new Set(), dashboardConfig: null, motions: new Map() };
 }
 
-function createDevServer({ readable = false, frozen = false, storage = true, lang: defaultLang = LANGUAGES[0] } = {}) {
+function createDevServer({ readable = false, frozen = false, storage = true, v3 = false, lang: defaultLang = LANGUAGES[0] } = {}) {
   if (!LANGUAGES.includes(defaultLang)) throw new Error(`Unknown language "${defaultLang}" (available: ${LANGUAGES.join(", ")}).`);
   const sessions = new Map();
   let sessionCounter = 0;
@@ -130,7 +132,7 @@ function createDevServer({ readable = false, frozen = false, storage = true, lan
     const headers = {};
     if (!sid || !sessions.has(sid)) {
       sid = `s${++sessionCounter}`;
-      sessions.set(sid, createSession());
+      sessions.set(sid, createSession(v3));
       // Keep memory bounded when the server runs for a long time.
       if (sessions.size > MAX_SESSIONS) {
         const [oldest, stale] = sessions.entries().next().value;
@@ -162,6 +164,8 @@ function createDevServer({ readable = false, frozen = false, storage = true, lan
       session.clients.add(res);
       req.on("close", () => session.clients.delete(res));
       send(res, "ping", demo.device);
+      // Version 3 sends the YAML's sorting groups right after the config.
+      for (const group of demo.sortingGroups) send(res, "sorting_group", group);
       // On connection ESPHome lists every entity with its full detail.
       for (const entity of demo.state.values()) send(res, "state", { ...entity, ...demo.details[entity.name_id] });
       for (const line of demo.logs) send(res, "log", line);
@@ -255,7 +259,7 @@ if (require.main === module) {
   const args = process.argv.slice(2);
   const option = (name) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : undefined; };
   const port = Number(option("--port")) || Number(process.env.PORT) || 8080;
-  const server = createDevServer({ readable: args.includes("--readable"), frozen: args.includes("--frozen"), storage: !args.includes("--no-storage"), lang: option("--lang") });
+  const server = createDevServer({ readable: args.includes("--readable"), frozen: args.includes("--frozen"), storage: !args.includes("--no-storage"), v3: args.includes("--v3"), lang: option("--lang") });
   server.listen(port, "127.0.0.1", () => console.log(`ESPHome Web UI dev server: http://localhost:${port}/`));
 }
 

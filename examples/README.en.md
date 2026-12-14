@@ -59,7 +59,9 @@ Network updates use ESPHome's native OTA (`ota: platform: esphome`, port 3232) w
 
 ## Implementation notes
 
-ESPHome's version 2 web server builds a minimal HTML shell containing an `<esp-app>` element. With `js_url: ""` and `js_include`, the device serves our module at `/0.js`; the module defines the `esp-app` custom element and supplies the complete interface. `css_include` serves the stylesheet at `/0.css`.
+ESPHome's web server (version 2 or 3) builds a minimal HTML shell containing an `<esp-app>` element. With `js_url: ""` and `js_include`, the device serves our module at `/0.js`; the module defines the `esp-app` custom element and supplies the complete interface. `css_include` serves the stylesheet at `/0.css`.
+
+`esp32-basic.yaml` uses `version: 2` and `esp32-c6-mini.yaml` uses `version: 3` with `sorting_groups` and `sorting_weight`, to show the groups and order defined in the YAML (see "web_server version 2 or 3" in the [README](../README.en.md)).
 
 The examples deliberately do not set `local: true`: that option embeds ESPHome's bundled frontend, whereas this PoC uses the configurable HTML shell and local include routes. Empty `js_url` and `css_url` values prevent external asset requests.
 

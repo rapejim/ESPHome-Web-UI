@@ -27,6 +27,8 @@
 .field-head output { background: rgb(var(--tint) / .2); color: var(--fg); font-size: .82rem; font-weight: 700; }
 .field-scale span { border: 1px solid var(--bd); color: var(--fg-5); font-size: .66rem; }
 .input, .color { min-width: 0; min-height: 40px; padding: 6px 9px; border: 1px solid var(--bd-2); border-radius: var(--r-sm); background: var(--sf-in); color: var(--fg); font: inherit; font-size: .8rem; }
+/* Date and time tiles are one column wide: a tighter field fits a 12-hour time. */
+.date-card .input, .time-card .input { padding-inline: 5px; font-size: .75rem; }
 .color { width: 52px; padding: 2px; cursor: pointer; }
 .check { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-3); font-size: .72rem; white-space: nowrap; }
 /* Checkboxes of the log and the editor look like a small switch: the knob is

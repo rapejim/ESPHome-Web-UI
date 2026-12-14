@@ -58,15 +58,40 @@ const details = {
   "cover/Puerta garaje": { supports_position: false, supports_tilt: false },
 };
 
+// web_server version 3 (dev server --v3): the YAML's sorting_groups, sent as
+// `sorting_group` events, and the web_server sorting_group_id/sorting_weight
+// of some entities, which ESPHome adds to their detail.
+const sortingGroups = [
+  { name: "Riego", sorting_weight: 20 },
+  { name: "Salón", sorting_weight: 10 },
+];
+const sorting = {
+  "sensor/Temperatura salón": ["Salón", 1],
+  "sensor/Humedad salón": ["Salón", 2],
+  "light/Luz RGB": ["Salón", 3],
+  "cover/Persiana salón": ["Salón", 4],
+  "switch/Relé riego": ["Riego", 1],
+  "valve/Válvula riego": ["Riego", 2],
+  "datetime/Próximo riego": ["Riego", 3],
+  "date/Fecha riego": ["Riego", 4],
+  "sensor/Consumo": [null, 5],
+};
+
 const logs = [
   "[I][app:100]: Running through setup()",
   "[D][sensor:094]: 'Temperatura salón': Sending state 22.40 °C",
   "[W][wifi:120]: Signal strength is weak",
 ];
 
-function createDemoDevice() {
+function createDemoDevice({ v3 = false } = {}) {
   const state = new Map(entities.map((entity) => [entity.name_id, structuredClone(entity)]));
-  return { device: { ...device }, state, details: structuredClone(details), logs: [...logs] };
+  const detail = structuredClone(details);
+  if (v3) {
+    for (const [id, [group, weight]] of Object.entries(sorting)) {
+      detail[id] = { ...detail[id], sorting_weight: weight, ...(group ? { sorting_group: group } : {}) };
+    }
+  }
+  return { device: { ...device }, state, details: detail, logs: [...logs], sortingGroups: v3 ? structuredClone(sortingGroups) : [] };
 }
 
 module.exports = { createDemoDevice };

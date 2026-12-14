@@ -71,6 +71,7 @@ export const show = "Show";
 export const size = "Size";
 export const order = "Order";
 export const groupOrder = (name) => `Order of ${name}`;
+export const esphomeGroup = "Group defined in the ESPHome YAML (sorting_groups); its initial order is its sorting_weight. An empty field goes back to the YAML value.";
 export const spark = "Chart background";
 export const topBar = "Top bar";
 // Positions of the top bar switch: show, automatic, hide.
@@ -92,10 +93,10 @@ export const saveFailed = "Could not save.";
 export const resetting = "Resetting…";
 export const resetDone = "Factory settings restored.";
 export const resetFailed = "Could not reset.";
-export const groupReadings = "Environment";
-export const groupBinary = "Binary sensors";
+export const groupReadings = "Sensors";
 export const groupControls = "Controls";
-export const groupSystem = "System";
+export const groupConfig = "Configuration";
+export const groupDiagnostic = "Diagnostic";
 export const groupOther = "Other entities";
 
 // Device log (log-panel.js).

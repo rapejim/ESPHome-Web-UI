@@ -166,11 +166,11 @@ test("group navigation filters the dashboard with keyboard and touch", async ({ 
   await tap(nav.getByRole("button", { name: "Controles" }));
   await expect(nav.getByRole("button", { name: "Controles" })).toHaveAttribute("aria-current", "page");
   await expect(section("Controles")).toBeVisible();
-  await expect(section("Estado ambiental")).toBeHidden();
+  await expect(section("Sensores")).toBeHidden();
   await nav.getByRole("button", { name: "Todo" }).focus();
   await page.keyboard.press("Enter");
-  await expect(section("Estado ambiental")).toBeVisible();
-  await nav.getByRole("button", { name: "Configuración", exact: true }).focus();
+  await expect(section("Sensores")).toBeVisible();
+  await nav.getByRole("button", { name: "Ajustes", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".dashboard-editor")).toHaveAttribute("open", "");
   await expect(page.locator("#dashboard-sections")).toBeHidden();
@@ -245,9 +245,9 @@ test("the editor previews changes live, discards them and has a balanced footer"
   await expect(footer.getByRole("button", { name: "Descartar" })).toBeDisabled();
   // The WiFi signal is diagnostic: its group is the one ESPHome metadata gives.
   const wifi = page.locator(".editor-entity", { hasText: "sensor/Señal WiFi" });
-  await expect(wifi.getByRole("radiogroup", { name: "Grupo" }).getByRole("radio", { name: "Sistema" })).toBeChecked();
+  await expect(wifi.getByRole("radiogroup", { name: "Grupo" }).getByRole("radio", { name: "Diagnóstico" })).toBeChecked();
   // Group chips: choosing another one moves the tile in the preview.
-  await wifi.getByText("Estado ambiental", { exact: true }).click();
+  await wifi.getByText("Sensores", { exact: true }).click();
   await expect(page.locator('#dashboard-sections .section[data-group-id="readings"] [data-entity-id="sensor/Señal WiFi"]')).toHaveCount(1);
   // Top bar: three-position switch, Sí on the left and No on the right.
   const top = wifi.getByRole("slider", { name: "Barra superior" });
@@ -354,7 +354,7 @@ test.describe("English interface", () => {
     await expect(page.locator(".logs-panel .log-timestamp").first()).toHaveText("01/15/2026, 10:30:00");
     await expect(page.locator('[data-entity-id="switch/Relé riego"] .tile-state')).toHaveText("Off");
     await expect(page.locator('[data-entity-id="climate/Climatización"] .dd-title').first()).toHaveText("Mode");
-    await expect(page.locator(".section h2").first()).toHaveText("Environment");
+    await expect(page.locator(".section h2").first()).toHaveText("Sensors");
     if (["mobile", "laptop"].includes(testInfo.project.name)) {
       await expect(page).toHaveScreenshot(`${testInfo.project.name}-en.png`, { fullPage: true });
     }
@@ -364,7 +364,7 @@ test.describe("English interface", () => {
     await expect(footer.getByText(/^Space used: \d+ %$/)).toBeVisible();
     await expect(footer.getByRole("button", { name: "Save changes" })).toBeVisible();
     const wifi = page.locator(".editor-entity", { hasText: "sensor/Señal WiFi" });
-    await expect(wifi.getByRole("radiogroup", { name: "Group" }).getByRole("radio", { name: "System" })).toBeChecked();
+    await expect(wifi.getByRole("radiogroup", { name: "Group" }).getByRole("radio", { name: "Diagnostic" })).toBeChecked();
     await expect(wifi.getByRole("slider", { name: "Top bar" })).toHaveAttribute("aria-valuetext", "Auto");
     const dialogs = [];
     page.on("dialog", (dialog) => { dialogs.push(dialog.message()); dialog.dismiss(); });

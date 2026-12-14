@@ -13,7 +13,8 @@ export const defaultSubtitle = "Panel de control independiente";
 export const sections = "Secciones";
 export const navAll = "Todo";
 export const navLogs = "Registro";
-export const navEditor = "Configuración";
+// Not "Configuración": that is the name of the group of config entities.
+export const navEditor = "Ajustes";
 export const deviceLog = "Registro del dispositivo";
 export const noExternalServices = "Sin servicios externos";
 export const protocolError = "No se ha podido interpretar una actualización.";
@@ -73,6 +74,7 @@ export const show = "Mostrar";
 export const size = "Tamaño";
 export const order = "Orden";
 export const groupOrder = (name) => `Orden de ${name}`;
+export const esphomeGroup = "Grupo definido en el YAML de ESPHome (sorting_groups); su orden inicial es su sorting_weight. Un campo vacío vuelve al valor del YAML.";
 export const spark = "Fondo con gráfica";
 export const topBar = "Barra superior";
 // Positions of the top bar switch: show, automatic, hide.
@@ -94,10 +96,10 @@ export const saveFailed = "No se pudo guardar.";
 export const resetting = "Restableciendo…";
 export const resetDone = "Configuración de fábrica restaurada.";
 export const resetFailed = "No se pudo restablecer.";
-export const groupReadings = "Estado ambiental";
-export const groupBinary = "Sensores binarios";
+export const groupReadings = "Sensores";
 export const groupControls = "Controles";
-export const groupSystem = "Sistema";
+export const groupConfig = "Configuración";
+export const groupDiagnostic = "Diagnóstico";
 export const groupOther = "Otras entidades";
 
 // Device log (log-panel.js).

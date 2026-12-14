@@ -56,7 +56,7 @@ test("an empty saved configuration restores firmware defaults", () => {
 
 test("rejects entity groups that do not support their domain",()=>{const config=mergeDashboardConfig(DASHBOARD_CONFIG,{groups:[{id:"readings",title:"Estado ambiental",domains:["sensor"]},{id:"controls",title:"Controles",domains:["switch","button","light"]},{id:"new",title:"Nuevo grupo",domains:["switch","light"]}],entities:{"switch/Demo":{group:"readings"}}});assert.equal(getDashboardEntityConfig({id:"switch/Demo",domain:"switch",name:"Demo"},config).group.id,"controls");});
 test("serializes an unchanged dashboard as an empty object",()=>{assert.deepEqual(serializeDashboardConfig(DASHBOARD_CONFIG,[]),{});});
-test("serializes only changed default-group fields",()=>{const groups=DASHBOARD_CONFIG.groups.map(g=>({...g,domains:[...g.domains]}));groups[2].title="Iluminación";const saved=serializeDashboardConfig({...DASHBOARD_CONFIG,groups},[]);assert.deepEqual(saved.groups,[{id:"readings"},{id:"binary"},{id:"controls",title:"Iluminación"}]);assert.equal(mergeDashboardConfig(DASHBOARD_CONFIG,saved).groups[0].title,"Estado ambiental");});
+test("serializes only changed default-group fields",()=>{const groups=DASHBOARD_CONFIG.groups.map(g=>({...g,domains:[...g.domains]}));groups[1].title="Iluminación";const saved=serializeDashboardConfig({...DASHBOARD_CONFIG,groups},[]);assert.deepEqual(saved.groups,[{id:"readings"},{id:"controls",title:"Iluminación"}]);assert.equal(mergeDashboardConfig(DASHBOARD_CONFIG,saved).groups[0].title,"Sensores");});
 
 test("routes only domains without a component to Otras entidades",()=>{
   for(const domain of ["custom_domain","future_domain"]){

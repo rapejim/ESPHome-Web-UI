@@ -52,6 +52,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 svg .fill { fill: currentColor; stroke: none; }
 @media (max-width: 599px) {
   .theme-label { display: none; } .theme-toggle { padding: 0 10px; }
+  /* A date or time field does not fit a third of a phone. */
+  .date-card, .time-card { grid-column: span 2; }
   /* Phones: the log opens as a bottom sheet over the dashboard. */
   [data-view="logs"] .logs-section { position: fixed; inset: auto 0 0; z-index: 3; margin: 0; }
   [data-view="logs"] .logs-panel { padding-bottom: env(safe-area-inset-bottom); background: var(--sf-2); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow); }
