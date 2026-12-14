@@ -27,7 +27,17 @@ wifi:
 
 web_server:
   port: 80
-  version: 2
+  # Version 3 lets the YAML group and order the entities (sorting_groups
+  # below and web_server: on each entity). The interface works the same with
+  # version 2; the dashboard editor can still change these groups and orders.
+  version: 3
+  sorting_groups:
+    - id: group_climate
+      name: "Clima"
+      sorting_weight: 10
+    - id: group_demo_controls
+      name: "Demo"
+      sorting_weight: 20
   log: true
   css_url: ""
   css_include: "../web/dist/ui.min.css"
@@ -52,6 +62,9 @@ ota:
 sensor:
   - platform: template
     name: "Temperatura demo"
+    web_server:
+      sorting_group_id: group_climate
+      sorting_weight: 1
     id: demo_temperature
     unit_of_measurement: "°C"
     device_class: temperature
@@ -63,6 +76,9 @@ sensor:
 
   - platform: template
     name: "Humedad demo"
+    web_server:
+      sorting_group_id: group_climate
+      sorting_weight: 2
     id: demo_humidity
     unit_of_measurement: "%"
     device_class: humidity
@@ -97,6 +113,9 @@ text_sensor:
 switch:
   - platform: template
     name: "Interruptor demo"
+    web_server:
+      sorting_group_id: group_demo_controls
+      sorting_weight: 1
     id: demo_switch
     optimistic: true
     turn_on_action:
@@ -107,6 +126,9 @@ switch:
 fan:
   - platform: template
     name: "Ventilador demo"
+    web_server:
+      sorting_group_id: group_climate
+      sorting_weight: 4
     id: demo_fan
     restore_mode: NO_RESTORE
     has_oscillating: true
@@ -115,6 +137,9 @@ fan:
 climate:
   - platform: template
     name: "Climatización demo"
+    web_server:
+      sorting_group_id: group_climate
+      sorting_weight: 3
     id: demo_climate
     optimistic: true
     restore_mode: NO_RESTORE

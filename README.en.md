@@ -66,6 +66,28 @@ web_server:
 
 Each firmware carries a single language, so it spends no flash on texts it does not use; changing it means compiling again. Log dates and times follow the chosen language (`es-ES` or `en-US`). Entity names are not translated: they are the ones in the YAML. Texts live in `web/src/i18n/` (one file per language, with the same names) and a test checks that none is left outside the catalogs.
 
+## web_server version 2 or 3
+
+The interface works the same with `web_server` `version: 2` and `version: 3`: with `js_url: ""` and `css_url: ""` ESPHome builds the same page and exposes the same endpoints and events. Version 3 adds one benefit: the YAML can group and order the entities, and the interface uses that as its starting point.
+
+```yaml
+web_server:
+  version: 3
+  sorting_groups:
+    - id: climate_group
+      name: "Climate"
+      sorting_weight: 10
+
+sensor:
+  - platform: template
+    name: "Temperature"
+    web_server:
+      sorting_group_id: climate_group
+      sorting_weight: 1
+```
+
+Each `sorting_group` shows as a group of that name, ordered by its `sorting_weight`, after the interface's own groups and before "System". Within each group, entities are ordered by their `sorting_weight`. The editor can rename and reorder these groups and move entities to other groups; what is saved in the editor always wins over the YAML, and "Reset" goes back to the YAML. Version 2 does not accept these options (ESPHome fails to compile) and the interface behaves as always. Do not use `local: true` with either version: it embeds ESPHome's official interface instead of this one.
+
 ## Dashboard configuration
 
 The dashboard includes a visual editor available from “Configure dashboard”. It can change the device name and subtitle, automatic discovery visibility, entity visibility, labels, descriptions, groups and ordering, create groups with selected domains, rename, reorder and delete them, and reassign their entities. It can also restore factory defaults by saving an empty configuration (`{}`). Changes are saved through `POST /dashboard-config` into ESP32 NVS and survive reboots. The storage limit is 4096 bytes (`CONFIG_LIMIT`), enough to customise 20–40 entities; the editor shows the percentage used, with an info button that reveals the exact bytes, and does not save above it. Entity settings are saved with one-letter keys (`v` visible, `l` title, `d` subtitle, `s` size, `g` group, `o` order, `p` chart background, `t` top bar). The `dashboard_storage` component only works on ESP32. Firmware defaults remain available in `web/src/dashboard-config.js`.
@@ -102,6 +124,7 @@ npm run dev -- --lang en     # English interface (also with /?lang=en)
 npm run dev -- --readable    # readable bundle built from web/src/ on each load, and web/poc.css
 npm run dev -- --frozen      # no periodic updates
 npm run dev -- --no-storage  # firmware without the dashboard_storage component
+npm run dev -- --v3          # web_server version 3, with YAML groups and weights
 ```
 
 Visual tests (Playwright) capture the dashboard on mobile (390×844), tablet (820×1180), laptop (1280×800) and desktop (1920×1080), in light and dark color schemes, and compare them with the reference screenshots in `tests/visual/__screenshots__/`. They need Chromium (`npx playwright install chromium`) and the Inter font installed, as in CI.

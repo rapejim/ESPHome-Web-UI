@@ -66,6 +66,28 @@ web_server:
 
 Cada firmware lleva un único idioma, así no gasta flash en textos que no usa; para cambiarlo hay que volver a compilar. Las fechas y horas del registro siguen el idioma elegido (`es-ES` o `en-US`). Los nombres de las entidades no se traducen: son los del YAML. Los textos están en `web/src/i18n/` (un fichero por idioma, con los mismos nombres) y un test comprueba que no queda ninguno fuera de los catálogos.
 
+## web_server versión 2 o 3
+
+La interfaz funciona igual con `version: 2` y `version: 3` de `web_server`: con `js_url: ""` y `css_url: ""` ESPHome genera la misma página y expone los mismos endpoints y eventos. La versión 3 añade una ventaja: el YAML puede agrupar y ordenar las entidades, y la interfaz lo usa como punto de partida.
+
+```yaml
+web_server:
+  version: 3
+  sorting_groups:
+    - id: grupo_clima
+      name: "Clima"
+      sorting_weight: 10
+
+sensor:
+  - platform: template
+    name: "Temperatura"
+    web_server:
+      sorting_group_id: grupo_clima
+      sorting_weight: 1
+```
+
+Cada `sorting_group` aparece como un grupo con ese nombre, ordenado por su `sorting_weight`, después de los grupos propios de la interfaz y antes de «Sistema». Dentro de cada grupo, las entidades se ordenan por su `sorting_weight`. Desde el editor se pueden renombrar y reordenar estos grupos y mover entidades a otros grupos; lo guardado en el editor siempre prevalece sobre el YAML, y «Restablecer» vuelve a lo que diga el YAML. Con la versión 2 no se pueden usar estas opciones (ESPHome da error al compilar) y la interfaz se comporta como siempre. No uses `local: true` con ninguna versión: incrusta la interfaz oficial de ESPHome en lugar de esta.
+
 ## Configuración del dashboard
 
 El dashboard incluye un editor visual accesible desde «Configurar dashboard». Permite cambiar el nombre y subtítulo, decidir si se muestran automáticamente las entidades nuevas, ajustar visibilidad, etiquetas, descripciones, grupos y orden, crear grupos con dominios seleccionados, renombrarlos, ordenarlos, eliminarlos y reasignar sus entidades. También permite restablecer los valores de fábrica guardando una configuración vacía (`{}`). Los cambios se guardan mediante `POST /dashboard-config` en la NVS del ESP32 y sobreviven a reinicios. El límite de almacenamiento es de 4096 bytes (`CONFIG_LIMIT`), suficiente para personalizar 20–40 entidades; el editor muestra el porcentaje usado, con un botón de información que despliega los bytes exactos, y no deja guardar por encima. Los ajustes de cada entidad se guardan con claves de una letra (`v` visible, `l` título, `d` subtítulo, `s` tamaño, `g` grupo, `o` orden, `p` fondo con gráfica, `t` barra superior). El componente `dashboard_storage` solo funciona en ESP32. La configuración inicial del firmware sigue disponible en `web/src/dashboard-config.js`.
@@ -102,6 +124,7 @@ npm run dev -- --lang en     # interfaz en inglés (también con /?lang=en)
 npm run dev -- --readable    # bundle legible generado desde web/src/ en cada carga, y web/poc.css
 npm run dev -- --frozen      # sin actualizaciones periódicas
 npm run dev -- --no-storage  # firmware sin el componente dashboard_storage
+npm run dev -- --v3          # web_server versión 3, con grupos y pesos del YAML
 ```
 
 Las pruebas visuales (Playwright) capturan el dashboard en móvil (390×844), tablet (820×1180), portátil (1280×800) y escritorio (1920×1080), con esquema de color claro y oscuro, y las comparan con las capturas de referencia de `tests/visual/__screenshots__/`. Necesitan Chromium (`npx playwright install chromium`) y la fuente Inter instalada, igual que en CI.

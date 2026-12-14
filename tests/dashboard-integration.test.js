@@ -394,3 +394,22 @@ test("a group chosen against the ESPHome metadata group is saved; the metadata g
   const moved = mergeDashboardConfig(DASHBOARD_CONFIG, save("readings"));
   assert.equal(getDashboardEntityConfig(wifi, moved).group.id, "readings");
 });
+
+test("ESPHome sorting groups place their sections by weight as they arrive", () => {
+  const { app, dashboardSections } = createAppHarness();
+  app._savedConfig = app._dashboardConfig;
+  app._sortingGroups = new Map();
+  app._title = element("h1");
+  app._subtitle = element("p");
+  app._renderEditor = () => {};
+  app._registry.update({ name_id: "sensor/a", name: "A", state: "1", sorting_group: "Riego" });
+  app._registry.update({ name_id: "sensor/b", name: "B", state: "1", sorting_group: "Salón" });
+  app._registry.update({ name_id: "sensor/c", name: "C", state: "1" });
+  const order = () => [...dashboardSections.children].map((section) => section.dataset.groupId);
+  app._setSortingGroup("Riego", 20);
+  app._setSortingGroup("Salón", 10);
+  assert.deepEqual(order(), ["readings", "sg:Salón", "sg:Riego"]);
+  app._previewDashboardConfig({ sortingGroups: { "Riego": { title: "Jardín", order: 1 } } });
+  assert.deepEqual(order(), ["sg:Riego", "readings", "sg:Salón"]);
+  assert.equal(dashboardSections.querySelector('[data-group-id="sg:Riego"] h2').textContent, "Jardín");
+});

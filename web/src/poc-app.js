@@ -1,5 +1,5 @@
 import { createDefaultESPHomeComponentRegistry } from "./component-registry.js";
-import { DASHBOARD_CONFIG, getDashboardEntityConfig, mergeDashboardConfig } from "./dashboard-config.js";
+import { DASHBOARD_CONFIG, getDashboardEntityConfig, mergeDashboardConfig, withSortingGroups } from "./dashboard-config.js";
 import "./dashboard-editor.js";
 import { ESPHomeEntityRegistry } from "./entity-registry.js";
 import { ESPHomeAdapter, storageErrorMessage } from "./esphome-adapter.js";
@@ -78,9 +78,14 @@ class ESPHomeWebUI extends HTMLElement {
     // False once the firmware turns out to have no dashboard_storage component.
     this._storageAvailable = true;
     this._deviceInfo = {};
+    // ESPHome sorting groups (web_server version 3): name -> weight.
+    this._sortingGroups = new Map();
     this._registry = new ESPHomeEntityRegistry();
     this._unsubscribeRegistry = this._registry.subscribe(({ type, entity }) => {
       if (type === "added" || type === "updated") {
+        // A group named only by an entity (its event was lost) still counts.
+        const group = entity.attributes?.sorting_group;
+        if (typeof group === "string" && group.trim() && !this._sortingGroups.has(group.trim())) this._setSortingGroup(group.trim());
         this._renderEntity(entity);
         if (type === "added") this._renderEditor();
       } else if (type === "removed") {
@@ -129,6 +134,7 @@ class ESPHomeWebUI extends HTMLElement {
         for (const key of ["title", "comment"]) if (typeof config?.[key] === "string" && config[key].trim()) this._deviceInfo[key] = config[key].trim();
         this._renderDeviceHeader();
       }),
+      this._adapter.on("sortingGroup", ({ name, sorting_weight: weight }) => this._setSortingGroup(name.trim(), Number.isFinite(Number(weight)) ? Number(weight) : undefined)),
       this._adapter.on("log", (message) => this._log.append(message)),
       this._adapter.on("protocolError", () => this._showFeedback(T.protocolError)),
     ];
@@ -178,9 +184,24 @@ class ESPHomeWebUI extends HTMLElement {
     this._renderEditor();
   }
 
+  // Configuration shown with its ESPHome groups resolved; rebuilt when the
+  // configuration or the known groups change.
+  _config() {
+    if (this._resolved?.source !== this._dashboardConfig) this._resolved = { source: this._dashboardConfig, config: withSortingGroups(this._dashboardConfig, this._sortingGroups) };
+    return this._resolved.config;
+  }
+
+  _setSortingGroup(name, weight) {
+    if (this._sortingGroups.has(name) && (weight === undefined || this._sortingGroups.get(name) === weight)) return;
+    this._sortingGroups.set(name, weight);
+    this._resolved = null;
+    this._applyDashboardConfig();
+    this._renderEditor();
+  }
+
   _renderEditor() {
     if (!this._editor) return;
-    this._editor.setData(this._dashboardConfig, this._registry.getAll(), (config) => this._saveDashboardConfig(config),
+    this._editor.setData(this._config(), this._registry.getAll(), (config) => this._saveDashboardConfig(config),
       (config) => this._previewDashboardConfig(config), this._dashboardConfig !== this._savedConfig, this._storageAvailable);
   }
 
@@ -214,14 +235,14 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   _renderDeviceHeader() {
-    const info = this._deviceInfo, config = this._dashboardConfig;
+    const info = this._deviceInfo, config = this._config();
     this._title.textContent = config.deviceName.trim() || info.title || T.defaultTitle;
     this._subtitle.textContent = config.subtitle.trim() || info.comment || T.defaultSubtitle;
     updateAppMeta(this._title.textContent);
   }
 
   _renderEntity(entity) {
-    const presentation = getDashboardEntityConfig(entity, this._dashboardConfig);
+    const presentation = getDashboardEntityConfig(entity, this._config());
     // The top bar mirrors the entity whether or not its tile is visible.
     if (presentation.top) this._bar.set(entity, presentation.label || entity.name);
     else this._bar.remove(entity.id);

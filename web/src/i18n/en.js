@@ -71,6 +71,7 @@ export const show = "Show";
 export const size = "Size";
 export const order = "Order";
 export const groupOrder = (name) => `Order of ${name}`;
+export const esphomeGroup = "Group defined in the ESPHome YAML (sorting_groups). Empty fields use the YAML value.";
 export const spark = "Chart background";
 export const topBar = "Top bar";
 // Positions of the top bar switch: show, automatic, hide.
