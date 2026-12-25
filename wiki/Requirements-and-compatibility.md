@@ -33,7 +33,7 @@ The interface can also be installed as an app. How to do it on each platform: [I
 
 ## Memory
 
-- **Flash:** about 31 KB (ESPHome stores the interface compressed).
+- **Flash:** about 32 KB (ESPHome stores the interface compressed).
 - **Saved customizations:** up to 4 KB of the ESP's memory, enough to customize 20 to 40 entities. The editor shows how much you are using.
 - **History:** the ESP keeps no history. The charts behind the cards are drawn by the browser from the moment you open the page.
 

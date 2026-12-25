@@ -15,7 +15,7 @@ A modern web interface for your ESPHome devices. It replaces the page that ESPHo
 - 📱 **Fits any screen.** Phone, tablet, laptop and large monitor, with light and dark themes.
 - ✨ **Zero setup.** It discovers the device's entities and picks a card, icon and colour for each one.
 - 🛠️ **Customizable from the browser.** Names, groups, order and card sizes are changed in the editor and saved on the ESP, without touching the YAML.
-- 🪶 **Lightweight.** It takes about 31 KB of flash memory.
+- 🪶 **Lightweight.** It takes about 32 KB of flash memory.
 
 ## Start here
 
@@ -38,4 +38,4 @@ If you find a bug or have an idea, [open an issue](https://github.com/rapejim/ES
 
 ## For developers
 
-This Wiki explains how to use the interface. Technical information (architecture, design system, adding entity types, build and tests) lives in the [`docs/`](https://github.com/rapejim/ESPHome-Web-UI/tree/main/docs) folder and the repository [README](https://github.com/rapejim/ESPHome-Web-UI/blob/main/README.en.md).
+This Wiki explains how to use the interface. Technical information (architecture, design system, adding entity types, build and tests) lives in [`docs/`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/development.en.md), in the repository.

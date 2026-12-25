@@ -15,7 +15,7 @@ Una interfaz web moderna para tus dispositivos ESPHome. Sustituye a la página q
 - 📱 **Se adapta a cualquier pantalla.** Móvil, tablet, portátil y monitor grande, con tema claro y oscuro.
 - ✨ **Sin configurar nada.** Descubre sola las entidades del dispositivo y elige su tarjeta, icono y color.
 - 🛠️ **Personalizable desde el navegador.** Nombres, grupos, orden y tamaño de las tarjetas se cambian en el editor y se guardan en el ESP, sin tocar el YAML.
-- 🪶 **Ligera.** Ocupa unos 31 KB de la memoria flash.
+- 🪶 **Ligera.** Ocupa unos 32 KB de la memoria flash.
 
 ## Empieza aquí
 
@@ -38,4 +38,4 @@ Si encuentras un fallo o tienes una idea, [abre una issue](https://github.com/ra
 
 ## Para desarrolladores
 
-Esta Wiki explica cómo usar la interfaz. La información técnica (arquitectura, sistema de diseño, cómo añadir tipos de entidad, compilación y pruebas) está en la carpeta [`docs/`](https://github.com/rapejim/ESPHome-Web-UI/tree/main/docs) y en el [README](https://github.com/rapejim/ESPHome-Web-UI#readme) del repositorio.
+Esta Wiki explica cómo usar la interfaz. La información técnica (arquitectura, sistema de diseño, cómo añadir tipos de entidad, compilación y pruebas) está en [`docs/`](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/desarrollo.md), en el repositorio.

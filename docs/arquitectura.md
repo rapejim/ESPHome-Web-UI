@@ -147,7 +147,7 @@ El componente `dashboard_storage` (solo ESP32) guarda la configuración en su pr
 - Los fallos al guardar muestran mensajes distintos: sin conexión, `400` (no válida o más de 4 KB), `500` (error al escribir en la memoria) y `404` (componente ausente).
 - La configuración que guardaban las versiones hasta la 0.36.0 (preferencia de ESPHome de 768 bytes) no se migra: el proyecto aún no se había distribuido.
 
-Los ajustes de cada entidad se guardan con claves de una letra (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`), que `mergeDashboardConfig` traduce a los nombres largos usados en memoria. `npm run test:native` compila el componente en el host contra un NVS y un servidor simulados (`tests/native/`) y prueba lectura, guardado y límites.
+Los ajustes de cada entidad se guardan con claves de una letra (`v` visible, `l` título, `d` subtítulo, `s` tamaño, `g` grupo, `o` orden, `p` fondo con gráfica, `t` barra superior), que `mergeDashboardConfig` traduce a los nombres largos usados en memoria. `npm run test:native` compila el componente en el host contra un NVS y un servidor simulados (`tests/native/`) y prueba lectura, guardado y límites.
 
 ## Fuera del alcance actual
 
