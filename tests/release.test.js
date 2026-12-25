@@ -24,9 +24,13 @@ test("the notes are the changelog section of the version", () => {
   assert.throws(() => releaseNotes("## [1.0.0]\n\n## [0.9.0]\nx", "1.0.0"), /empty/);
 });
 
-test("the changelog has notes for the current version", () => {
+test("the changelog starts with the current version, with notes and a link", () => {
   const { version } = JSON.parse(read("package.json"));
-  assert.ok(releaseNotes(read("CHANGELOG.md"), version));
+  const changelog = read("CHANGELOG.md");
+  assert.ok(releaseNotes(changelog, version));
+  assert.equal(changelog.match(/^## \[(.+?)\]/m)[1], version);
+  const link = `[${version}]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v${version}`;
+  assert.ok(changelog.split(/\r?\n/).includes(link), `CHANGELOG.md must include "${link}"`);
 });
 
 test("the ZIP includes every local file the examples use", () => {

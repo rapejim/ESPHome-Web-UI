@@ -126,3 +126,5 @@ Un cambio incompatible en alguno de ellos sube la versión mayor. Una función n
 3. El workflow [Release](../.github/workflows/release.yml) pasa las pruebas, crea el ZIP, compila los ejemplos desde él y publica la release.
 
 Para ensayar la publicación, usa un tag con sufijo, como `vX.Y.Z-rc.1`: se publica como versión preliminar y no aparece como la última. `node scripts/release.js` genera el ZIP y las notas en `build/` sin publicar nada.
+
+En las PR, el CI comprueba el `CHANGELOG.md` y crea el ZIP. Release solo se ejecuta si la PR cambia `release.yml` o `scripts/release.js`: compila los ejemplos desde el ZIP, pero no publica.
