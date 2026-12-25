@@ -4,6 +4,11 @@
 
 Lo más destacado de cada versión. El detalle está en las [notas de cada release](https://github.com/rapejim/ESPHome-Web-UI/releases). Para instalar una nueva, sigue [[Actualizar a una nueva versión]].
 
+## Versión 1.1
+
+- ✏️ **Modo edición sobre el propio panel:** arrastra tarjetas y grupos, cambia nombres y oculta lo que no quieras ver. Ver [[Personalizar el dashboard]].
+- 📋 **Clic derecho en una tarjeta** (o pulsación larga) para copiar su nombre o su valor.
+
 ## Versión 1.0
 
 La primera versión estable. A partir de aquí, actualizar dentro de la 1.x no obliga a cambiar tu YAML ni borra tu personalización.

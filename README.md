@@ -20,7 +20,7 @@ Una interfaz web moderna para tus dispositivos ESPHome. Sustituye a la página q
 - 🔎 **Lista sin configurar nada.** Descubre las entidades del dispositivo y les da su tarjeta, icono y color.
 - 🎨 **Personalizable desde el navegador.** Cambia nombres, grupos, orden y tamaños sin tocar el YAML; se guardan en el ESP.
 - 📈 **Más información a la vista.** Tendencia de los sensores, métricas del dispositivo y registro en tiempo real.
-- 🪶 **Ligera.** Ocupa unos 32 KB de memoria flash.
+- 🪶 **Ligera.** Ocupa unos 38 KB de memoria flash.
 
 Está disponible en español y en inglés. El idioma se elige al compilar.
 

@@ -32,7 +32,8 @@ h1 { margin-bottom: 4px; font-size: clamp(1.6rem, 6vw, 2.8rem); letter-spacing: 
 .off, [data-view="editor"] #dashboard-sections, :is([data-view="group"], [data-view="logs"]) dashboard-editor, :is([data-view="group"], [data-view="editor"]) .logs-section { display: none; }
 
 .section { margin-bottom: 26px; }
-h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
+.section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+h2 { font-size: 1.2rem; letter-spacing: -.025em; }
 /* Tiles flow in equal columns and rows: a CxR size spans C columns and R
    rows. A row grows when a tile needs more room, and every tile in it takes
    the same height. Phones show three 1x1 tiles per row and wide tiles take

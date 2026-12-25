@@ -1,0 +1,68 @@
+/* Edit mode of the dashboard and the menu of a tile. Everything that only
+   exists in this mode takes the amber of its bar. */
+.edit-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); background: var(--warn); color: var(--on-ac); box-shadow: var(--shadow); }
+.edit-status { flex: 1; min-width: 0; font-size: .78rem; text-align: right; }
+.edit-bar strong { white-space: nowrap; }
+.edit-status:empty { margin-left: -8px; }
+.edit-bar svg { flex: none; width: 18px; height: 18px; }
+.edit-bar button { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid; border-radius: var(--r-md); background: none; color: inherit; font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; }
+.edit-bar button:last-child { border-color: transparent; background: var(--on-ac); color: var(--warn-2); }
+.edit-bar button:disabled { opacity: .5; cursor: default; }
+.edit-bar button:focus-visible { outline-color: currentColor; }
+[data-editing] .nav { top: 56px; }
+[data-editing] .tile { outline: 1px dashed var(--bd-2); outline-offset: 2px; }
+[data-editing] .tile-head > :not(.tile-icon) { visibility: hidden; }
+[data-editing] .tile-body { opacity: .5; }
+
+.edit-grip, .edit-handle, .inline-tool { display: grid; flex: none; place-items: center; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 14%, var(--sf-2)); color: var(--warn); cursor: pointer; }
+.edit-grip, .edit-handle { width: 44px; height: 44px; padding: 10px; cursor: grab; touch-action: none; }
+.edit-grip { position: absolute; top: 6px; right: 6px; }
+.edit-hidden, .edit-from { opacity: .4; }
+.edit-ghost { position: fixed; top: 0; left: 0; z-index: 5; opacity: .9; pointer-events: none; }
+.edit-group-ghost { padding: 6px; border: 1px solid var(--warn); border-radius: var(--r-md); background: var(--sf-2); box-shadow: var(--shadow); }
+.edit-drop { outline: 2px dashed var(--warn); outline-offset: 6px; border-radius: var(--r-md); }
+/* While a group is dragged only the headings are left. */
+[data-sorting] .grid { display: none; }
+[data-sorting] .section { margin-bottom: 10px; padding: 6px; border: 1px dashed var(--bd-2); border-radius: var(--r-md); }
+[data-sorting] .section-head { margin: 0; }
+
+/* Texts edited in place (inline-text.js). */
+.inline-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.inline-text > :is(h1, h2, h3, p) { min-width: 0; margin: 0; }
+.tile .inline-text { justify-content: center; }
+.topbar .inline-text + .inline-text { margin-top: 4px; }
+.inline-tool { width: 34px; height: 34px; padding: 8px; }
+.editing > :not(.inline-form) { display: none; }
+.inline-form { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 380px; gap: 6px; }
+.inline-form .input { flex: 1 1 90px; width: 90px; min-width: 0; font-size: 1rem; }
+.tile .inline-form .input { flex-basis: 100%; }
+:is(.section-head, .topbar) .inline-form .input { flex-basis: 150px; width: 220px; }
+.section-head .editing { flex: 1; }
+.section-head .inline-form { justify-content: flex-start; }
+.inline-form button { display: grid; width: 40px; height: 40px; padding: 9px; place-items: center; border: 1px solid; border-radius: var(--r-md); background: var(--btn); cursor: pointer; }
+.inline-ok { color: var(--ok); }
+.inline-no { color: var(--err-2); }
+
+.context-menu { position: fixed; z-index: 6; display: grid; min-width: 190px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 6px; overflow: auto; border: 1px solid var(--bd-2); border-radius: var(--r-md); background: var(--sf-2); box-shadow: var(--shadow); font-size: .82rem; }
+.context-menu strong, .context-menu small { padding: 6px 10px; color: var(--fg-4); overflow-wrap: anywhere; }
+.context-menu button { min-height: 38px; padding: 6px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.context-menu button:hover, .context-menu button:focus-visible { background: var(--ac-bg); outline-offset: -2px; }
+.context-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--bd); }
+.context-menu [aria-checked="true"]::after { content: " ✓"; }
+.copy-field { position: fixed; top: 0; opacity: 0; }
+/* The long press opens the menu instead of selecting text. */
+@media (pointer: coarse) {
+  .tile, .metric { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .tile :is(input, textarea) { -webkit-user-select: auto; user-select: auto; }
+}
+@media (max-width: 599px) {
+  .edit-bar { flex-wrap: wrap; }
+  .edit-bar button { padding: 0 11px; }
+  .edit-bar button span { display: none; }
+  .edit-status:not(:empty) { flex-basis: 100%; order: 1; text-align: left; }
+}
+@media (min-width: 600px) {
+  [data-editing] .topbar { flex-wrap: nowrap; }
+  [data-editing] .topbar > div:first-child { flex: none; max-width: 60%; }
+}
+@media (min-width: 1024px) { [data-editing] .nav { top: 80px; } }

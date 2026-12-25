@@ -15,7 +15,7 @@ Una interfaz web moderna para tus dispositivos ESPHome. Sustituye a la página q
 - 📱 **Se adapta a cualquier pantalla.** Móvil, tablet, portátil y monitor grande, con tema claro y oscuro.
 - ✨ **Sin configurar nada.** Descubre sola las entidades del dispositivo y elige su tarjeta, icono y color.
 - 🛠️ **Personalizable desde el navegador.** Nombres, grupos, orden y tamaño de las tarjetas se cambian en el editor y se guardan en el ESP, sin tocar el YAML.
-- 🪶 **Ligera.** Ocupa unos 32 KB de la memoria flash.
+- 🪶 **Ligera.** Ocupa unos 38 KB de la memoria flash.
 
 ## Empieza aquí
 

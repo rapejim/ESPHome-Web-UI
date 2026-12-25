@@ -4,6 +4,7 @@ import "./dashboard-editor.js";
 import { ESPHomeEntityRegistry } from "./entity-registry.js";
 import { ESPHomeAdapter, storageErrorMessage } from "./esphome-adapter.js";
 import { createDeviceBar } from "./device-bar.js";
+import { createEditMode } from "./edit-mode.js";
 import { createLogPanel } from "./log-panel.js";
 import { createThemeController } from "./theme-control.js";
 import { h } from "./dom.js";
@@ -67,6 +68,21 @@ class ESPHomeWebUI extends HTMLElement {
       h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v__APP_VERSION__"), " · " + T.noExternalServices),
       // Floating "back to top" button, shown once the page has scrolled.
       (this._toTop = createToTop(storage())).button));
+    this._edit = createEditMode({
+      shell: this._shell, sections, bar: deviceActions,
+      getEntity: (id) => this._registry.get(id),
+      getEntities: () => this._registry.getAll(),
+      getConfig: () => this._config(),
+      getSavedConfig: () => this._savedConfig,
+      canSave: () => this._storageAvailable,
+      preview: (config) => { this._previewDashboardConfig(config); if (config) this._renderEditor(); },
+      refresh: () => this._applyDashboardConfig(),
+      save: (config) => this._saveDashboardConfig(config),
+      // The log and the editor hide the tiles.
+      onEnter: () => { if (["logs", "editor"].includes(this._view)) this._setView("all"); },
+    });
+    this._themeButton.before(this._edit.button);
+    this.prepend(this._edit.toolbar);
     this._setView("all");
     this._sections = sections;
     this._entityCards = new Map();
@@ -105,6 +121,7 @@ class ESPHomeWebUI extends HTMLElement {
 
   disconnectedCallback() {
     this._toTop.dispose();
+    this._edit.dispose();
     this._disconnectClient();
     this._theme?.dispose();
     this._theme = null;
@@ -112,6 +129,7 @@ class ESPHomeWebUI extends HTMLElement {
 
   _bindTheme() {
     this._toTop.bind();
+    this._edit.bind();
     if (this._theme) return;
     this._theme = createThemeController({
       target: document.documentElement,
@@ -200,6 +218,7 @@ class ESPHomeWebUI extends HTMLElement {
   }
 
   _renderEditor() {
+    this._edit?.sync();
     if (!this._editor) return;
     this._editor.setData(this._config(), this._registry.getAll(), (config) => this._saveDashboardConfig(config),
       (config) => this._previewDashboardConfig(config), this._dashboardConfig !== this._savedConfig, this._storageAvailable);
@@ -215,7 +234,8 @@ class ESPHomeWebUI extends HTMLElement {
   _previewDashboardConfig(config) {
     this._dashboardConfig = config ? mergeDashboardConfig(DASHBOARD_CONFIG, config) : this._savedConfig;
     this._applyDashboardConfig();
-    if (!config) this._renderEditor();
+    if (config) this._edit?.sync();
+    else this._renderEditor();
   }
 
   async _saveDashboardConfig(config) {
@@ -239,15 +259,21 @@ class ESPHomeWebUI extends HTMLElement {
     this._title.textContent = config.deviceName.trim() || info.title || T.defaultTitle;
     this._subtitle.textContent = config.subtitle.trim() || info.comment || T.defaultSubtitle;
     updateAppMeta(this._title.textContent);
+    this._edit?.decorateHeader(this._title, this._subtitle, info);
   }
 
   _renderEntity(entity) {
+    // Tiles without an order keep the one in which the device sent them, also
+    // after undoing a move or hiding and showing them.
+    this._arrival ??= new Map();
+    if (!this._arrival.has(entity.id)) this._arrival.set(entity.id, this._arrival.size);
     const presentation = getDashboardEntityConfig(entity, this._config());
     // The top bar mirrors the entity whether or not its tile is visible.
     if (presentation.top) this._bar.set(entity, presentation.label || entity.name);
     else this._bar.remove(entity.id);
     let record = this._entityCards.get(entity.id);
-    if (!presentation.visible) {
+    // The edit mode shows hidden tiles too, dimmed, to bring them back.
+    if (!presentation.visible && !this._edit?.active) {
       this._disposeEntityCard(entity.id);
       return;
     }
@@ -272,8 +298,12 @@ class ESPHomeWebUI extends HTMLElement {
     }
     // A size chosen in the editor wins over the domain default.
     if (presentation.size) card.dataset.size = presentation.size;
+    this._edit?.decorateTile(card, entity);
+    // The layout waits until the tile or group being dragged is dropped.
+    if (this._edit?.dragging) return;
     if (card.parentElement !== grid) grid.append(card);
     card.dataset.order = String(presentation.order);
+    card._arrival = this._arrival.get(entity.id);
     this._sortChildren(grid);
     if (previousParent && previousParent !== grid) this._removeEmptyGroups();
     // Capabilities are loaded once when the card is created. Registry updates
@@ -326,7 +356,7 @@ class ESPHomeWebUI extends HTMLElement {
     let group = this._groupContainers.get(id);
     if (!group) {
       group = { title: h("h2", null), grid: h("div", { className: "grid" }) };
-      group.section = h("section", { className: "section", "data-group-id": id }, group.title, group.grid);
+      group.section = h("section", { className: "section", "data-group-id": id }, h("div", { className: "section-head" }, group.title), group.grid);
       group.tab = h("button", { type: "button", "data-view": "g:" + id, onclick: () => this._setView("g:" + id) });
       this._groupContainers.set(id, group);
       this._sections.append(group.section);
@@ -336,6 +366,8 @@ class ESPHomeWebUI extends HTMLElement {
     group.title.textContent = group.tab.textContent = title;
     group.section.dataset.order = group.tab.dataset.order = String(order);
     group.section.dataset.title = group.tab.dataset.title = title;
+    this._edit?.decorateGroup(group.section, id, title);
+    if (this._edit?.dragging) return group;
     this._sortChildren(this._sections);
     if (this._navGroups) this._sortChildren(this._navGroups);
     return group;
@@ -343,9 +375,9 @@ class ESPHomeWebUI extends HTMLElement {
 
   // Do not detach/reappend nodes that are already in place: doing so on every
   // SSE update can reset the browser's scroll anchoring on long dashboards.
-  // Groups with the same order sort by title.
+  // Groups with the same order sort by title and tiles by arrival.
   _sortChildren(parent) {
-    [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order || (a.dataset.title || "").localeCompare(b.dataset.title || "", T.LANG)).forEach((child, index) => {
+    [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order || (a.dataset.title || "").localeCompare(b.dataset.title || "", T.LANG) || a._arrival - b._arrival || 0).forEach((child, index) => {
       const current = parent.children[index];
       if (current !== child) parent.insertBefore(child, current || null);
     });

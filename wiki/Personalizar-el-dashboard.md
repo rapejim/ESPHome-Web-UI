@@ -4,6 +4,33 @@
 
 La interfaz funciona sin configurar nada, pero puedes cambiar nombres, grupos, orden y tamaños desde el navegador, sin tocar el YAML ni volver a compilar. Los cambios se guardan en la memoria del ESP.
 
+Hay dos maneras, y comparten los mismos cambios:
+
+- **Modo edición:** mueve, oculta y renombra directamente sobre el panel.
+- **Editor de Ajustes:** todas las opciones en un formulario, incluidas crear grupos y restablecer.
+
+## Modo edición
+
+Pulsa el **lápiz** de la barra superior. Aparece una barra ámbar arriba y, mientras esté ahí, las tarjetas no envían órdenes: puedes moverlas sin encender nada por accidente.
+
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/edit-mode.png" alt="Panel en modo edición, con la barra ámbar y los controles de edición" width="720">
+
+- **Mover una tarjeta:** arrástrala desde el icono de las cuatro flechas, también con el dedo. Puedes llevarla a otro grupo que admita su tipo o, si es un sensor o un botón, a la barra superior.
+- **Opciones de una tarjeta:** pulsa ese mismo icono, o haz clic derecho, para moverla sin arrastrar, cambiarla de grupo o de tamaño, ponerla o quitarla de la barra superior y ocultarla. Las tarjetas ocultas se ven atenuadas para que puedas volver a mostrarlas.
+- **Mover un grupo:** arrástralo desde las tres líneas que hay antes de su nombre, o usa las flechas arriba y abajo del teclado.
+- **Cambiar un nombre:** pulsa el lápiz junto al nombre de una tarjeta, un grupo o el dispositivo, y confirma con ✔ o descarta con ✖. Las descripciones se editan igual si ya existen; para añadir una nueva, usa Ajustes.
+- **Restaurar un nombre:** si está cambiado, aparece junto al lápiz un icono que recupera el original.
+
+En la barra ámbar:
+
+- **Deshacer** revierte el último cambio (un solo paso).
+- **Descartar** revierte todos y sale. Si no has cambiado nada, el botón dice **Salir**.
+- **Guardar** los graba en el ESP y sale.
+
+## Copiar el nombre o el valor
+
+Fuera del modo edición, haz clic derecho en una tarjeta (o mantenla pulsada en el móvil) para copiar su nombre o su valor, o para entrar en el modo edición.
+
 ## Abrir el editor
 
 Pulsa **Ajustes** en la navegación, o **Configurar dashboard** al final de la página.
@@ -46,6 +73,7 @@ Despliega **Grupos** para organizarlos:
 - **Renombrar** y **ordenar:** cambia el nombre o el número de orden de cada grupo.
 - **Eliminar:** sus entidades vuelven a su grupo por defecto.
 - **Tipos admitidos:** marca o desmarca tipos para decidir qué entidades pueden ir en él.
+- **Grupos fijos:** «Configuración», «Diagnóstico» y «Otras entidades» se pueden renombrar y ordenar, pero no eliminar.
 - **Grupos del YAML:** con la versión 3 del `web_server`, los grupos de `sorting_groups` aparecen aquí con su nombre y su orden ya rellenos. Puedes renombrarlos, reordenarlos y mover cualquier entidad a ellos. Si dejas un campo vacío, vuelve al valor del YAML (ver [[Añadir a un dispositivo existente]]).
 
 ## Guardar, descartar y restablecer

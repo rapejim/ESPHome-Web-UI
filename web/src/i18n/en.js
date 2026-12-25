@@ -72,6 +72,7 @@ export const size = "Size";
 export const order = "Order";
 export const groupOrder = (name) => `Order of ${name}`;
 export const esphomeGroup = "Group defined in the ESPHome YAML (sorting_groups); its initial order is its sorting_weight. An empty field goes back to the YAML value.";
+export const fixedGroup = "Fixed group of the interface: the YAML decides its entities. An empty field goes back to its original value.";
 export const spark = "Chart background";
 export const topBar = "Top bar";
 // Positions of the top bar switch: show, automatic, hide.
@@ -98,6 +99,30 @@ export const groupControls = "Controls";
 export const groupConfig = "Configuration";
 export const groupDiagnostic = "Diagnostic";
 export const groupOther = "Other entities";
+
+// Edit mode (edit-mode.js, inline-text.js) and the menu of a tile.
+export const editMode = "Edit mode";
+export const editDashboard = "Edit dashboard";
+export const undo = "Undo";
+export const exit = "Exit";
+export const saveShort = "Save";
+export const noStorageShort = "dashboard_storage is missing: cannot save";
+export const overLimit = (bytes, limit) => `Too many changes: ${bytes} of ${limit} bytes`;
+export const moveTile = (name) => `Move or options of ${name}`;
+export const moveGroup = (name) => `Move group ${name}`;
+export const editText = (name) => `Edit ${name}`;
+export const restoreText = (name) => `Restore “${name}”`;
+export const confirmText = "Confirm";
+export const cancelText = "Discard text";
+export const moveBefore = "Move before";
+export const moveAfter = "Move after";
+export const topAdd = "Add to the top bar";
+export const topRemove = "Remove from the top bar";
+export const hide = "Hide";
+export const copyName = "Copy name";
+export const copyValue = (value) => `Copy value: ${value}`;
+export const copied = "✓ Copied";
+export const copyFailed = "Could not copy";
 
 // Device log (log-panel.js).
 export const logEmpty = "Device messages will appear here.";

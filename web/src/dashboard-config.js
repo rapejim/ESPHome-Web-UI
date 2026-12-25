@@ -23,14 +23,17 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
    showUnconfiguredEntities:typeof saved.showUnconfiguredEntities==="boolean"?saved.showUnconfiguredEntities:base.showUnconfiguredEntities,sparklines:saved.sparklines!==false,groups,entities:{...base.entities,...entities},
    sortingGroups:cleanSortingGroups(saved.sortingGroups)};
  }
- // Editor changes to the ESPHome sorting groups, by group name: a title and an
- // order (0-999). Anything else is dropped.
+ // Bytes a serialized configuration takes in the ESP.
+ const configBytes=saved=>new TextEncoder().encode(JSON.stringify(saved)).length;
+ // Changes to the ESPHome sorting groups, by group name, and to the fixed
+ // groups, by "#" and their id: a title and an order (0-999). Anything else is
+ // dropped.
  function cleanSortingGroups(value){
   const result={};
   if(!value||typeof value!=="object"||Array.isArray(value))return result;
   for(const [name,v] of Object.entries(value)){
    if(!v||typeof v!=="object")continue;const item={};
-   if(typeof v.title==="string"&&v.title.trim()&&v.title.trim()!==name)item.title=v.title.trim();
+   if(typeof v.title==="string"&&v.title.trim()&&v.title.trim()!==(FIXED_GROUPS.find(g=>"#"+g.id===name)?.title||name))item.title=v.title.trim();
    if(v.order!==null&&v.order!==""&&Number.isFinite(Number(v.order)))item.order=Math.max(0,Math.min(999,Number(v.order)));
    if(Object.keys(item).length)result[name]=item;
   }
@@ -76,12 +79,16 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
  }
  // Group of an entity without a saved choice.
  const OTHER={id:"other",title:T.groupOther,order:1000};
+ // Groups that are not in `groups`: their title and order can be changed, but
+ // not their entities.
+ const FIXED_GROUPS=[CONFIG_GROUP,DIAGNOSTIC_GROUP,OTHER];
+ const customFixedGroup=(group,config)=>FIXED_GROUPS.includes(group)?{...group,...config.sortingGroups?.["#"+group.id]}:group;
  const defaultGroup=(entity,groups,esphomeGroups)=>metaGroup(entity.attributes,esphomeGroups)||groups.find(g=>g.domains.includes(entity.domain))||OTHER;
  function getDashboardEntityConfig(entity,config=DASHBOARD_CONFIG){
   const custom=config.entities?.[entity.id]||{},compatible=[...config.groups.filter(g=>g.domains.includes(entity.domain)),...config.esphomeGroups||[]],a=entity.attributes;
   const group=compatible.find(g=>g.id===custom.group)||defaultGroup(entity,config.groups,config.esphomeGroups);
   const order=[custom.order,a?.sorting_weight].find(v=>v!==undefined&&v!==null&&v!==""&&Number.isFinite(Number(v)));
-  return {visible:custom.visible===undefined?config.showUnconfiguredEntities!==false:custom.visible===true,label:custom.label||entity.name,description:custom.description||"",size:SIZES.includes(custom.size)?custom.size:"",group,order:order===undefined?1000:Number(order),
+  return {visible:custom.visible===undefined?config.showUnconfiguredEntities!==false:custom.visible===true,label:custom.label||entity.name,description:custom.description||"",size:SIZES.includes(custom.size)?custom.size:"",group:customFixedGroup(group,config),order:order===undefined?1000:Number(order),
    spark:config.sparklines!==false&&custom.spark!==false,top:typeof custom.top==="boolean"?custom.top:isTopEntity(entity)};
  }
  function serializeDashboardConfig(config,entityList=[]){
@@ -103,4 +110,4 @@ const DASHBOARD_CONFIG={deviceName:"",subtitle:"",showUnconfiguredEntities:true,
   const sortingGroups=cleanSortingGroups(config.sortingGroups);if(Object.keys(sortingGroups).length)saved.sortingGroups=sortingGroups;
   return saved;
  }
- export { DASHBOARD_CONFIG, CONFIG_LIMIT, SIZES, defaultGroup, metaGroup, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig, sortingGroupList, withSortingGroups };
+ export { DASHBOARD_CONFIG, CONFIG_LIMIT, FIXED_GROUPS, SIZES, configBytes, defaultGroup, metaGroup, isTopEntity, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig, sortingGroupList, withSortingGroups };

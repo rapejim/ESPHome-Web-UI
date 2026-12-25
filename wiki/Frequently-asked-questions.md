@@ -24,7 +24,7 @@ It has not been tested. The interface should load, but you could not save your c
 
 ## How much memory does it take?
 
-About 32 KB of flash, plus up to 4 KB for your customization.
+About 38 KB of flash, plus up to 4 KB for your customization.
 
 ## Does it keep history?
 

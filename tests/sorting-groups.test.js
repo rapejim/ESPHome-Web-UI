@@ -6,12 +6,6 @@ const assert = require("node:assert/strict");
 const { setupDom } = require("./fixtures/dom.js");
 
 const document = setupDom();
-// linkedom's <select> has a read-only value: select the matching option instead.
-Object.defineProperty(Object.getPrototypeOf(document.createElement("select")), "value", {
-  configurable: true,
-  get() { return this.querySelector("option[selected]")?.value ?? this.querySelector("option")?.value ?? ""; },
-  set(value) { for (const option of this.querySelectorAll("option")) option.toggleAttribute("selected", option.value === value); },
-});
 const { DASHBOARD_CONFIG, mergeDashboardConfig, getDashboardEntityConfig, serializeDashboardConfig, sortingGroupList, withSortingGroups } = require("../web/src/dashboard-config.js");
 const { ESPHomeClient } = require("../web/src/esphome-client.js");
 const { DashboardEditor } = require("../web/src/dashboard-editor.js");

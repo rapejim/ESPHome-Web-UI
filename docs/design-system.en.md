@@ -32,10 +32,12 @@ A test checks WCAG AA text contrast on the surfaces in both themes.
 | Drop-down | `.dd` (`option-control.js`) | Options with an icon |
 | Three-position switch | `.tri` (`input type=range` from 0 to 2) | Editor “Barra superior”: Sí, Auto, No |
 | Chips | `.chip`, `.editor-domain-chip`, `.log-level` | Multiple choice (group domains, log levels) or single choice with `radio` (an entity's group) |
+| Edit control | `.edit-grip`, `.edit-handle`, `.inline-tool` | Only in the edit mode, in the amber of its bar (`--warn`) |
+| Context menu | `.context-menu` (`context-menu.js`) | Options of a tile or a top bar item |
 | Field | `.input`, `.field` | Text, numbers, dates |
 | Pill | `.metric`, `.connection`, `.theme-toggle` | Top bar |
 
-Every touch target is at least 44 px, focus is visible and animations follow `prefers-reduced-motion`.
+Touch targets are at least 44 px (34 px for the pencil and restore, which sit next to a text), focus is visible and animations follow `prefers-reduced-motion`.
 
 ## Tiles (`web/src/tile.js`, `web/styles/02-tile.css`)
 

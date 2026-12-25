@@ -13,6 +13,7 @@ Un paseo por cada parte de la pantalla. Las capturas usan el dispositivo de demo
 - **Nombre y subtítulo** del dispositivo. Por defecto, el nombre de ESPHome (`friendly_name`); se cambian en el [[editor|Personalizar el dashboard]].
 - **Métricas del dispositivo:** señal Wi-Fi, tiempo activo, temperatura interna… Aparecen solas si el YAML tiene esos sensores como diagnóstico (ver [[Añadir a un dispositivo existente]]).
 - **Botones del dispositivo:** reiniciar y modo seguro. Piden confirmación antes de actuar.
+- **Lápiz:** entra en el [[modo edición|Personalizar el dashboard]], para mover y renombrar sobre el propio panel.
 - **Tema:** alterna entre automático (sigue al sistema), claro y oscuro. La elección se guarda en ese navegador, no en el ESP.
 - **Estado de la conexión:** «Conectado» en verde cuando llegan datos del ESP. Si se pierde la conexión, pone «Desconectado», las tarjetas se atenúan y no se pueden usar hasta que vuelve; la interfaz se reconecta sola.
 

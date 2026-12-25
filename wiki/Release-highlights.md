@@ -4,6 +4,11 @@
 
 The highlights of each version. The details are in the [notes of each release](https://github.com/rapejim/ESPHome-Web-UI/releases). To install a new one, follow [[Update to a new version]].
 
+## Version 1.1
+
+- ✏️ **Edit mode right on the dashboard:** drag cards and groups, change names and hide what you do not want to see. See [[Customize the dashboard]].
+- 📋 **Right-click a card** (or press and hold) to copy its name or its value.
+
 ## Version 1.0
 
 The first stable version. From here on, updating within 1.x does not require changing your YAML and does not erase your customization.

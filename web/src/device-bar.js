@@ -20,6 +20,7 @@ function createDeviceBar(root, send) {
           ? h("span", { className: "metric" }, icon(iconFor(entity)), value)
           : h("button", { type: "button", className: "metric", onclick: () => ask(el.title) && send(entity.id, "press") }, icon(iconFor(entity)));
         el._value = value;
+        el.dataset.barId = entity.id;
         items.set(entity.id, el);
         root.append(el);
       }

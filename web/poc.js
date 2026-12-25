@@ -103,16 +103,18 @@
   var BARS = ["M6 20v-3", "M12 20v-8", "M18 20V7"];
   var ICONS = {
     "alert": "M12 3 2 20h20zM12 10v4M12 17h.01",
-    "arrow-all": ARROWS_V + ARROWS_H,
+    "arrow-all": "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
     "arrow-left-right": ARROWS_H,
     "arrow-up-down": ARROWS_V,
     "autorenew": "M20 12a8 8 0 0 1-14.5 4.6M4 12a8 8 0 0 1 14.5-4.6M19 3v5h-5M5 21v-5h5",
     "battery": "M10 2h4M7 4h10v17H7z|*M9 12h6v7H9z",
     "bell": "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
     "calendar": "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
+    "check": "M5 12.5l4.5 4.5L19 7",
     "chevron-down": "M6 9l6 6 6-6",
     "circle-double": circle(12, 9) + "|*" + circle(12, 4),
     "clock": circle(12, 9) + "M12 7v5l3 2",
+    "close": "M6 6l12 12M18 6 6 18",
     "cloud": "M7 19a4 4 0 0 1-.6-8A6 6 0 0 1 18 10.5a4.3 4.3 0 0 1-.5 8.5z",
     "dots-horizontal": "*" + circle(5, 1.6) + circle(12, 1.6) + circle(19, 1.6),
     "door": DOOR + "M14 12h.01",
@@ -135,12 +137,15 @@
     "lightbulb": "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.4.3.6.8.6 1.2v1h6v-1c0-.4.2-.9.6-1.2A6 6 0 0 0 12 3",
     "lock": LOCK + " 8 0v4",
     "lock-open": LOCK + " 7.7-1.5",
+    "menu": "M4 7h16M4 12h16M4 17h16",
     "minus": "M5 12h14",
     "motion-sensor": "M12 4.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 8l-2 7 3 2 1 4M11 15l-3 6M8 11l3-3 4 1 2 3",
+    "pencil": "M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5",
     "plus-minus": "M12 3v8M8 7h8M8 18h8",
     "power": "M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0",
     "power-plug": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
     "restart": "M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 3.5v5h5",
+    "restore": "M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 3.5v5h5M12 8v4.5l3 1.5",
     "shield": "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z",
     "snowflake": "M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2",
     "target": circle(12, 9) + circle(12, 4) + "M12 12h.01",
@@ -149,6 +154,7 @@
     "thermometer": "M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0M12 9v8",
     "toggle-switch": "M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7|*" + circle(16.5, 2.5),
     "tune": "M4 7h10M18 7h2M16 5v4M4 17h2M10 17h10M8 15v4",
+    "undo": "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
     "update": "M12 3v12M7 10l5 5 5-5M5 21h14",
     "valve": "M3 8v8l9-4zM21 8v8l-9-4zM12 12V5M9 4h6",
     "volume-high": SPEAKER + "M19 6a8 8 0 0 1 0 12",
@@ -174,6 +180,12 @@
   var groupOrder = (name) => `Orden de ${name}`;
   var topChoices = ["Sí", "Auto", "No"];
   var spaceUsed = (percent3) => `Espacio usado: ${percent3} %`;
+  var overLimit = (bytes, limit) => `Demasiados cambios: ${bytes} de ${limit} bytes`;
+  var moveTile = (name) => `Mover u opciones de ${name}`;
+  var moveGroup = (name) => `Mover grupo ${name}`;
+  var editText = (name) => `Editar ${name}`;
+  var restoreText = (name) => `Restaurar «${name}»`;
+  var copyValue = (value) => `Copiar valor: ${value}`;
   var logPending = (count) => `En pausa · ${count} pendientes`;
   var levelNames = ["Error", "Aviso", "Info", "Depuración", "Detalle"];
   var themeLabels = { auto: "Auto", light: "Claro", dark: "Oscuro" };
@@ -1157,13 +1169,14 @@
       sortingGroups: cleanSortingGroups(saved.sortingGroups)
     };
   }
+  var configBytes = (saved) => new TextEncoder().encode(JSON.stringify(saved)).length;
   function cleanSortingGroups(value) {
     const result = {};
     if (!value || typeof value !== "object" || Array.isArray(value)) return result;
     for (const [name, v] of Object.entries(value)) {
       if (!v || typeof v !== "object") continue;
       const item = {};
-      if (typeof v.title === "string" && v.title.trim() && v.title.trim() !== name) item.title = v.title.trim();
+      if (typeof v.title === "string" && v.title.trim() && v.title.trim() !== (FIXED_GROUPS.find((g) => "#" + g.id === name)?.title || name)) item.title = v.title.trim();
       if (v.order !== null && v.order !== "" && Number.isFinite(Number(v.order))) item.order = Math.max(0, Math.min(999, Number(v.order)));
       if (Object.keys(item).length) result[name] = item;
     }
@@ -1191,6 +1204,8 @@
     return domain === "sensor" ? [2, "diagnostic"].includes(a.entity_category) && ["temperature", "signal_strength", "duration"].includes(a.device_class) : domain === "button" && ([1, "config"].includes(a.entity_category) || a.device_class === "restart");
   }
   var OTHER = { id: "other", title: "Otras entidades", order: 1e3 };
+  var FIXED_GROUPS = [CONFIG_GROUP, DIAGNOSTIC_GROUP, OTHER];
+  var customFixedGroup = (group, config) => FIXED_GROUPS.includes(group) ? { ...group, ...config.sortingGroups?.["#" + group.id] } : group;
   var defaultGroup = (entity, groups, esphomeGroups) => metaGroup(entity.attributes, esphomeGroups) || groups.find((g) => g.domains.includes(entity.domain)) || OTHER;
   function getDashboardEntityConfig(entity, config = DASHBOARD_CONFIG) {
     const custom = config.entities?.[entity.id] || {}, compatible = [...config.groups.filter((g) => g.domains.includes(entity.domain)), ...config.esphomeGroups || []], a = entity.attributes;
@@ -1201,7 +1216,7 @@
       label: custom.label || entity.name,
       description: custom.description || "",
       size: SIZES.includes(custom.size) ? custom.size : "",
-      group,
+      group: customFixedGroup(group, config),
       order: order === void 0 ? 1e3 : Number(order),
       spark: config.sparklines !== false && custom.spark !== false,
       top: typeof custom.top === "boolean" ? custom.top : isTopEntity(entity)
@@ -1306,6 +1321,11 @@
       const groups = cloneGroups(this.config.groups || []);
       const esphomeGroups = this.config.esphomeGroups || [], sgEdits = JSON.parse(JSON.stringify(this.config.sortingGroups || {}));
       const sgTitled = () => esphomeGroups.map((g) => ({ ...g, title: sgEdits[g.name]?.title || g.name }));
+      const titleOf = (g) => FIXED_GROUPS.includes(g) && sgEdits["#" + g.id]?.title || g.title;
+      const namedGroups = () => [
+        ...FIXED_GROUPS.filter((g) => sgEdits["#" + g.id] || this.entities.some((e) => defaultGroup(e, groups, esphomeGroups) === g)).map((g) => ({ name: "#" + g.id, title: g.title, weight: g.order, help: "Grupo fijo de la interfaz: recibe las entidades según el YAML. Un campo vacío vuelve a su valor original." })),
+        ...esphomeGroups.map((g) => ({ name: g.name, title: g.name, weight: g.weight, help: "Grupo definido en el YAML de ESPHome (sorting_groups); su orden inicial es su sorting_weight. Un campo vacío vuelve al valor del YAML." }))
+      ];
       const domains = [...new Set([...BASE_DOMAINS, ...this.entities.map((entity) => entity.domain), ...groups.flatMap((group) => group.domains || [])].filter((domain) => typeof domain === "string" && domain.length))].sort((a, b) => a.localeCompare(b, "es"));
       const wasOpen = [...this.querySelectorAll("details")].map((d) => d.open);
       const details = h("details", { className: "dashboard-editor", open: !!wasOpen[0] });
@@ -1411,7 +1431,7 @@
           const previous = row.group.value || this.config.entities?.[row.entity.id]?.group;
           const titled = sgTitled(), fallback = defaultGroup(row.entity, groups, titled);
           const options = [...groups.filter((g) => g.domains.includes(row.entity.domain)), ...titled, fallback].filter((g, i, list5) => list5.findIndex((x) => x.id === g.id) === i);
-          row.group.setOptions([...options.map((g) => [g.id, g.title]), ...options.some((g) => g.id === "other") ? [] : [["other", "Otras entidades"]]]);
+          row.group.setOptions([...options.map((g) => [g.id, titleOf(g)]), ...options.some((g) => g.id === "other") ? [] : [["other", titleOf(FIXED_GROUPS[2])]]]);
           row.group.value = options.some((g) => g.id === previous) ? previous : fallback.id;
         });
       };
@@ -1435,7 +1455,7 @@
         return serializeDashboardConfig({ deviceName: name.value.trim(), subtitle: subtitle.value.trim(), showUnconfiguredEntities: show.checked, sparklines: sparklines.checked, groups: cloneGroups(groups), entities, sortingGroups: sgEdits, esphomeGroups }, this.entities);
       };
       const updateSize = () => {
-        const bytes = new TextEncoder().encode(JSON.stringify(buildConfig())).length;
+        const bytes = configBytes(buildConfig());
         usage.textContent = spaceUsed(Math.ceil(bytes * 100 / CONFIG_LIMIT));
         tip.textContent = bytes + " / " + CONFIG_LIMIT + " bytes";
         size.classList.toggle("over-limit", bytes > CONFIG_LIMIT);
@@ -1488,15 +1508,15 @@
           card.append(heading, domainField);
           groupList.append(card);
         });
-        esphomeGroups.forEach((group) => {
+        namedGroups().forEach((group) => {
           const edit = sgEdits[group.name] ||= {};
-          const title = h("input", { type: "text", maxLength: "24", className: "input", value: edit.title || "", placeholder: group.name });
+          const title = h("input", { type: "text", maxLength: "24", className: "input", value: edit.title || "", placeholder: group.title });
           title.addEventListener("input", () => {
             edit.title = title.value.trim();
             refreshGroupOptions();
             changed();
           });
-          const groupOrder2 = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(edit.order ?? group.weight), placeholder: String(group.weight), "aria-label": groupOrder(group.name) });
+          const groupOrder2 = h("input", { type: "number", min: "0", max: "999", step: "1", className: "input editor-order", value: String(edit.order ?? group.weight), placeholder: String(group.weight), "aria-label": groupOrder(group.title) });
           groupOrder2.addEventListener("input", () => {
             const value = groupOrder2.value.trim(), order = Math.max(0, Math.min(999, Number(value) || 0));
             if (value && order !== group.weight) edit.order = order;
@@ -1505,7 +1525,7 @@
           });
           const heading = h("div", { className: "editor-group-heading" });
           heading.append(this.field("Nombre", title), this.field("Orden", groupOrder2));
-          groupList.append(h("div", { className: "editor-group esphome" }, heading, h("p", { className: "editor-help" }, "Grupo definido en el YAML de ESPHome (sorting_groups); su orden inicial es su sorting_weight. Un campo vacío vuelve al valor del YAML.")));
+          groupList.append(h("div", { className: "editor-group esphome" }, heading, h("p", { className: "editor-help" }, group.help)));
         });
       };
       refreshGroups();
@@ -1863,6 +1883,7 @@
           const value = entity.domain !== "button" && h("span");
           el = value ? h("span", { className: "metric" }, icon(iconFor(entity)), value) : h("button", { type: "button", className: "metric", onclick: () => ask2(el.title) && send(entity.id, "press") }, icon(iconFor(entity)));
           el._value = value;
+          el.dataset.barId = entity.id;
           items.set(entity.id, el);
           root.append(el);
         }
@@ -1879,6 +1900,594 @@
       },
       clear() {
         for (const id of [...items.keys()]) this.remove(id);
+      }
+    };
+  }
+
+  // web/src/clipboard.js
+  async function copyText(text3) {
+    if (globalThis.isSecureContext && globalThis.navigator?.clipboard) {
+      try {
+        await navigator.clipboard.writeText(text3);
+        return true;
+      } catch {
+      }
+    }
+    const field = h("textarea", { className: "copy-field", value: text3, readOnly: true }), focused2 = document.activeElement;
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+    }
+    field.remove();
+    focused2?.focus();
+    return copied;
+  }
+
+  // web/src/context-menu.js
+  var menuItem = (label2, run, checked) => h("button", {
+    type: "button",
+    role: checked === void 0 ? "menuitem" : "menuitemradio",
+    "aria-checked": checked === void 0 ? null : String(checked),
+    onclick: run
+  }, label2);
+  function createContextMenu(root) {
+    let menu = null, origin = null;
+    const close = (focus) => {
+      if (!menu) return;
+      menu.remove();
+      menu = null;
+      if (focus && origin?.isConnected) origin.focus();
+    };
+    const onKey = (event) => {
+      const items = [...menu.querySelectorAll("button")], index = items.indexOf(document.activeElement);
+      const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
+      if (event.key === "Escape" || event.key === "Tab") close(true);
+      else if (to === void 0) return;
+      else items[(to + items.length) % items.length].focus();
+      event.preventDefault();
+    };
+    return {
+      close,
+      contains: (node) => !!menu?.contains(node),
+      // Opens at (x, y), kept inside the window; `from` gets the focus back.
+      open(title, x, y, from, items) {
+        close();
+        origin = from;
+        menu = h("div", { className: "context-menu", role: "menu", "aria-label": title, onkeydown: onKey }, h("strong", { "aria-hidden": "true" }, title), items.flat());
+        root.append(menu);
+        menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + "px";
+        menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + "px";
+        menu.querySelector("button").focus({ preventScroll: true });
+      }
+    };
+  }
+
+  // web/src/inline-text.js
+  var tool = (className, name, label2, onclick) => h("button", { type: "button", className, title: label2, "aria-label": label2, onclick }, icon(name));
+  var relabel = (button2, label2) => {
+    button2.title = label2;
+    button2.setAttribute("aria-label", label2);
+  };
+  function createInlineTexts(onChange) {
+    let open = null;
+    function edit(wrap) {
+      open?.close();
+      const { value, max, label: label2, optional } = wrap._text;
+      const close = () => {
+        open = null;
+        form.remove();
+        wrap.classList.remove("editing");
+        onChange();
+      };
+      const cancel = () => {
+        close();
+        wrap._pencil.focus();
+      };
+      const input = h("input", { type: "text", className: "input", maxLength: String(max), value, "aria-label": label2 });
+      const form = h(
+        "form",
+        {
+          className: "inline-form",
+          onsubmit: (event) => {
+            event.preventDefault();
+            const text3 = input.value.trim(), { save } = wrap._text;
+            cancel();
+            if (text3 !== value && (text3 || optional)) save(text3);
+          },
+          onkeydown: (event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              cancel();
+            }
+          }
+        },
+        input,
+        h("button", { type: "submit", className: "inline-ok", title: "Confirmar", "aria-label": "Confirmar" }, icon("check")),
+        tool("inline-no", "close", "Descartar texto", cancel)
+      );
+      open = { form, close };
+      wrap.classList.add("editing");
+      wrap.append(form);
+      input.focus();
+      input.select();
+      onChange();
+    }
+    return {
+      // Whether a text is waiting to be confirmed or discarded; one that left the page with its
+      // tile no longer counts.
+      get editing() {
+        if (open && !open.form.isConnected) open = null;
+        return !!open;
+      },
+      close: () => open?.close(),
+      // text: { value, base (default text, if any), max, label, optional, save(text) }
+      // or null to take the buttons away.
+      set(element, text3) {
+        let wrap = element.closest(".inline-text");
+        if (!text3) {
+          wrap?.replaceWith(element);
+          return;
+        }
+        if (!wrap) {
+          wrap = h("div", { className: "inline-text" });
+          element.replaceWith(wrap);
+          wrap._pencil = tool("inline-tool", "pencil", "", () => edit(wrap));
+          wrap._restore = tool("inline-tool", "restore", "", () => {
+            const { base, save } = wrap._text;
+            wrap._pencil.focus();
+            save(base);
+          });
+          wrap.append(element, wrap._pencil, wrap._restore);
+        }
+        wrap._text = text3;
+        relabel(wrap._pencil, editText(text3.label));
+        relabel(wrap._restore, restoreText(text3.base || ""));
+        wrap._restore.hidden = !text3.base || text3.value === text3.base;
+      }
+    };
+  }
+
+  // web/src/edit-mode.js
+  var TOP_DOMAINS = ["sensor", "text_sensor", "button"];
+  var DRAG_FROM = 6;
+  var LONG_PRESS = 500;
+  var NO_ORDER = 1e3;
+  function createEditMode(app) {
+    const { shell, sections, bar } = app;
+    let active = false, saving = false, own = false;
+    let undo = null;
+    let drag = null, dropped = false;
+    const menu = createContextMenu(shell);
+    const texts = createInlineTexts(() => refresh());
+    const status = h("span", { className: "edit-status", role: "status" });
+    const undoButton = h("button", { type: "button", title: "Deshacer", "aria-label": "Deshacer", onclick: () => {
+      const config = undo;
+      commit(config);
+      undo = null;
+      refresh();
+    } }, icon("undo"), h("span", null, "Deshacer"));
+    const discardButton = h("button", { type: "button", onclick: () => leave() });
+    const saveButton = h("button", { type: "button", onclick: () => save() }, "Guardar");
+    const toolbar = h(
+      "div",
+      { className: "edit-bar", role: "region", "aria-label": "Modo edición", hidden: true },
+      icon("pencil"),
+      h("strong", null, "Modo edición"),
+      status,
+      undoButton,
+      discardButton,
+      saveButton
+    );
+    const button2 = h("button", { type: "button", className: "metric", title: "Editar panel", "aria-label": "Editar panel", "aria-pressed": "false", onclick: () => active ? leave() : toggle2(true) }, icon("pencil"));
+    const serialize = (config) => serializeDashboardConfig(config, app.getEntities());
+    function refresh(message) {
+      if (!active) return;
+      const draft = serialize(app.getConfig()), bytes = configBytes(draft), busy = texts.editing || saving;
+      const dirty = JSON.stringify(draft) !== JSON.stringify(serialize(app.getSavedConfig()));
+      const problem = !app.canSave() ? "Falta dashboard_storage: no se puede guardar" : bytes > CONFIG_LIMIT ? overLimit(bytes, CONFIG_LIMIT) : "";
+      status.textContent = message || problem;
+      undoButton.disabled = !undo || busy;
+      saveButton.disabled = !dirty || !!problem || busy;
+      discardButton.disabled = saving;
+      discardButton.textContent = dirty ? "Descartar" : "Salir";
+    }
+    function commit(config) {
+      own = true;
+      try {
+        app.preview(serialize(config));
+      } finally {
+        own = false;
+      }
+    }
+    function change(config) {
+      undo = app.getConfig();
+      commit(config);
+      refresh();
+    }
+    function changeEntities(patches) {
+      const config = app.getConfig(), entities = { ...config.entities };
+      for (const [id, patch] of Object.entries(patches)) entities[id] = { ...entities[id], ...patch };
+      change({ ...config, entities });
+    }
+    function changeGroups(patches) {
+      const config = app.getConfig(), sortingGroups = { ...config.sortingGroups };
+      const groups = config.groups.map((group) => ({ ...group, ...patches[group.id] }));
+      for (const [id, patch] of Object.entries(patches)) {
+        if (config.groups.some((group) => group.id === id)) continue;
+        const key = id.startsWith("sg:") ? id.slice(3) : "#" + id;
+        sortingGroups[key] = { ...sortingGroups[key], ...patch };
+      }
+      change({ ...config, groups, sortingGroups });
+    }
+    async function save() {
+      saving = true;
+      refresh("Guardando…");
+      let error = null;
+      try {
+        await app.save(serialize(app.getConfig()));
+      } catch (reason) {
+        error = reason;
+      }
+      saving = false;
+      if (error) refresh(error.message || "No se pudo guardar.");
+      else toggle2(false);
+    }
+    function leave() {
+      toggle2(false);
+      app.preview(null);
+    }
+    function toggle2(on) {
+      if (active === on) return;
+      cancelDrag();
+      menu.close();
+      texts.close();
+      active = on;
+      undo = null;
+      if (on) app.onEnter();
+      shell.toggleAttribute("data-editing", on);
+      button2.setAttribute("aria-pressed", String(on));
+      toolbar.hidden = !on;
+      app.refresh();
+      refresh();
+    }
+    const idOf = (card) => card.dataset.entityId;
+    const cardOf = (id) => [...sections.querySelectorAll(".tile")].find((card) => idOf(card) === id);
+    const cardsIn = (grid) => [...grid.children].filter((card) => idOf(card));
+    const groupOf = (grid) => grid.parentElement.dataset.groupId;
+    const viewOf = (id) => getDashboardEntityConfig(app.getEntity(id), app.getConfig());
+    const canGoTop = (id) => TOP_DOMAINS.includes(app.getEntity(id)?.domain);
+    const groupsFor = (id) => {
+      const { groups, esphomeGroups = [] } = app.getConfig(), { domain } = app.getEntity(id);
+      return [...groups.filter((group) => group.domains.includes(domain)), ...esphomeGroups];
+    };
+    function applyOrder(card, patch) {
+      const grid = card.parentElement, ids = cardsIn(grid).map(idOf), id = idOf(card), patches = {};
+      let last = ids.indexOf(id);
+      ids.forEach((item, index) => {
+        if (viewOf(item).order !== NO_ORDER) last = Math.max(last, index);
+      });
+      for (let index = 0; index <= last; index++) patches[ids[index]] = { order: index + 1 };
+      patches[id] = { ...patches[id], ...patch };
+      changeEntities(patches);
+    }
+    function openTileMenu(id, x, y, from) {
+      const view = viewOf(id), card = cardOf(id), groups = groupsFor(id);
+      const item = (label2, run, checked) => menuItem(label2, () => {
+        run();
+        menu.close(true);
+      }, checked);
+      const move = (step) => {
+        const cards = cardsIn(card.parentElement), to = cards[cards.indexOf(card) + step];
+        if (!to) return;
+        to[step < 0 ? "before" : "after"](card);
+        applyOrder(card);
+      };
+      menu.open(view.label, x, y, from, [
+        card ? [item("Mover antes", () => move(-1)), item("Mover después", () => move(1))] : [],
+        canGoTop(id) ? item(view.top ? "Quitar de la barra superior" : "Poner en la barra superior", () => changeEntities({ [id]: { top: !view.top } })) : [],
+        item(view.visible ? "Ocultar" : "Mostrar", () => changeEntities({ [id]: { visible: !view.visible } })),
+        groups.length > 1 ? [h("small", null, "Grupo"), groups.map((group) => item(group.title, () => changeEntities({ [id]: { group: group.id } }), group.id === view.group.id))] : [],
+        h("small", null, "Tamaño"),
+        item("Auto", () => changeEntities({ [id]: { size: "" } }), !view.size),
+        SIZES.map((size) => item(size.replace("x", "×"), () => changeEntities({ [id]: { size } }), size === view.size))
+      ].flat());
+    }
+    function openCopyMenu(id, x, y) {
+      const { domain, state, attributes = {} } = app.getEntity(id), { label: label2 } = viewOf(id), tile = cardOf(id)?._tile;
+      const shown = tile?.num?.textContent;
+      const value = domain === "button" ? "" : !tile ? barItem(id)?.textContent : shown && shown !== "—" ? `${shown} ${tile.unit.textContent}`.trim() : tile.state.textContent || [state, attributes.unit_of_measurement].filter((part) => part != null).join(" ");
+      const copy = (name, text3) => menuItem(name, async (event) => {
+        const item = event.currentTarget;
+        item.textContent = await copyText(text3) ? "✓ Copiado" : "No se pudo copiar";
+        setTimeout(() => {
+          if (menu.contains(item)) menu.close(true);
+        }, 900);
+      });
+      menu.open(label2, x, y, document.activeElement, [copy("Copiar nombre", label2), value ? copy(copyValue(value), value) : [], h("hr"), menuItem("Editar panel", () => toggle2(true))].flat());
+    }
+    function decorateTile(card, entity) {
+      const tile = card._tile;
+      if (!tile) return;
+      let grip = card.querySelector(":scope > .edit-grip");
+      if (!active) {
+        if (!grip) return;
+        grip.remove();
+        texts.set(tile.name, null);
+        texts.set(tile.state, null);
+        for (const child of card.children) child.inert = false;
+        return;
+      }
+      const { id } = entity, view = viewOf(id);
+      if (!grip) {
+        grip = h("button", {
+          type: "button",
+          className: "edit-grip",
+          "aria-haspopup": "menu",
+          onpointerdown: (event) => startDrag(event, card, tileDrag),
+          onclick: () => {
+            if (dropped) return;
+            const box = grip.getBoundingClientRect();
+            openTileMenu(id, box.left, box.bottom, grip);
+          }
+        }, icon("arrow-all"));
+        card.append(grip);
+      }
+      grip.title = moveTile(view.label);
+      grip.setAttribute("aria-label", grip.title);
+      card.classList.toggle("edit-hidden", !view.visible);
+      texts.set(tile.name, { value: view.label, base: entity.name, max: 32, label: view.label, save: (label2) => changeEntities({ [id]: { label: label2 } }) });
+      texts.set(tile.state, view.description && tile.state.textContent === view.description ? { value: view.description, optional: true, max: 40, label: "Subtítulo", save: (description) => changeEntities({ [id]: { description } }) } : null);
+      for (const child of card.children) child.inert = child !== grip && !child.classList.contains("inline-text");
+    }
+    function decorateGroup(section, id, title) {
+      const head = section.firstElementChild, handle = head.querySelector(".edit-handle"), heading = head.querySelector("h2");
+      if (!active) {
+        if (handle) {
+          handle.remove();
+          texts.set(heading, null);
+        }
+        return;
+      }
+      const base = id.startsWith("sg:") ? id.slice(3) : [...FIXED_GROUPS, ...DASHBOARD_CONFIG.groups].find((group) => group.id === id)?.title;
+      texts.set(heading, { value: title, base, max: 24, label: title, save: (text3) => changeGroups({ [id]: { title: text3 } }) });
+      const grip = handle || h("button", { type: "button", className: "edit-handle", onpointerdown: (event) => startDrag(event, section, groupDrag), onkeydown: moveGroupByKey }, icon("menu"));
+      if (!handle) head.prepend(grip);
+      grip.title = moveGroup(title);
+      grip.setAttribute("aria-label", grip.title);
+    }
+    const applyGroupOrder = () => changeGroups(Object.fromEntries([...sections.children].map((section, index) => [section.dataset.groupId, { order: (index + 1) * 10 }])));
+    function moveGroupByKey(event) {
+      const step = { ArrowUp: -1, ArrowDown: 1 }[event.key], handle = event.currentTarget, section = handle.closest(".section"), list4 = [...sections.children];
+      if (!step) return;
+      event.preventDefault();
+      const to = list4[list4.indexOf(section) + step];
+      if (!to) return;
+      to[step < 0 ? "before" : "after"](section);
+      applyGroupOrder();
+      handle.focus();
+    }
+    function decorateHeader(title, subtitle, info) {
+      const { subtitle: custom } = app.getConfig();
+      texts.set(title, active ? { value: title.textContent, base: info.title || "Mi dispositivo", max: 48, label: title.textContent, save: (text3) => change({ ...app.getConfig(), deviceName: text3 === info.title ? "" : text3 }) } : null);
+      texts.set(subtitle, active && (custom || info.comment) ? { value: subtitle.textContent, base: info.comment, optional: true, max: 64, label: "Subtítulo", save: (text3) => change({ ...app.getConfig(), subtitle: text3 === info.comment ? "" : text3 }) } : null);
+    }
+    function startDrag(event, element, kind) {
+      if (event.button || drag || saving) return;
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+      drag = { kind, element, pointer: event.pointerId, x: event.clientX, y: event.clientY, parent: element.parentElement, next: element.nextSibling, moved: false };
+    }
+    function addGhost(source, className) {
+      const box = source.getBoundingClientRect();
+      drag.ghost = source.cloneNode(true);
+      drag.ghost.classList.add("edit-ghost", ...className);
+      drag.ghost.inert = true;
+      drag.ghost.style.width = box.width + "px";
+      drag.left = box.left - drag.x;
+      drag.top = box.top - drag.y;
+      shell.append(drag.ghost);
+      drag.element.classList.add("edit-from");
+    }
+    function onMove(event) {
+      if (!drag || event.pointerId !== drag.pointer) return;
+      if (!drag.element.isConnected) {
+        endDrag();
+        return;
+      }
+      const { clientX: x, clientY: y } = event;
+      if (!drag.moved) {
+        if (Math.hypot(x - drag.x, y - drag.y) < DRAG_FROM) return;
+        menu.close();
+        drag.kind.start(y);
+        drag.moved = true;
+        drag.frame = requestAnimationFrame(autoScroll);
+      }
+      drag.pointerX = x;
+      drag.pointerY = y;
+      drag.ghost.style.translate = `${drag.left + x}px ${drag.top + y}px`;
+      drag.kind.move(x, y);
+    }
+    function onUp(event) {
+      if (!drag || event.pointerId !== drag.pointer) return;
+      const { kind, element, moved, parent, next, toBar } = drag, connected = element.isConnected;
+      const changed = element.parentElement !== parent || element.nextSibling !== next;
+      endDrag();
+      if (!moved || !connected) return;
+      dropped = true;
+      setTimeout(() => {
+        dropped = false;
+      });
+      if (toBar && changed) parent.insertBefore(element, next?.parentElement === parent ? next : null);
+      if (changed || toBar) kind.drop(element, parent, toBar);
+      app.refresh();
+    }
+    function cancelDrag() {
+      if (!drag) return;
+      const { element, parent, next, moved } = drag;
+      if (moved && element.isConnected) parent.insertBefore(element, next?.parentElement === parent ? next : null);
+      endDrag();
+      if (moved) app.refresh();
+    }
+    function endDrag() {
+      if (drag.frame) cancelAnimationFrame(drag.frame);
+      drag.ghost?.remove();
+      drag.element.classList.remove("edit-from");
+      shell.removeAttribute("data-sorting");
+      bar.parentElement?.classList.remove("edit-drop");
+      drag = null;
+    }
+    function autoScroll() {
+      if (!drag) return;
+      const top = toolbar.offsetHeight + 60, bottom = innerHeight - 70, y = drag.pointerY;
+      const by = y < top ? y - top : y > bottom ? y - bottom : 0;
+      if (by) scrollBy({ top: by / 5, behavior: "instant" });
+      drag.frame = requestAnimationFrame(autoScroll);
+    }
+    const tileDrag = {
+      start() {
+        addGhost(drag.element, []);
+        drag.groups = groupsFor(idOf(drag.element)).map((group) => group.id);
+      },
+      move(x, y) {
+        const { element, parent } = drag, over = document.elementFromPoint(x, y);
+        drag.toBar = !!over?.closest(".topbar") && canGoTop(idOf(element)) && !viewOf(idOf(element)).top;
+        bar.parentElement.classList.toggle("edit-drop", drag.toBar);
+        const target = over?.closest(".tile"), grid = target?.parentElement || over?.closest(".section")?.querySelector(".grid");
+        if (!grid || target === element || !sections.contains(grid)) return;
+        if (grid !== parent && !drag.groups.includes(groupOf(grid))) return;
+        if (!target) {
+          if (element.parentElement !== grid) grid.append(element);
+          return;
+        }
+        const cards = cardsIn(grid), box = target.getBoundingClientRect();
+        const after = element.parentElement === grid ? cards.indexOf(element) < cards.indexOf(target) : x > box.left + box.width / 2;
+        target[after ? "after" : "before"](element);
+      },
+      drop(card, parent, toBar) {
+        if (toBar) changeEntities({ [idOf(card)]: { top: true } });
+        else applyOrder(card, card.parentElement === parent ? null : { group: groupOf(card.parentElement) });
+      }
+    };
+    const groupDrag = {
+      start(y) {
+        shell.toggleAttribute("data-sorting", true);
+        const head = drag.element.firstElementChild, box = head.getBoundingClientRect();
+        scrollBy({ top: box.top + box.height / 2 - y, behavior: "instant" });
+        addGhost(head, ["edit-group-ghost"]);
+        drag.top = -box.height / 2;
+      },
+      move(x, y) {
+        const { element } = drag;
+        const before = [...sections.children].find((section) => {
+          const box = section.getBoundingClientRect();
+          return section !== element && y < box.top + box.height / 2;
+        }) || null;
+        if (before !== element.nextSibling) sections.insertBefore(element, before);
+      },
+      drop(section) {
+        applyGroupOrder();
+        section.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+    };
+    const barItem = (id) => [...bar.children].find((item) => item.dataset.barId === id);
+    const targetOf = (node) => node.closest(".tile")?.dataset.entityId || node.closest("[data-bar-id]")?.dataset.barId;
+    const hasOwnMenu = (node) => !!node.closest("input:not([type=range]), textarea, select, .context-menu, .edit-ghost");
+    function openMenuAt(node, x, y) {
+      const id = targetOf(node);
+      if (!id || !app.getEntity(id)) return false;
+      if (active) openTileMenu(id, x, y, node.closest(".tile")?.querySelector(".edit-grip") || node.closest("[data-bar-id]"));
+      else openCopyMenu(id, x, y);
+      return true;
+    }
+    let press = null, pressed = 0;
+    const endPress = () => {
+      clearTimeout(press?.timer);
+      press = null;
+    };
+    const onContext = (event) => {
+      if (hasOwnMenu(event.target)) return;
+      endPress();
+      if (Date.now() - pressed < LONG_PRESS || openMenuAt(event.target, event.clientX, event.clientY)) event.preventDefault();
+    };
+    const onPress = (event) => {
+      endPress();
+      const { target, clientX: x, clientY: y } = event;
+      if (active || event.pointerType !== "touch" || hasOwnMenu(target) || target.closest("input") || !targetOf(target)) return;
+      press = { x, y, timer: setTimeout(() => {
+        press = null;
+        if (openMenuAt(target, x, y + 12)) pressed = Date.now();
+      }, LONG_PRESS) };
+    };
+    const onPressMove = (event) => {
+      if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) endPress();
+    };
+    const onClickCapture = (event) => {
+      if (pressed && !menu.contains(event.target)) {
+        pressed = 0;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      const item = active && event.target.closest("[data-bar-id]");
+      if (!item) return;
+      event.stopPropagation();
+      const box = item.getBoundingClientRect();
+      openTileMenu(item.dataset.barId, box.left, box.bottom, item);
+    };
+    shell.addEventListener("contextmenu", onContext);
+    shell.addEventListener("pointerdown", onPress);
+    shell.addEventListener("click", onClickCapture, true);
+    const documentEvents = {
+      pointermove: (event) => {
+        onPressMove(event);
+        onMove(event);
+      },
+      pointerup: (event) => {
+        endPress();
+        onUp(event);
+      },
+      pointercancel: () => {
+        endPress();
+        cancelDrag();
+      },
+      pointerdown: (event) => {
+        pressed = 0;
+        if (!menu.contains(event.target)) menu.close();
+      },
+      keydown: (event) => {
+        if (event.key === "Escape") cancelDrag();
+      }
+    };
+    return {
+      button: button2,
+      toolbar,
+      decorateTile,
+      decorateGroup,
+      decorateHeader,
+      get active() {
+        return active;
+      },
+      // Tiles and groups must stay where they are while one is dragged.
+      get dragging() {
+        return !!drag?.moved;
+      },
+      // The configuration, the entities or the storage changed elsewhere: the
+      // step to undo no longer applies.
+      sync() {
+        if (own || saving) return;
+        undo = null;
+        refresh();
+      },
+      bind() {
+        for (const type in documentEvents) document.addEventListener(type, documentEvents[type]);
+      },
+      dispose() {
+        endPress();
+        cancelDrag();
+        menu.close();
+        for (const type in documentEvents) document.removeEventListener(type, documentEvents[type]);
       }
     };
   }
@@ -2198,10 +2807,32 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.0.0"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.0"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
+      this._edit = createEditMode({
+        shell: this._shell,
+        sections,
+        bar: deviceActions,
+        getEntity: (id) => this._registry.get(id),
+        getEntities: () => this._registry.getAll(),
+        getConfig: () => this._config(),
+        getSavedConfig: () => this._savedConfig,
+        canSave: () => this._storageAvailable,
+        preview: (config) => {
+          this._previewDashboardConfig(config);
+          if (config) this._renderEditor();
+        },
+        refresh: () => this._applyDashboardConfig(),
+        save: (config) => this._saveDashboardConfig(config),
+        // The log and the editor hide the tiles.
+        onEnter: () => {
+          if (["logs", "editor"].includes(this._view)) this._setView("all");
+        }
+      });
+      this._themeButton.before(this._edit.button);
+      this.prepend(this._edit.toolbar);
       this._setView("all");
       this._sections = sections;
       this._entityCards = /* @__PURE__ */ new Map();
@@ -2236,12 +2867,14 @@
     }
     disconnectedCallback() {
       this._toTop.dispose();
+      this._edit.dispose();
       this._disconnectClient();
       this._theme?.dispose();
       this._theme = null;
     }
     _bindTheme() {
       this._toTop.bind();
+      this._edit.bind();
       if (this._theme) return;
       this._theme = createThemeController({
         target: document.documentElement,
@@ -2320,6 +2953,7 @@
       this._renderEditor();
     }
     _renderEditor() {
+      this._edit?.sync();
       if (!this._editor) return;
       this._editor.setData(
         this._config(),
@@ -2339,7 +2973,8 @@
     _previewDashboardConfig(config) {
       this._dashboardConfig = config ? mergeDashboardConfig(DASHBOARD_CONFIG, config) : this._savedConfig;
       this._applyDashboardConfig();
-      if (!config) this._renderEditor();
+      if (config) this._edit?.sync();
+      else this._renderEditor();
     }
     async _saveDashboardConfig(config) {
       let result;
@@ -2360,13 +2995,16 @@
       this._title.textContent = config.deviceName.trim() || info.title || "Mi dispositivo";
       this._subtitle.textContent = config.subtitle.trim() || info.comment || "Panel de control independiente";
       updateAppMeta(this._title.textContent);
+      this._edit?.decorateHeader(this._title, this._subtitle, info);
     }
     _renderEntity(entity) {
+      this._arrival ??= /* @__PURE__ */ new Map();
+      if (!this._arrival.has(entity.id)) this._arrival.set(entity.id, this._arrival.size);
       const presentation = getDashboardEntityConfig(entity, this._config());
       if (presentation.top) this._bar.set(entity, presentation.label || entity.name);
       else this._bar.remove(entity.id);
       let record = this._entityCards.get(entity.id);
-      if (!presentation.visible) {
+      if (!presentation.visible && !this._edit?.active) {
         this._disposeEntityCard(entity.id);
         return;
       }
@@ -2390,8 +3028,11 @@
         component.update(card, displayEntity, context);
       }
       if (presentation.size) card.dataset.size = presentation.size;
+      this._edit?.decorateTile(card, entity);
+      if (this._edit?.dragging) return;
       if (card.parentElement !== grid) grid.append(card);
       card.dataset.order = String(presentation.order);
+      card._arrival = this._arrival.get(entity.id);
       this._sortChildren(grid);
       if (previousParent && previousParent !== grid) this._removeEmptyGroups();
       if (!record && component.loadDetails) this._loadEntityDetails(entity);
@@ -2436,7 +3077,7 @@
       let group = this._groupContainers.get(id);
       if (!group) {
         group = { title: h("h2", null), grid: h("div", { className: "grid" }) };
-        group.section = h("section", { className: "section", "data-group-id": id }, group.title, group.grid);
+        group.section = h("section", { className: "section", "data-group-id": id }, h("div", { className: "section-head" }, group.title), group.grid);
         group.tab = h("button", { type: "button", "data-view": "g:" + id, onclick: () => this._setView("g:" + id) });
         this._groupContainers.set(id, group);
         this._sections.append(group.section);
@@ -2446,15 +3087,17 @@
       group.title.textContent = group.tab.textContent = title;
       group.section.dataset.order = group.tab.dataset.order = String(order);
       group.section.dataset.title = group.tab.dataset.title = title;
+      this._edit?.decorateGroup(group.section, id, title);
+      if (this._edit?.dragging) return group;
       this._sortChildren(this._sections);
       if (this._navGroups) this._sortChildren(this._navGroups);
       return group;
     }
     // Do not detach/reappend nodes that are already in place: doing so on every
     // SSE update can reset the browser's scroll anchoring on long dashboards.
-    // Groups with the same order sort by title.
+    // Groups with the same order sort by title and tiles by arrival.
     _sortChildren(parent) {
-      [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order || (a.dataset.title || "").localeCompare(b.dataset.title || "", "es")).forEach((child, index) => {
+      [...parent.children].sort((a, b) => a.dataset.order - b.dataset.order || (a.dataset.title || "").localeCompare(b.dataset.title || "", "es") || a._arrival - b._arrival || 0).forEach((child, index) => {
         const current = parent.children[index];
         if (current !== child) parent.insertBefore(child, current || null);
       });

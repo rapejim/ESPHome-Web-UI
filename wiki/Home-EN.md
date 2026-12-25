@@ -15,7 +15,7 @@ A modern web interface for your ESPHome devices. It replaces the page that ESPHo
 - 📱 **Fits any screen.** Phone, tablet, laptop and large monitor, with light and dark themes.
 - ✨ **Zero setup.** It discovers the device's entities and picks a card, icon and colour for each one.
 - 🛠️ **Customizable from the browser.** Names, groups, order and card sizes are changed in the editor and saved on the ESP, without touching the YAML.
-- 🪶 **Lightweight.** It takes about 32 KB of flash memory.
+- 🪶 **Lightweight.** It takes about 38 KB of flash memory.
 
 ## Start here
 

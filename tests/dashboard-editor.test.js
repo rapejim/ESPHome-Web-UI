@@ -4,13 +4,6 @@ const assert = require("node:assert/strict");
 const { setupDom } = require("./fixtures/dom.js");
 
 const document = setupDom();
-// linkedom's <select> has a read-only value: select the matching option instead.
-const select = Object.getPrototypeOf(document.createElement("select"));
-Object.defineProperty(select, "value", {
-  configurable: true,
-  get() { return this.querySelector("option[selected]")?.value ?? this.querySelector("option")?.value ?? ""; },
-  set(value) { for (const option of this.querySelectorAll("option")) option.toggleAttribute("selected", option.value === value); },
-});
 const { DashboardEditor } = require("../web/src/dashboard-editor.js");
 const { DASHBOARD_CONFIG } = require("../web/src/dashboard-config.js");
 
