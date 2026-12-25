@@ -16,7 +16,8 @@ Pulsa el **lápiz** de la barra superior. Aparece una barra ámbar arriba y, mie
 <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/edit-mode.png" alt="Panel en modo edición, con la barra ámbar y los controles de edición" width="720">
 
 - **Mover una tarjeta:** arrástrala desde el icono de las cuatro flechas, también con el dedo. Puedes llevarla a otro grupo que admita su tipo o, si es un sensor o un botón, a la barra superior.
-- **Opciones de una tarjeta:** pulsa ese mismo icono, o haz clic derecho, para moverla sin arrastrar, cambiarla de grupo o de tamaño, ponerla o quitarla de la barra superior y ocultarla. Las tarjetas ocultas se ven atenuadas para que puedas volver a mostrarlas.
+- **Ocultar o mostrar una tarjeta:** pulsa el ojo que está junto al icono de mover. Las ocultas se ven atenuadas y con el ojo tachado, para que puedas volver a mostrarlas.
+- **Opciones de una tarjeta:** pulsa el icono de mover, o haz clic derecho, para moverla sin arrastrar, cambiarla de grupo o de tamaño, y ponerla o quitarla de la barra superior.
 - **Mover un grupo:** arrástralo desde las tres líneas que hay antes de su nombre, o usa las flechas arriba y abajo del teclado.
 - **Cambiar un nombre:** pulsa el lápiz junto al nombre de una tarjeta, un grupo o el dispositivo, y confirma con ✔ o descarta con ✖. Las descripciones se editan igual si ya existen; para añadir una nueva, usa Ajustes.
 - **Restaurar un nombre:** si está cambiado, aparece junto al lápiz un icono que recupera el original.

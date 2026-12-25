@@ -7,7 +7,7 @@ const document = setupDom();
 globalThis.innerWidth = 800;
 globalThis.innerHeight = 600;
 const { copyText } = require("../web/src/clipboard.js");
-const { createContextMenu, menuItem } = require("../web/src/context-menu.js");
+const { createContextMenu, menuItem, menuSection } = require("../web/src/context-menu.js");
 const { createInlineTexts } = require("../web/src/inline-text.js");
 const { DASHBOARD_CONFIG, configBytes, getDashboardEntityConfig, mergeDashboardConfig, serializeDashboardConfig } = require("../web/src/dashboard-config.js");
 const { DashboardEditor } = require("../web/src/dashboard-editor.js");
@@ -116,6 +116,14 @@ test("the menu moves with the keyboard and gives the focus back", () => {
   assert.equal(document.activeElement, two);
   key("Escape");
   assert.equal(root.querySelector("[role=menu]"), null);
+  // Sections take single and nested items, and have a name only if given.
+  menu.open("Luz", 10, 10, origin, [menuSection(null, [[menuItem("Uno"), menuItem("Dos")], [], menuItem("Tres")]), menuSection("Tamaño", menuItem("Auto", null, true), true)]);
+  const [plain, sizes] = root.querySelectorAll("[role=group]");
+  assert.equal(plain.textContent, "UnoDosTres");
+  assert.equal(plain.getAttribute("aria-label"), null);
+  assert.equal(sizes.getAttribute("aria-label"), "Tamaño");
+  assert.equal(sizes.querySelectorAll("button").length, 1);
+  fire(root.querySelector("[role=menu]"), "keydown", { key: "Escape" });
   assert.equal(document.activeElement, origin);
 });
 

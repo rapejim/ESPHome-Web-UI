@@ -4,13 +4,13 @@ Cambios de cada versión de ESPHome Web UI, contados para quien la usa. Las vers
 
 *Each version includes a summary in English.*
 
-## [1.1.1]
+## [1.1.2]
 
 Ahora puedes organizar el panel directamente sobre él, sin pasar por el formulario de Ajustes.
 
 ### Novedades
 
-- **Modo edición:** se abre con el lápiz de la barra superior. Arrastra tarjetas y grupos con el ratón o con el dedo, o usa el menú de cada tarjeta para moverla, cambiar su grupo o tamaño, ocultarla o ponerla en la barra superior. Mientras está activo, las tarjetas no envían órdenes.
+- **Modo edición:** se abre con el lápiz de la barra superior. Arrastra tarjetas y grupos con el ratón o con el dedo, o usa el menú de cada tarjeta para moverla, cambiar su grupo o tamaño, ocultarla o ponerla en la barra superior. El ojo de cada tarjeta la oculta o la muestra. Mientras está activo, las tarjetas no envían órdenes.
 - **Nombres en el sitio:** edita ahí mismo los de tarjetas, grupos y dispositivo, y recupera el original cuando quieras.
 - **Deshacer paso a paso, Descartar y Guardar** en una barra propia. Nada se graba en el ESP hasta que guardas.
 - **Copiar el nombre o el valor** de una entidad con clic derecho o pulsación larga.
@@ -51,5 +51,5 @@ Descarga `esphome-web-ui-v1.0.0.zip` y sigue la [Instalación rápida](https://g
 
 First stable version of ESPHome Web UI, a modern web interface that replaces ESPHome's `web_server` page and is served by the ESP32 itself. It supports the common ESPHome entities, adapts to any screen, can be customized from the browser, installs as an app and is available in Spanish and English. Download `esphome-web-ui-v1.0.0.zip` and follow the [Quick start](https://github.com/rapejim/ESPHome-Web-UI/wiki/Quick-start).
 
-[1.1.1]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.1
+[1.1.2]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.2
 [1.0.0]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.0.0

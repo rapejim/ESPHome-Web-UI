@@ -10,6 +10,7 @@ const SPEAKER = "M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6";
 const GARAGE = "M3 21V9l9-6 9 6v12M7 21v-9h10v9";
 const ARROWS_V = "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4";
 const ARROWS_H = "M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4";
+const EYE = "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" + circle(12, 3);
 const DOOR = "M3 21h18M6 21V3h12v18";
 const WINDOW = "M4 3h16v18H4z";
 const LOCK = "M5 11h14v10H5zM8 11V7a4 4 0 0 1";
@@ -54,6 +55,8 @@ const ICONS = {
   "menu": "M4 7h16M4 12h16M4 17h16",
   "minus": "M5 12h14",
   "motion-sensor": "M12 4.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 8l-2 7 3 2 1 4M11 15l-3 6M8 11l3-3 4 1 2 3",
+  "eye": EYE,
+  "eye-off": EYE + "|M4 3l16 18",
   "pencil": "M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5",
   "plus-minus": "M12 3v8M8 7h8M8 18h8",
   "power": "M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0",

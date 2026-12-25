@@ -122,6 +122,8 @@ export const moveAfter = "Mover después";
 export const topAdd = "Poner en la barra superior";
 export const topRemove = "Quitar de la barra superior";
 export const hide = "Ocultar";
+export const hideTile = (name) => `Ocultar ${name}`;
+export const showTile = (name) => `Mostrar ${name}`;
 export const copyName = "Copiar nombre";
 export const copyValue = (value) => `Copiar valor: ${value}`;
 export const copied = "✓ Copiado";

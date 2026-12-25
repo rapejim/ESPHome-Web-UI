@@ -14,10 +14,12 @@
 [data-editing] .tile-head > :not(.tile-icon) { visibility: hidden; }
 [data-editing] .tile-body { opacity: .5; }
 
-.edit-grip, .edit-handle, .inline-tool { display: grid; flex: none; place-items: center; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 14%, var(--sf-2)); color: var(--warn); cursor: pointer; }
+.edit-grip, .edit-eye, .edit-handle, .inline-tool { display: grid; flex: none; place-items: center; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 14%, var(--sf-2)); color: var(--warn); cursor: pointer; }
 .edit-grip, .edit-handle { width: 44px; height: 44px; padding: 10px; cursor: grab; touch-action: none; }
-.edit-grip { position: absolute; top: 6px; right: 6px; }
-.edit-hidden, .edit-from { opacity: .4; }
+.edit-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+.edit-eye { width: 36px; height: 44px; padding: 7px; }
+.edit-from, .edit-hidden > :not(.edit-tools) { opacity: .4; }
+.edit-hidden { background: none; box-shadow: none; }
 .edit-ghost { position: fixed; top: 0; left: 0; z-index: 5; opacity: .9; pointer-events: none; }
 .edit-group-ghost { padding: 6px; border: 1px solid var(--warn); border-radius: var(--r-md); background: var(--sf-2); box-shadow: var(--shadow); }
 .edit-drop { outline: 2px dashed var(--warn); outline-offset: 6px; border-radius: var(--r-md); }
@@ -43,18 +45,27 @@
 .inline-ok { color: var(--ok); }
 .inline-no { color: var(--err-2); }
 
-.context-menu { position: fixed; z-index: 6; display: grid; min-width: 190px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 6px; overflow: auto; border: 1px solid var(--bd-2); border-radius: var(--r-md); background: var(--sf-2); box-shadow: var(--shadow); font-size: .82rem; }
-.context-menu strong, .context-menu small { padding: 6px 10px; color: var(--fg-4); overflow-wrap: anywhere; }
+.context-menu { position: fixed; z-index: 6; display: grid; width: 250px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 6px; overflow: auto; border: 1px solid var(--bd-2); border-radius: var(--r-md); background: var(--sf-2); box-shadow: var(--shadow); font-size: .82rem; }
+.context-menu strong { padding: 6px 10px 8px; font-size: .9rem; overflow-wrap: anywhere; }
+.context-menu > div { display: grid; padding: 6px 0; border-top: 1px solid var(--bd-2); }
+.context-menu > div:last-child { padding-bottom: 0; }
+.context-menu small { padding: 4px 10px; color: var(--fg-4); font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .context-menu button { min-height: 38px; padding: 6px 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .context-menu button:hover, .context-menu button:focus-visible { background: var(--ac-bg); outline-offset: -2px; }
-.context-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--bd); }
-.context-menu [aria-checked="true"]::after { content: " ✓"; }
+.context-menu [aria-checked="true"] { background: var(--ac-bg); color: var(--ac-2); font-weight: 650; }
+.context-menu > div:not(.row) [aria-checked="true"]::after { float: right; content: "✓"; }
+.context-menu .row { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.context-menu .row small { grid-column: 1 / -1; }
+.context-menu .row button { padding: 6px 0; border: 1px solid var(--bd-2); text-align: center; }
+.context-menu .row [aria-checked="true"] { border-color: currentColor; }
 .copy-field { position: fixed; top: 0; opacity: 0; }
 /* The long press opens the menu instead of selecting text. */
 @media (pointer: coarse) {
   .tile, .metric { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .tile :is(input, textarea) { -webkit-user-select: auto; user-select: auto; }
 }
+/* No room for the icon next to the eye and the grip. */
+@media (max-width: 699px) { [data-editing] [data-size="1x1"] .tile-icon { visibility: hidden; } }
 @media (max-width: 599px) {
   .edit-bar { flex-wrap: wrap; }
   .edit-bar button { padding: 0 11px; }

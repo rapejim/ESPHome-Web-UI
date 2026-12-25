@@ -10,7 +10,7 @@
       "gzip": 32768
     },
     "web/dist/ui.min.css": {
-      "raw": 26624,
+      "raw": 27648,
       "gzip": 7168
     }
   }

@@ -7,7 +7,7 @@
 // Outside the mode, the context menu of a tile copies its name or value.
 import { CONFIG_LIMIT, DASHBOARD_CONFIG, FIXED_GROUPS, SIZES, configBytes, getDashboardEntityConfig, serializeDashboardConfig } from "./dashboard-config.js";
 import { copyText } from "./clipboard.js";
-import { createContextMenu, menuItem } from "./context-menu.js";
+import { createContextMenu, menuItem, menuSection } from "./context-menu.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 import { createInlineTexts } from "./inline-text.js";
@@ -151,6 +151,7 @@ function createEditMode(app) {
     changeEntities(patches);
   }
 
+  const toggleVisible = (id) => changeEntities({ [id]: { visible: !viewOf(id).visible } });
   function openTileMenu(id, x, y, from) {
     const view = viewOf(id), card = cardOf(id), groups = groupsFor(id);
     // The tile may have moved: its grip takes the focus back afterwards.
@@ -162,13 +163,14 @@ function createEditMode(app) {
       applyOrder(card);
     };
     menu.open(view.label, x, y, from, [
-      card ? [item(T.moveBefore, () => move(-1)), item(T.moveAfter, () => move(1))] : [],
-      canGoTop(id) ? item(view.top ? T.topRemove : T.topAdd, () => changeEntities({ [id]: { top: !view.top } })) : [],
-      item(view.visible ? T.hide : T.show, () => changeEntities({ [id]: { visible: !view.visible } })),
-      groups.length > 1 ? [h("small", null, T.group), groups.map((group) => item(group.title, () => changeEntities({ [id]: { group: group.id } }), group.id === view.group.id))] : [],
-      h("small", null, T.size), item(T.auto, () => changeEntities({ [id]: { size: "" } }), !view.size),
-      SIZES.map((size) => item(size.replace("x", "×"), () => changeEntities({ [id]: { size } }), size === view.size)),
-    ].flat());
+      menuSection(null, [
+        card ? [item(T.moveBefore, () => move(-1)), item(T.moveAfter, () => move(1))] : [],
+        canGoTop(id) ? item(view.top ? T.topRemove : T.topAdd, () => changeEntities({ [id]: { top: !view.top } })) : [],
+        item(view.visible ? T.hide : T.show, () => toggleVisible(id)),
+      ]),
+      groups.length > 1 ? menuSection(T.group, groups.map((group) => item(group.title, () => changeEntities({ [id]: { group: group.id } }), group.id === view.group.id))) : [],
+      menuSection(T.size, ["", ...SIZES].map((size) => item(size.replace("x", "×") || T.auto, () => changeEntities({ [id]: { size } }), size === (view.size || ""))), true),
+    ]);
   }
 
   // Name and value as the tile (or the top bar) shows them.
@@ -184,31 +186,39 @@ function createEditMode(app) {
       item.textContent = await copyText(text) ? T.copied : T.copyFailed;
       setTimeout(() => { if (menu.contains(item)) menu.close(true); }, 900);
     });
-    menu.open(label, x, y, document.activeElement, [copy(T.copyName, label), value ? copy(T.copyValue(value), value) : [], h("hr"), menuItem(T.editDashboard, () => toggle(true))].flat());
+    menu.open(label, x, y, document.activeElement, [
+      menuSection(null, [copy(T.copyName, label), value ? copy(T.copyValue(value), value) : []]),
+      menuSection(null, menuItem(T.editDashboard, () => toggle(true))),
+    ]);
   }
 
   // Called after every drawing of a tile: adds or removes its edit controls.
   function decorateTile(card, entity) {
     const tile = card._tile;
     if (!tile) return;
-    let grip = card.querySelector(":scope > .edit-grip");
+    let tools = card.querySelector(":scope > .edit-tools");
     if (!active) {
-      if (!grip) return;
-      grip.remove();
+      if (!tools) return;
+      tools.remove();
       texts.set(tile.name, null);
       texts.set(tile.state, null);
       for (const child of card.children) child.inert = false;
       return;
     }
     const { id } = entity, view = viewOf(id);
-    if (!grip) {
-      grip = h("button", {
+    if (!tools) {
+      const eye = h("button", { type: "button", className: "edit-eye", onclick: () => toggleVisible(id) });
+      const grip = h("button", {
         type: "button", className: "edit-grip", "aria-haspopup": "menu",
         onpointerdown: (event) => startDrag(event, card, tileDrag),
         onclick: () => { if (dropped) return; const box = grip.getBoundingClientRect(); openTileMenu(id, box.left, box.bottom, grip); },
       }, icon("arrow-all"));
-      card.append(grip);
+      card.append(tools = h("div", { className: "edit-tools" }, eye, grip));
     }
+    const [eye, grip] = tools.children;
+    eye.title = (view.visible ? T.hideTile : T.showTile)(view.label);
+    eye.setAttribute("aria-label", eye.title);
+    eye.replaceChildren(icon(view.visible ? "eye" : "eye-off"));
     grip.title = T.moveTile(view.label);
     grip.setAttribute("aria-label", grip.title);
     card.classList.toggle("edit-hidden", !view.visible);
@@ -217,7 +227,7 @@ function createEditMode(app) {
     texts.set(tile.state, view.description && tile.state.textContent === view.description
       ? { value: view.description, optional: true, max: 40, label: T.subtitle, save: (description) => changeEntities({ [id]: { description } }) } : null);
     // The controls of the tile must not send commands.
-    for (const child of card.children) child.inert = child !== grip && !child.classList.contains("inline-text");
+    for (const child of card.children) child.inert = child !== tools && !child.classList.contains("inline-text");
   }
 
   // ---- Groups and device header ----

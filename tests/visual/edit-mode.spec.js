@@ -71,6 +71,19 @@ for (const colorScheme of ["dark", "light"]) {
   });
 }
 
+for (const colorScheme of ["dark", "light"]) {
+  test(`the tile menu separates its sections (${colorScheme})`, async ({ page }, testInfo) => {
+    await openDashboard(page, { colorScheme, config: { groups: [
+      { id: "readings", title: "Sensores", domains: ["sensor", "binary_sensor", "text_sensor", "event"], order: 10 },
+      { id: "energia", title: "Energía", domains: ["sensor"], order: 15 },
+    ] } });
+    await enter(page);
+    await tile(page, "sensor/Consumo").locator(".edit-grip").click();
+    for (const name of ["Grupo", "Tamaño"]) await expect(page.getByRole("menu").getByRole("group", { name })).toBeVisible();
+    await expect(page.getByRole("menu")).toHaveScreenshot(`edit-menu-${testInfo.project.name}-${colorScheme}.png`);
+  });
+}
+
 test("a tile is dragged, undone, saved in one write and kept after a reload", async ({ page }) => {
   const log = await openDashboard(page);
   const before = await order(page, "controls");
@@ -223,6 +236,11 @@ test("the tile menu does everything with the keyboard and no command is sent", a
   await choose("sensor/Consumo", "Poner en la barra superior");
   await expect(page.locator('[data-bar-id="sensor/Consumo"]')).toBeVisible();
   await choose("sensor/Consumo", "Ocultar");
+  await expect(tile(page, "sensor/Consumo")).toHaveClass(/edit-hidden/);
+  // The eye next to the grip does the same.
+  await tile(page, "sensor/Consumo").getByRole("button", { name: "Mostrar Consumo" }).click();
+  await expect(tile(page, "sensor/Consumo")).not.toHaveClass(/edit-hidden/);
+  await tile(page, "sensor/Consumo").getByRole("button", { name: "Ocultar Consumo" }).click();
   await expect(tile(page, "sensor/Consumo")).toHaveClass(/edit-hidden/);
   // Top bar items open the menu instead of acting.
   await page.locator('[data-bar-id="button/Reiniciar"]').click();

@@ -1,5 +1,5 @@
 // Floating menu of a tile or top bar item, used by the edit mode and by the
-// copy menu (edit-mode.js). One menu at a time; arrows, Home and End move
+// copy menu (edit-mode.js). One menu at a time; the arrows, Home and End move
 // through it and Escape or a press elsewhere closes it.
 import { h } from "./dom.js";
 
@@ -8,6 +8,11 @@ const menuItem = (label, run, checked) => h("button", {
   type: "button", role: checked === undefined ? "menuitem" : "menuitemradio",
   "aria-checked": checked === undefined ? null : String(checked), onclick: run,
 }, label);
+
+// Set of related options, separated from the others and with its own heading.
+// `row` puts them side by side.
+const menuSection = (title, items, row) => h("div", { role: "group", "aria-label": title, className: row ? "row" : null },
+  title ? h("small", { "aria-hidden": "true" }, title) : [], [items].flat(2));
 
 function createContextMenu(root) {
   let menu = null, origin = null;
@@ -19,7 +24,7 @@ function createContextMenu(root) {
   };
   const onKey = (event) => {
     const items = [...menu.querySelectorAll("button")], index = items.indexOf(document.activeElement);
-    const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
+    const to = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 }[event.key];
     if (event.key === "Escape" || event.key === "Tab") close(true);
     else if (to === undefined) return;
     else items[(to + items.length) % items.length].focus();
@@ -41,4 +46,4 @@ function createContextMenu(root) {
   };
 }
 
-export { createContextMenu, menuItem };
+export { createContextMenu, menuItem, menuSection };

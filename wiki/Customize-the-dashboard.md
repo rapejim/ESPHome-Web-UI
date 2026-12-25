@@ -16,7 +16,8 @@ Click the **pencil** in the top bar. An amber bar appears at the top and, while 
 <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/edit-mode.png" alt="Dashboard in edit mode, with the amber bar and the edit controls" width="720">
 
 - **Move a card:** drag it by the four-arrow icon, with a finger too. You can take it to another group that accepts its type or, for a sensor or a button, to the top bar.
-- **Card options:** click that same icon, or right-click, to move it without dragging, change its group or size, add it to or remove it from the top bar, and hide it. Hidden cards are shown dimmed so you can bring them back.
+- **Hide or show a card:** click the eye next to the move icon. Hidden cards are shown dimmed and with a crossed-out eye, so you can bring them back.
+- **Card options:** click the move icon, or right-click, to move it without dragging, change its group or size, and add it to or remove it from the top bar.
 - **Move a group:** drag it by the three lines before its name, or use the up and down arrow keys.
 - **Change a name:** click the pencil next to the name of a card, a group or the device, and confirm with ✔ or discard with ✖. Descriptions are edited the same way if they already exist; to add a new one, use Settings.
 - **Restore a name:** if it was changed, an icon next to the pencil brings the original back.

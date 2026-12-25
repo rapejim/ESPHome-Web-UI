@@ -97,6 +97,7 @@
   var GARAGE = "M3 21V9l9-6 9 6v12M7 21v-9h10v9";
   var ARROWS_V = "M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4";
   var ARROWS_H = "M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4";
+  var EYE = "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" + circle(12, 3);
   var DOOR = "M3 21h18M6 21V3h12v18";
   var WINDOW = "M4 3h16v18H4z";
   var LOCK = "M5 11h14v10H5zM8 11V7a4 4 0 0 1";
@@ -140,6 +141,8 @@
     "menu": "M4 7h16M4 12h16M4 17h16",
     "minus": "M5 12h14",
     "motion-sensor": "M12 4.5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 8l-2 7 3 2 1 4M11 15l-3 6M8 11l3-3 4 1 2 3",
+    "eye": EYE,
+    "eye-off": EYE + "|M4 3l16 18",
     "pencil": "M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5",
     "plus-minus": "M12 3v8M8 7h8M8 18h8",
     "power": "M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0",
@@ -185,6 +188,8 @@
   var moveGroup = (name) => `Mover grupo ${name}`;
   var editText = (name) => `Editar ${name}`;
   var restoreText = (name) => `Restaurar «${name}»`;
+  var hideTile = (name) => `Ocultar ${name}`;
+  var showTile = (name) => `Mostrar ${name}`;
   var copyValue = (value) => `Copiar valor: ${value}`;
   var logPending = (count) => `En pausa · ${count} pendientes`;
   var levelNames = ["Error", "Aviso", "Info", "Depuración", "Detalle"];
@@ -1933,6 +1938,12 @@
     "aria-checked": checked === void 0 ? null : String(checked),
     onclick: run
   }, label2);
+  var menuSection = (title, items, row) => h(
+    "div",
+    { role: "group", "aria-label": title, className: row ? "row" : null },
+    title ? h("small", { "aria-hidden": "true" }, title) : [],
+    [items].flat(2)
+  );
   function createContextMenu(root) {
     let menu = null, origin = null;
     const close = (focus) => {
@@ -1943,7 +1954,7 @@
     };
     const onKey = (event) => {
       const items = [...menu.querySelectorAll("button")], index = items.indexOf(document.activeElement);
-      const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
+      const to = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: items.length - 1 }[event.key];
       if (event.key === "Escape" || event.key === "Tab") close(true);
       else if (to === void 0) return;
       else items[(to + items.length) % items.length].focus();
@@ -2194,6 +2205,7 @@
       patches[id] = { ...patches[id], ...patch };
       changeEntities(patches);
     }
+    const toggleVisible = (id) => changeEntities({ [id]: { visible: !viewOf(id).visible } });
     function openTileMenu(id, x, y, from) {
       const view = viewOf(id), card = cardOf(id), groups = groupsFor(id);
       const item = (label2, run, checked) => menuItem(label2, () => {
@@ -2207,14 +2219,14 @@
         applyOrder(card);
       };
       menu.open(view.label, x, y, from, [
-        card ? [item("Mover antes", () => move(-1)), item("Mover después", () => move(1))] : [],
-        canGoTop(id) ? item(view.top ? "Quitar de la barra superior" : "Poner en la barra superior", () => changeEntities({ [id]: { top: !view.top } })) : [],
-        item(view.visible ? "Ocultar" : "Mostrar", () => changeEntities({ [id]: { visible: !view.visible } })),
-        groups.length > 1 ? [h("small", null, "Grupo"), groups.map((group) => item(group.title, () => changeEntities({ [id]: { group: group.id } }), group.id === view.group.id))] : [],
-        h("small", null, "Tamaño"),
-        item("Auto", () => changeEntities({ [id]: { size: "" } }), !view.size),
-        SIZES.map((size) => item(size.replace("x", "×"), () => changeEntities({ [id]: { size } }), size === view.size))
-      ].flat());
+        menuSection(null, [
+          card ? [item("Mover antes", () => move(-1)), item("Mover después", () => move(1))] : [],
+          canGoTop(id) ? item(view.top ? "Quitar de la barra superior" : "Poner en la barra superior", () => changeEntities({ [id]: { top: !view.top } })) : [],
+          item(view.visible ? "Ocultar" : "Mostrar", () => toggleVisible(id))
+        ]),
+        groups.length > 1 ? menuSection("Grupo", groups.map((group) => item(group.title, () => changeEntities({ [id]: { group: group.id } }), group.id === view.group.id))) : [],
+        menuSection("Tamaño", ["", ...SIZES].map((size) => item(size.replace("x", "×") || "Auto", () => changeEntities({ [id]: { size } }), size === (view.size || ""))), true)
+      ]);
     }
     function openCopyMenu(id, x, y) {
       const { domain, state, attributes = {} } = app.getEntity(id), { label: label2 } = viewOf(id), tile = cardOf(id)?._tile;
@@ -2227,41 +2239,49 @@
           if (menu.contains(item)) menu.close(true);
         }, 900);
       });
-      menu.open(label2, x, y, document.activeElement, [copy("Copiar nombre", label2), value ? copy(copyValue(value), value) : [], h("hr"), menuItem("Editar panel", () => toggle2(true))].flat());
+      menu.open(label2, x, y, document.activeElement, [
+        menuSection(null, [copy("Copiar nombre", label2), value ? copy(copyValue(value), value) : []]),
+        menuSection(null, menuItem("Editar panel", () => toggle2(true)))
+      ]);
     }
     function decorateTile(card, entity) {
       const tile = card._tile;
       if (!tile) return;
-      let grip = card.querySelector(":scope > .edit-grip");
+      let tools = card.querySelector(":scope > .edit-tools");
       if (!active) {
-        if (!grip) return;
-        grip.remove();
+        if (!tools) return;
+        tools.remove();
         texts.set(tile.name, null);
         texts.set(tile.state, null);
         for (const child of card.children) child.inert = false;
         return;
       }
       const { id } = entity, view = viewOf(id);
-      if (!grip) {
-        grip = h("button", {
+      if (!tools) {
+        const eye2 = h("button", { type: "button", className: "edit-eye", onclick: () => toggleVisible(id) });
+        const grip2 = h("button", {
           type: "button",
           className: "edit-grip",
           "aria-haspopup": "menu",
           onpointerdown: (event) => startDrag(event, card, tileDrag),
           onclick: () => {
             if (dropped) return;
-            const box = grip.getBoundingClientRect();
-            openTileMenu(id, box.left, box.bottom, grip);
+            const box = grip2.getBoundingClientRect();
+            openTileMenu(id, box.left, box.bottom, grip2);
           }
         }, icon("arrow-all"));
-        card.append(grip);
+        card.append(tools = h("div", { className: "edit-tools" }, eye2, grip2));
       }
+      const [eye, grip] = tools.children;
+      eye.title = (view.visible ? hideTile : showTile)(view.label);
+      eye.setAttribute("aria-label", eye.title);
+      eye.replaceChildren(icon(view.visible ? "eye" : "eye-off"));
       grip.title = moveTile(view.label);
       grip.setAttribute("aria-label", grip.title);
       card.classList.toggle("edit-hidden", !view.visible);
       texts.set(tile.name, { value: view.label, base: entity.name, max: 32, label: view.label, save: (label2) => changeEntities({ [id]: { label: label2 } }) });
       texts.set(tile.state, view.description && tile.state.textContent === view.description ? { value: view.description, optional: true, max: 40, label: "Subtítulo", save: (description) => changeEntities({ [id]: { description } }) } : null);
-      for (const child of card.children) child.inert = child !== grip && !child.classList.contains("inline-text");
+      for (const child of card.children) child.inert = child !== tools && !child.classList.contains("inline-text");
     }
     function decorateGroup(section, id, title) {
       const head = section.firstElementChild, handle = head.querySelector(".edit-handle"), heading = head.querySelector("h2");
@@ -2827,7 +2847,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.1"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.2"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));

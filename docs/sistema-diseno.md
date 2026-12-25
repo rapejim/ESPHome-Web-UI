@@ -32,12 +32,12 @@ Un test comprueba el contraste WCAG AA del texto sobre las superficies en los do
 | Desplegable | `.dd` (`option-control.js`) | Opciones con icono |
 | Interruptor de tres posiciones | `.tri` (`input type=range` de 0 a 2) | «Barra superior» del editor: Sí, Auto, No |
 | Chips | `.chip`, `.editor-domain-chip`, `.log-level` | Selección múltiple (dominios de un grupo, niveles del registro) o única con `radio` (grupo de una entidad) |
-| Control de edición | `.edit-grip`, `.edit-handle`, `.inline-tool` | Solo en el modo edición, en el ámbar de su barra (`--warn`) |
-| Menú contextual | `.context-menu` (`context-menu.js`) | Opciones de una tarjeta o de un elemento de la barra superior |
+| Control de edición | `.edit-grip`, `.edit-eye`, `.edit-handle`, `.inline-tool` | Solo en el modo edición, en el ámbar de su barra (`--warn`) |
+| Menú contextual | `.context-menu` (`context-menu.js`) | Opciones de una tarjeta o de un elemento de la barra superior, en secciones (`menuSection()`) con título y separador |
 | Campo | `.input`, `.field` | Texto, números, fechas |
 | Píldora | `.metric`, `.connection`, `.theme-toggle` | Barra superior |
 
-Los objetivos táctiles miden al menos 44 px (34 px el lápiz y restaurar, que van junto a un texto), el foco es visible y las animaciones respetan `prefers-reduced-motion`.
+Los objetivos táctiles miden al menos 44 px (menos anchos el lápiz, restaurar y el ojo, que van junto a un texto u otro botón), el foco es visible y las animaciones respetan `prefers-reduced-motion`.
 
 ## Tiles (`web/src/tile.js`, `web/styles/02-tile.css`)
 
