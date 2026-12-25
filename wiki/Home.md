@@ -26,6 +26,8 @@ Una interfaz web moderna para tus dispositivos ESPHome. Sustituye a la página q
 | ✅ [[Requisitos y compatibilidad]] | Placas, versión de ESPHome, navegadores y entidades soportadas. |
 | 🧭 [[Recorrido por la interfaz]] | Qué hay en cada parte de la pantalla. |
 | 🎨 [[Personalizar el dashboard]] | El editor: nombres, grupos, orden y tamaños. |
+| 📲 [[Instalar como app]] | Con su propia ventana e icono, en el móvil o el ordenador. |
+| ❓ [[Preguntas frecuentes]] | Memoria, idiomas, Home Assistant, licencia… |
 | 🩺 [[Solución de problemas]] | Algo no funciona como esperabas. |
 
 ¿Ves el aviso «Este dispositivo no tiene el componente dashboard_storage»? Consulta [cómo añadirlo](https://github.com/rapejim/ESPHome-Web-UI/wiki/Solución-de-problemas#el-editor-avisa-de-que-falta-dashboard_storage).

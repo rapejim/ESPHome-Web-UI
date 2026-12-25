@@ -15,6 +15,16 @@ const lang = args.includes("--lang") ? args[args.indexOf("--lang") + 1] : "es";
 const outDir = path.join(root, "wiki", "images", lang);
 // Interface texts the script clicks on, per language.
 const TEXT = { es: { groups: "Grupos", entities: "Entidades", log: "Registro" }, en: { groups: "Groups", entities: "Entities", log: "Log" } }[lang];
+// Cards of the "Cards by entity type" page: one picture per section.
+const CARDS = {
+  "cards-sensors.png": ["Temperatura salón", "Humedad salón", "Movimiento", "Timbre"],
+  "cards-switches.png": ["Enchufe", "Relé riego", "Firmware"],
+  "cards-lights.png": ["Luz RGB", "Luz cálida"],
+  "cards-climate.png": ["Climatización", "Ventilador techo"],
+  "cards-covers.png": ["Persiana salón", "Válvula riego"],
+  "cards-inputs.png": ["Brillo pantalla", "Modo", "Consigna humedad", "Mensaje pantalla", "Fecha riego", "Hora despertador", "Próximo riego"],
+  "cards-security.png": ["Alarma", "Termo", "Cerradura"],
+};
 const FIXED_TIME = new Date("2026-01-15T10:30:00+01:00");
 
 function startServer(port, extra = []) {
@@ -65,6 +75,23 @@ async function openEditor(page) {
   await page.waitForTimeout(200);
 }
 
+// Leaves only the given cards on the page, in one grid and in that order.
+async function showCards(page, names) {
+  await page.evaluate((wanted) => {
+    const sections = document.querySelector("#dashboard-sections");
+    const tiles = [...document.querySelectorAll(".tile")];
+    const grid = Object.assign(document.createElement("div"), { className: "grid" });
+    grid.append(...wanted.map((name) => {
+      const tile = tiles.find((item) => item.querySelector(".tile-name").textContent === name);
+      if (!tile) throw new Error(`No card named ${name}`);
+      return tile;
+    }));
+    for (const child of sections.children) child.style.display = "none";
+    grid.style.padding = "12px";
+    sections.append(grid);
+  }, names);
+}
+
 async function main() {
   const browser = await chromium.launch();
   let server = await startServer(4180);
@@ -84,6 +111,13 @@ async function main() {
     await page.waitForTimeout(200);
     await shot(page, "editor-entities.png", { fullPage: true, clip: await pageBox(page, ".dashboard-editor", 760) });
     await page.context().close();
+
+    for (const [name, entities] of Object.entries(CARDS)) {
+      page = await open(browser, 4180, { width: 1280, height: 1000 });
+      await showCards(page, entities);
+      await shot(page.locator("#dashboard-sections > .grid").last(), name);
+      await page.context().close();
+    }
 
     page = await open(browser, 4180, { width: 1920, height: 1080, scheme: "dark" });
     await shot(page, "dashboard-desktop-dark.png");

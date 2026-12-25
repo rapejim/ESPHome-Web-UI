@@ -26,6 +26,8 @@ A modern web interface for your ESPHome devices. It replaces the page that ESPHo
 | ✅ [[Requirements and compatibility]] | Boards, ESPHome version, browsers and supported entities. |
 | 🧭 [[UI tour]] | What each part of the screen does. |
 | 🎨 [[Customize the dashboard]] | The editor: names, groups, order and sizes. |
+| 📲 [[Install as an app]] | With its own window and icon, on a phone or computer. |
+| ❓ [[Frequently asked questions]] | Memory, languages, Home Assistant, license… |
 | 🩺 [[Troubleshooting]] | Something does not work as expected. |
 
 Do you see the warning that the device does not have the `dashboard_storage` component? See [how to add it](https://github.com/rapejim/ESPHome-Web-UI/wiki/Troubleshooting#the-editor-says-dashboard_storage-is-missing).

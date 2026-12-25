@@ -66,4 +66,4 @@ Muestra la versión de la interfaz instalada en el ESP. Indícala si [reportas u
 | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-mobile-dark.png" alt="Móvil" width="200"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-tablet-light.png" alt="Tablet" width="280"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/es/dashboard-laptop-light.png" alt="Portátil" width="400"> |
 
-La interfaz también se puede instalar como una app, con su propia ventana e icono: [Instalar la interfaz como app](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/instalar-app.md).
+La interfaz también se puede instalar como una app, con su propia ventana e icono: [[Instalar como app]].

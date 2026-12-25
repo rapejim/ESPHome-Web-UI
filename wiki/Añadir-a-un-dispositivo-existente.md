@@ -63,7 +63,7 @@ esp32:
       CONFIG_HTTPD_MAX_REQ_HDR_LEN: "4096"
 ```
 
-Por HTTPS, Chrome y Edge envían más cabeceras y el proxy añade las suyas; sin este ajuste el ESP responde con el error 431. Solo gasta memoria de más cuando llegan cabeceras largas, y la libera tras cada petición.
+Por HTTPS, Chrome y Edge envían más cabeceras y el proxy añade las suyas; sin este ajuste el ESP responde con el error 431. La configuración completa está en [[Acceso por HTTPS con proxy inverso]]. Solo gasta memoria de más cuando llegan cabeceras largas, y la libera tras cada petición.
 
 ### No añadas `local: true`
 

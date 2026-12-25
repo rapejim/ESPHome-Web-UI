@@ -18,8 +18,8 @@ const read = (name) => fs.readFileSync(path.join(WIKI, name), "utf8");
 const wikiLinks = (text) => [...text.matchAll(/\[\[([^\]]+)\]\]/g)].map(([, inner]) => inner.split("|").pop().trim().replace(/ /g, "-") + ".md");
 const slug = (heading) => heading.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 
-test("wiki has the seven pages in both languages", () => {
-  assert.equal(pages.length, 14);
+test("wiki has the fifteen pages in both languages", () => {
+  assert.equal(pages.length, 30);
   assert.ok(files.includes("_Sidebar.md") && files.includes("_Footer.md"));
 });
 

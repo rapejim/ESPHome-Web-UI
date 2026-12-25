@@ -29,7 +29,7 @@ La interfaz está en español y en inglés. El idioma se elige al compilar con e
 
 Cualquier navegador actual: Chrome o Edge 111+, Firefox 113+ y Safari 16.2+ (todos de 2023 o posteriores), en ordenador, tablet o móvil.
 
-La interfaz también se puede instalar como app. Cómo hacerlo en cada plataforma: [Instalar la interfaz como app](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/instalar-app.md).
+La interfaz también se puede instalar como app. Cómo hacerlo en cada plataforma: [[Instalar como app]].
 
 ## Memoria
 
@@ -69,4 +69,4 @@ Los tipos que el `web_server` de ESPHome no publica (por ejemplo `media_player` 
 
 - No reúne varios ESP en un mismo panel: cada dispositivo sirve su propia interfaz.
 - No sustituye a Home Assistant: no hay automatizaciones ni historial. Ambos conviven sin cambios.
-- No ofrece HTTPS por sí misma, igual que el `web_server` de ESPHome. Para acceder desde fuera de casa, usa un proxy inverso con HTTPS.
+- No ofrece HTTPS por sí misma, igual que el `web_server` de ESPHome. Para acceder desde fuera de casa, consulta [[Acceso por HTTPS con proxy inverso]] y [[Seguridad]].

@@ -66,4 +66,4 @@ Shows the version of the interface installed on the ESP. Include it if you [repo
 | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-mobile-dark.png" alt="Phone" width="200"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-tablet-light.png" alt="Tablet" width="280"> | <img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/dashboard-laptop-light.png" alt="Laptop" width="400"> |
 
-The interface can also be installed as an app, with its own window and icon: [Install the interface as an app](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/install-app.en.md).
+The interface can also be installed as an app, with its own window and icon: [[Install as an app]].

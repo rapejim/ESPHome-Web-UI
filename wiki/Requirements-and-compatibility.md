@@ -29,7 +29,7 @@ The interface is available in English and Spanish. The language is chosen at com
 
 Any current browser: Chrome or Edge 111+, Firefox 113+ and Safari 16.2+ (all from 2023 or later), on desktop, tablet or phone.
 
-The interface can also be installed as an app. How to do it on each platform: [Install the interface as an app](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/install-app.en.md).
+The interface can also be installed as an app. How to do it on each platform: [[Install as an app]].
 
 ## Memory
 
@@ -69,4 +69,4 @@ Types that ESPHome's `web_server` does not publish (such as `media_player` or `s
 
 - It does not combine several ESPs in one dashboard: each device serves its own interface.
 - It does not replace Home Assistant: there are no automations or history. Both work side by side unchanged.
-- It does not provide HTTPS by itself, just like ESPHome's `web_server`. To access it from outside your home, use a reverse proxy with HTTPS.
+- It does not provide HTTPS by itself, just like ESPHome's `web_server`. To access it from outside your home, see [[HTTPS access with a reverse proxy]] and [[Security]].
