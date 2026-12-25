@@ -1,159 +1,86 @@
 # ESPHome Web UI
 
-A reusable, self-hosted web interface for ESPHome devices.
+[![CI](https://github.com/rapejim/ESPHome-Web-UI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rapejim/ESPHome-Web-UI/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/release/rapejim/ESPHome-Web-UI?label=version)](https://github.com/rapejim/ESPHome-Web-UI/releases/latest)
+[![License: MPL 2.0](https://img.shields.io/badge/license-MPL%202.0-blue)](LICENSE)
 
-The project aims to replace the native ESPHome web interface with a custom responsive UI for phones, tablets and desktops, served directly from the ESP32. Runtime assets are hosted on the device itself: no CDN, external fonts, JavaScript frameworks or internet connection are required.
+🇪🇸 [Versión en español](README.md)
 
-[Versión en español](README.md)
+A modern web interface for your ESPHome devices. It replaces the page that comes with ESPHome's `web_server` and is served by the ESP32 itself, with no Internet, external servers or Home Assistant required.
 
-## Goals
+<p align="center">
+  <img src="wiki/images/en/dashboard-laptop-light.png" alt="The interface on a laptop, light theme" width="70%">
+  <img src="wiki/images/en/dashboard-mobile-dark.png" alt="The interface on a phone, dark theme" width="20%">
+</p>
 
-- Support common ESPHome entities: sensors, switches, lights, fans, climate and more.
-- Adapt to phones, tablets and desktops.
-- Keep the UI independent from hardware and entity configuration.
-- Use native HTML, CSS and JavaScript with a small runtime footprint.
-- Reuse ESPHome's HTTP, REST and Server-Sent Events APIs whenever practical.
+## ✨ Features
 
-## Project status
+- 🏠 **Fully local.** The ESP serves the page, the styles and the icons.
+- 📱 **Fits any screen.** Phone, tablet, laptop and large monitor, with light and dark themes.
+- 🔎 **Works with no setup.** It discovers the device's entities and gives each one its card, icon and color.
+- 🎨 **Customizable from the browser.** Change names, groups, order and sizes without touching the YAML; they are saved on the ESP.
+- 📈 **More at a glance.** Sensor trends, device metrics and a real-time log.
+- 🪶 **Lightweight.** It takes about 32 KB of flash memory.
 
-The frontend architecture has been consolidated and documented. The PoC has been validated on ESP32-C6 Mini hardware; automated tests cover transport, adapter, entity registry, components, dashboard composition and lifecycle.
+It is available in Spanish and English. You choose the language when compiling.
 
-Supported domains:
+## ✅ What you need
 
-| Domain | Control | Actions |
-| --- | --- | --- |
-| `sensor`, `text_sensor`, `binary_sensor`, `event` | read-only | — |
-| `switch` | switch | `turn_on` / `turn_off` |
-| `button`, `update` | button (`update` asks for confirmation) | `press` / `install` |
-| `number` | slider or number box | `set?value=` |
-| `select` | drop-down | `set?option=` |
-| `lock` | buttons (unlock and open ask for confirmation) | `lock` / `unlock` / `open` |
-| `valve` | buttons and position | `open` / `stop` / `close` / `set?position=` |
-| `text`, `date`, `time`, `datetime` | text, date or time field | `set?value=` |
-| `alarm_control_panel` | buttons and optional code | `disarm` / `arm_home` / `arm_away` / `arm_night` |
-| `water_heater` | target temperature and mode | `set?target_temperature=` / `set?mode=` |
-| `light`, `fan`, `climate`, `cover` | composite modules | several |
+- An **ESP32** board (classic, S2, S3, C3, C6…).
+- A recent version of **ESPHome**: the Home Assistant add-on, the ESPHome Dashboard or the command line.
+- An up-to-date browser.
 
-Domains without an implementation (for example `media_player` or `siren`, which `web_server` does not expose) use a generic read-only card.
+Boards, browsers and entity types are listed in [Requirements and compatibility](https://github.com/rapejim/ESPHome-Web-UI/wiki/Requirements-and-compatibility).
 
-- [Current architecture](docs/architecture.en.md)
-- [Design system: tokens, primitives and sizes](docs/design-system.en.md)
-- [Installing the interface as an app](docs/install-app.en.md)
-- [Guide to adding a new domain](docs/adding-domains.en.md)
-- [ESPHome examples and setup](examples/README.en.md)
-## Proof of concept
+## 🚀 Installation
 
-Two board configurations are currently available, both sharing the same frontend:
+1. **Download** the ZIP of the [latest version](https://github.com/rapejim/ESPHome-Web-UI/releases/latest).
+2. **Unzip it** next to your device's YAML (in Home Assistant, inside `/config/esphome/`). This creates the `esphome-web-ui/` folder.
+3. **Add** this to your YAML. If you already have a `web_server:` block, complete yours:
 
-- Classic ESP32 DevKit: [examples/esp32-basic.yaml](examples/esp32-basic.yaml)
-- ESP32-C6 Mini: [examples/esp32-c6-mini.yaml](examples/esp32-c6-mini.yaml)
-- Setup and flashing instructions: [examples/README.en.md](examples/README.en.md)
-- JavaScript module: [web/poc.js](web/poc.js) (readable bundle generated from `web/src/`)
-- Stylesheet: [web/styles/](web/styles/) (layered sources; the build generates `web/poc.css`)
-- Files embedded in the firmware: `web/dist/ui.min.es.js` or `web/dist/ui.min.en.js`, and `web/dist/ui.min.css` (minified versions generated by `npm run build`)
+   ```yaml
+   external_components:
+     - source:
+         type: local
+         path: esphome-web-ui/components
 
-The UI automatically displays `sensor`, `text_sensor`, `binary_sensor`, `switch`, `button`, `light`, `fan`, `climate`, `number`, `select` and `cover` entities received from ESPHome. It uses ESPHome's `/events` SSE stream for state updates and log messages, and its REST endpoints to send commands. For climate entities, it requests `detail=all` to discover supported modes, temperature ranges, fan settings, swing modes and presets, showing only controls advertised by the device.
+   web_server:
+     version: 3
+     log: true
+     css_url: ""
+     css_include: "esphome-web-ui/web/dist/ui.min.css"
+     js_url: ""
+     js_include: "esphome-web-ui/web/dist/ui.min.en.js"   # in Spanish: ui.min.es.js
+     auth:
+       type: digest
+       username: admin
+       password: "change-this-password"
 
-## Interface language
+   dashboard_storage:
+   ```
 
-The interface is available in Spanish and English. The language is chosen when compiling the firmware, by changing only the `js_include` file in the YAML:
+4. **Install** the firmware from ESPHome, as usual.
+5. **Open** the device's IP address in your browser, for example `http://192.168.1.50`.
 
-```yaml
-web_server:
-  js_include: "../web/dist/ui.min.en.js"   # English
-  # js_include: "../web/dist/ui.min.es.js" # Spanish
-```
+Would you rather try an example first? Follow the [Quick start](https://github.com/rapejim/ESPHome-Web-UI/wiki/Quick-start), which needs nothing connected to the board.
 
-Each firmware carries a single language, so it spends no flash on texts it does not use; changing it means compiling again. Log dates and times follow the chosen language (`es-ES` or `en-US`). Entity names are not translated: they are the ones in the YAML. Texts live in `web/src/i18n/` (one file per language, with the same names) and a test checks that none is left outside the catalogs.
+## 📖 Documentation
 
-## web_server version 2 or 3
+Everything else is in the **[Wiki](https://github.com/rapejim/ESPHome-Web-UI/wiki/Home-EN)**:
 
-The interface works the same with `web_server` `version: 2` and `version: 3`: with `js_url: ""` and `css_url: ""` ESPHome builds the same page and exposes the same endpoints and events. Version 3 is recommended because it adds one benefit: the YAML can group and order the entities, and the interface uses that as its starting point.
+- [Add the UI to an existing device](https://github.com/rapejim/ESPHome-Web-UI/wiki/Add-the-UI-to-an-existing-device), with every YAML option explained.
+- [UI tour](https://github.com/rapejim/ESPHome-Web-UI/wiki/UI-tour)
+- [Customize the dashboard](https://github.com/rapejim/ESPHome-Web-UI/wiki/Customize-the-dashboard)
+- [Troubleshooting](https://github.com/rapejim/ESPHome-Web-UI/wiki/Troubleshooting)
 
-```yaml
-web_server:
-  version: 3
-  sorting_groups:
-    - id: climate_group
-      name: "Climate"
-      sorting_weight: 15
+## 💬 Help and bugs
 
-sensor:
-  - platform: template
-    name: "Temperature"
-    web_server:
-      sorting_group_id: climate_group
-      sorting_weight: 1
-```
+If something does not work, check [Troubleshooting](https://github.com/rapejim/ESPHome-Web-UI/wiki/Troubleshooting) first. If that does not solve it, or you have an idea, [open an issue](https://github.com/rapejim/ESPHome-Web-UI/issues) with the version shown in the interface's footer.
 
-The interface's own groups are, in this order, Sensors (10), Controls (20), Configuration (30, entities with `entity_category: config`) and Diagnostic (40, `diagnostic`). Each `sorting_group` shows as a group of that name and its `sorting_weight` is its place among all of them: 15 puts it between Sensors and Controls, 50 after Diagnostic (50 is ESPHome's default). Groups with the same order sort alphabetically. Within each group, entities are ordered by their `sorting_weight`. The editor can rename and reorder these groups and move entities to other groups; what is saved in the editor always wins over the YAML, and "Reset" goes back to the YAML. Version 2 does not accept these options (ESPHome fails to compile) and the interface behaves as always. Do not use `local: true` with either version: it embeds ESPHome's official interface instead of this one.
+## 📄 License
 
-## Dashboard configuration
+[Mozilla Public License 2.0](LICENSE). You may use, modify and redistribute it, also inside projects under other licenses. If you distribute modified versions of its files, those files must stay under the MPL 2.0 with their source code available.
 
-The dashboard includes a visual editor available from “Configure dashboard”. It can change the device name and subtitle, automatic discovery visibility, entity visibility, labels, descriptions, groups and ordering, create groups with selected domains, rename, reorder and delete them, and reassign their entities. It can also restore factory defaults by saving an empty configuration (`{}`). Changes are saved through `POST /dashboard-config` into ESP32 NVS and survive reboots. The storage limit is 4096 bytes (`CONFIG_LIMIT`), enough to customise 20–40 entities; the editor shows the percentage used, with an info button that reveals the exact bytes, and does not save above it. Entity settings are saved with one-letter keys (`v` visible, `l` title, `d` subtitle, `s` size, `g` group, `o` order, `p` chart background, `t` top bar). The `dashboard_storage` component only works on ESP32. Firmware defaults remain available in `web/src/dashboard-config.js`.
+---
 
-Sensors and numbers show their recent trend as a background sparkline (browser only, no history stored on the ESP). The top bar summarises device metrics (internal temperature, WiFi signal, uptime) and device buttons (restart, safe mode), which ask for confirmation. Both can be adjusted in the editor, globally or per entity.
-
-Editor changes show on the dashboard as they are made; “Descartar” (or closing the editor without saving) goes back to the saved configuration. The device log can be filtered by level (error, warning, info, debug, verbose) and paused; it keeps at most 250 lines. On phones it opens as a bottom sheet. On long pages a floating button goes back to the top; it can be dragged to the left or right side.
-
-## Themes and design tokens
-
-All colors, radii and fonts come from the CSS variables in [web/styles/00-tokens.css](web/styles/00-tokens.css), the only file where colors are written literally (a test enforces it). There are dark and light themes. By default the system preference is followed, and the header button switches between automatic, light and dark. The choice is stored in the browser (`localStorage`), not on the ESP.
-
-Active cards are tinted with the color of their domain or state: lights use their own RGB color, climate uses its mode (heat, cool, auto…), fans, covers and binary sensors have their own hue, and the rest use the accent. A test checks WCAG AA text contrast in both themes.
-
-## Build and size
-
-ESPHome compresses `js_include` and `css_include` with gzip at build time, stores them that way in flash and serves them with `Content-Encoding: gzip`. What the firmware pays is therefore the gzip size (about 30 KB in total); the examples embed the minified files from `web/dist/`, which also reduce what the browser has to parse.
-
-```bash
-npm ci              # install build tools (development only)
-npm run build       # generate web/poc.js, web/dist/ui.min.{es,en}.js and ui.min.css, and print their sizes
-npm run size:check  # check the limits in size-budget.json
-```
-
-`size-budget.json` sets the maximum size of each embedded file and CI fails when it is exceeded. Lower the limit whenever the bundle shrinks; raising it must be justified in the pull request. The UI has no runtime dependencies: esbuild is only used at build time.
-
-## Local preview and visual tests
-
-You do not need to flash an ESP to see the UI. `npm run dev` starts a local server that imitates ESPHome's `web_server`: it serves `/0.js` and `/0.css`, the `/events` SSE stream, the REST endpoints and `/dashboard-config`, backed by a simulated device with one entity of every supported domain ([tests/fixtures/demo-device.js](tests/fixtures/demo-device.js)). Each browser gets its own simulated device.
-
-```bash
-npm run dev                  # http://localhost:8080 with the minified files
-npm run dev -- --lang en     # English interface (also with /?lang=en)
-npm run dev -- --readable    # readable bundle built from web/src/ on each load, and web/poc.css
-npm run dev -- --frozen      # no periodic updates
-npm run dev -- --no-storage  # firmware without the dashboard_storage component
-npm run dev -- --v3          # web_server version 3, with YAML groups and weights
-```
-
-Visual tests (Playwright) capture the dashboard on mobile (390×844), tablet (820×1180), laptop (1280×800) and desktop (1920×1080), in light and dark color schemes, and compare them with the reference screenshots in `tests/visual/__screenshots__/`. They need Chromium (`npx playwright install chromium`) and the Inter font installed, as in CI.
-
-```bash
-npm run test:visual          # compare against the reference screenshots
-npm run test:visual:update   # regenerate them after an intended visual change
-```
-
-In CI, the “Visual regression” job attaches screenshots and differences when it fails. When run manually (`workflow_dispatch`) with `update_snapshots`, it regenerates the screenshots in the CI environment and uploads them as an artifact. None of these tools is included in the firmware.
-
-## Versioning
-
-The version is maintained in `package.json` using Semantic Versioning and injected into the UI footer by the build process.
-
-## Development principles
-
-- Do not modify `main` directly; submit changes through pull requests.
-- Keep commits small and focused, then batch them before pushing to GitHub.
-- Avoid runtime dependencies and external network requests.
-- Validate ESPHome configurations and compile firmware in GitHub Actions whenever examples are present.
-- Automated checks run on PRs; `workflow_dispatch` is available for manual runs.
-
-## Documentation languages
-
-Spanish is the project's primary language. English documents are maintained in separate files using the `.en.md` suffix, with links between both versions.
-
-## License
-
-This project is distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0).
-
-You may use, modify and redistribute it, including inside firmware and projects under other licenses, closed-source ones included. In return, if you distribute modified versions of this project's files, those files must stay under the MPL-2.0 and their source code must be available. New files you add on your own can use any license you prefer.
+**For developers:** the technical information is in [docs/](docs/development.en.md).

@@ -146,7 +146,7 @@ The `dashboard_storage` component (ESP32 only) keeps the configuration in its ow
 - Save failures show distinct messages: offline, `400` (invalid or over 4 KB), `500` (memory write error) and `404` (component missing).
 - The configuration saved by versions up to 0.36.0 (a 768-byte ESPHome preference) is not migrated: the project had not been distributed yet.
 
-Entity settings are saved with one-letter keys (`v`, `l`, `d`, `s`, `g`, `o`, `p`, `t`), which `mergeDashboardConfig` turns into the long names used in memory. `npm run test:native` compiles the component on the host against a simulated NVS and web server (`tests/native/`) and tests reading, saving and limits.
+Entity settings are saved with one-letter keys (`v` visible, `l` title, `d` subtitle, `s` size, `g` group, `o` order, `p` chart background, `t` top bar), which `mergeDashboardConfig` turns into the long names used in memory. `npm run test:native` compiles the component on the host against a simulated NVS and web server (`tests/native/`) and tests reading, saving and limits.
 
 ## Out of current scope
 
