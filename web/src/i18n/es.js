@@ -105,6 +105,7 @@ export const groupOther = "Otras entidades";
 
 // Edit mode (edit-mode.js, inline-text.js) and the menu of a tile.
 export const editMode = "Modo edición";
+export const appActions = "Interfaz";
 export const editDashboard = "Editar panel";
 export const undo = "Deshacer";
 export const exit = "Salir";

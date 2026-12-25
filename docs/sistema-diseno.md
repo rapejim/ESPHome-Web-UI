@@ -35,7 +35,7 @@ Un test comprueba el contraste WCAG AA del texto sobre las superficies en los do
 | Control de edición | `.edit-grip`, `.edit-eye`, `.edit-handle`, `.inline-tool` | Solo en el modo edición, en el ámbar de su barra (`--warn`) |
 | Menú contextual | `.context-menu` (`context-menu.js`) | Opciones de una tarjeta o de un elemento de la barra superior, en secciones (`menuSection()`) con título y separador |
 | Campo | `.input`, `.field` | Texto, números, fechas |
-| Píldora | `.metric`, `.connection`, `.theme-toggle` | Barra superior |
+| Píldora | `.metric`, `.connection`, `.theme-toggle` | Barra superior; los controles propios de la interfaz se agrupan en `.app-actions` |
 
 Los objetivos táctiles miden al menos 44 px (menos anchos el lápiz, restaurar y el ojo, que van junto a un texto u otro botón), el foco es visible y las animaciones respetan `prefers-reduced-motion`.
 

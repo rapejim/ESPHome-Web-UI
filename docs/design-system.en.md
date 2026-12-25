@@ -35,7 +35,7 @@ A test checks WCAG AA text contrast on the surfaces in both themes.
 | Edit control | `.edit-grip`, `.edit-eye`, `.edit-handle`, `.inline-tool` | Only in the edit mode, in the amber of its bar (`--warn`) |
 | Context menu | `.context-menu` (`context-menu.js`) | Options of a tile or a top bar item, in sections (`menuSection()`) with a heading and a divider |
 | Field | `.input`, `.field` | Text, numbers, dates |
-| Pill | `.metric`, `.connection`, `.theme-toggle` | Top bar |
+| Pill | `.metric`, `.connection`, `.theme-toggle` | Top bar; the interface's own controls are grouped in `.app-actions` |
 
 Touch targets are at least 44 px (narrower for the pencil, restore and the eye, which sit next to a text or another button), focus is visible and animations follow `prefers-reduced-motion`.
 

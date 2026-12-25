@@ -2822,8 +2822,13 @@
             { className: "topbar-actions" },
             // Device metrics and buttons (device-bar.js).
             deviceActions,
-            this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
-            this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…"))
+            // The interface's own: edit mode, theme and connection.
+            h(
+              "div",
+              { className: "app-actions", role: "group", "aria-label": "Interfaz" },
+              this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
+              this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, "Conectando…"))
+            )
           )
         ),
         this._nav = h(
@@ -2847,7 +2852,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.2"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.3"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));

@@ -4,7 +4,7 @@ Cambios de cada versión de ESPHome Web UI, contados para quien la usa. Las vers
 
 *Each version includes a summary in English.*
 
-## [1.1.2]
+## [1.1.3]
 
 Ahora puedes organizar el panel directamente sobre él, sin pasar por el formulario de Ajustes.
 
@@ -15,6 +15,7 @@ Ahora puedes organizar el panel directamente sobre él, sin pasar por el formula
 - **Deshacer paso a paso, Descartar y Guardar** en una barra propia. Nada se graba en el ESP hasta que guardas.
 - **Copiar el nombre o el valor** de una entidad con clic derecho o pulsación larga.
 - Los grupos «Configuración», «Diagnóstico» y «Otras entidades» también se pueden renombrar y ordenar.
+- En la barra superior, los botones de la interfaz (editar, tema y conexión) van juntos y separados de las entidades.
 
 ### Correcciones
 
@@ -51,5 +52,5 @@ Descarga `esphome-web-ui-v1.0.0.zip` y sigue la [Instalación rápida](https://g
 
 First stable version of ESPHome Web UI, a modern web interface that replaces ESPHome's `web_server` page and is served by the ESP32 itself. It supports the common ESPHome entities, adapts to any screen, can be customized from the browser, installs as an app and is available in Spanish and English. Download `esphome-web-ui-v1.0.0.zip` and follow the [Quick start](https://github.com/rapejim/ESPHome-Web-UI/wiki/Quick-start).
 
-[1.1.2]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.2
+[1.1.3]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.3
 [1.0.0]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.0.0

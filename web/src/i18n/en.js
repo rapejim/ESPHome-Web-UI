@@ -102,6 +102,7 @@ export const groupOther = "Other entities";
 
 // Edit mode (edit-mode.js, inline-text.js) and the menu of a tile.
 export const editMode = "Edit mode";
+export const appActions = "Interface";
 export const editDashboard = "Edit dashboard";
 export const undo = "Undo";
 export const exit = "Exit";

@@ -54,8 +54,10 @@ class ESPHomeWebUI extends HTMLElement {
         h("div", { className: "topbar-actions" },
           // Device metrics and buttons (device-bar.js).
           deviceActions,
-          this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
-          this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, T.connecting)))),
+          // The interface's own: edit mode, theme and connection.
+          h("div", { className: "app-actions", role: "group", "aria-label": T.appActions },
+            this._themeButton = h("button", { id: "theme-toggle", className: "theme-toggle", type: "button" }),
+            this._status = h("div", { id: "connection-status", className: "connection offline" }, h("span", { className: "connection-dot" }), h("span", null, T.connecting))))),
       this._nav = h("nav", { className: "nav", "aria-label": T.sections },
         view("all", T.navAll), this._navGroups = h("div", { className: "nav-groups" }), view("logs", T.navLogs), view("editor", T.navEditor)),
       h("main", { className: "content" },

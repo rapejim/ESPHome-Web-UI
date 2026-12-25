@@ -13,9 +13,10 @@ A walk through each part of the screen. The screenshots use the project's demo d
 - **Device name and subtitle.** By default, the ESPHome name (`friendly_name`); you can change them in the [[editor|Customize the dashboard]].
 - **Device metrics:** Wi-Fi signal, uptime, internal temperature… They appear on their own if the YAML has those sensors as diagnostic (see [[Add the UI to an existing device]]).
 - **Device buttons:** restart and safe mode. They ask for confirmation first.
-- **Pencil:** enters the [[edit mode|Customize the dashboard]], to move and rename things right on the dashboard.
-- **Theme:** switches between automatic (follows the system), light and dark. The choice is saved in that browser, not on the ESP.
-- **Connection status:** "Connected" in green while data arrives from the ESP. If the connection drops, it says "Disconnected", the cards are dimmed and cannot be used until it comes back; the interface reconnects on its own.
+- **Interface controls**, together in a capsule and apart from what belongs to the device:
+  - **Pencil:** enters the [[edit mode|Customize the dashboard]], to move and rename things right on the dashboard.
+  - **Theme:** switches between automatic (follows the system), light and dark. The choice is saved in that browser, not on the ESP.
+  - **Connection status:** "Connected" in green while data arrives from the ESP. If the connection drops, it says "Disconnected", the cards are dimmed and cannot be used until it comes back; the interface reconnects on its own.
 
 ## Group navigation
 
