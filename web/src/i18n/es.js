@@ -75,6 +75,7 @@ export const size = "Tamaño";
 export const order = "Orden";
 export const groupOrder = (name) => `Orden de ${name}`;
 export const esphomeGroup = "Grupo definido en el YAML de ESPHome (sorting_groups); su orden inicial es su sorting_weight. Un campo vacío vuelve al valor del YAML.";
+export const fixedGroup = "Grupo fijo de la interfaz: recibe las entidades según el YAML. Un campo vacío vuelve a su valor original.";
 export const spark = "Fondo con gráfica";
 export const topBar = "Barra superior";
 // Positions of the top bar switch: show, automatic, hide.
@@ -83,6 +84,7 @@ export const name = "Nombre";
 export const domains = "Dominios";
 export const remove = "Eliminar";
 export const bytesUsed = "Bytes ocupados";
+export const spaceShort = (percent) => `Usado: ${percent} %`;
 export const spaceUsed = (percent) => `Espacio usado: ${percent} %`;
 export const save = "Guardar cambios";
 export const discard = "Descartar";
@@ -101,6 +103,33 @@ export const groupControls = "Controles";
 export const groupConfig = "Configuración";
 export const groupDiagnostic = "Diagnóstico";
 export const groupOther = "Otras entidades";
+
+// Edit mode (edit-mode.js, inline-text.js) and the menu of a tile.
+export const editMode = "Modo edición";
+export const appActions = "Interfaz";
+export const editDashboard = "Editar panel";
+export const undo = "Deshacer";
+export const exit = "Salir";
+export const saveShort = "Guardar";
+export const noStorageShort = "Falta dashboard_storage: no se puede guardar";
+export const overLimit = (bytes, limit) => `Demasiados cambios: ${bytes} de ${limit} bytes`;
+export const moveTile = (name) => `Mover u opciones de ${name}`;
+export const moveGroup = (name) => `Mover grupo ${name}`;
+export const editText = (name) => `Editar ${name}`;
+export const restoreText = (name) => `Restaurar «${name}»`;
+export const confirmText = "Confirmar";
+export const cancelText = "Descartar texto";
+export const moveBefore = "Mover antes";
+export const moveAfter = "Mover después";
+export const topAdd = "Poner en la barra superior";
+export const topRemove = "Quitar de la barra superior";
+export const hide = "Ocultar";
+export const hideTile = (name) => `Ocultar ${name}`;
+export const showTile = (name) => `Mostrar ${name}`;
+export const copyName = "Copiar nombre";
+export const copyValue = (value) => `Copiar valor: ${value}`;
+export const copied = "✓ Copiado";
+export const copyFailed = "No se pudo copiar";
 
 // Device log (log-panel.js).
 export const logEmpty = "Los mensajes del dispositivo aparecerán aquí.";

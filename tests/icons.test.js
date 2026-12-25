@@ -10,10 +10,10 @@ const { iconFor, DOMAINS, CLASSES, OPTIONS, ALIASES } = require("../web/src/icon
 const { DEFAULT_CARDS, createDefaultESPHomeComponentRegistry } = require("../web/src/component-registry.js");
 const { clearTimers } = require("../web/src/draft.js");
 
-const ICON_BUDGET = 6144;
+const ICON_BUDGET = 6656;
 const entity = (domain, attributes = {}, state = null) => ({ id: `${domain}/x`, domain, name: "x", state, attributes });
 
-test("the icon set and its mapping stay within 6 KB minified", () => {
+test("the icon set and its mapping stay within 6.5 KB minified", () => {
   const result = esbuild.buildSync({ entryPoints: [path.join(__dirname, "../web/src/icon-map.js")], bundle: true, minify: true, format: "esm", target: "es2021", write: false });
   const size = result.outputFiles[0].contents.length;
   assert.ok(size <= ICON_BUDGET, `icons ${size} B > ${ICON_BUDGET} B`);

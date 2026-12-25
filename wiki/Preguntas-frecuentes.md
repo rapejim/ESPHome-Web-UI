@@ -24,7 +24,7 @@ No se ha probado. La interfaz debería cargar, pero no podrías guardar la perso
 
 ## ¿Cuánta memoria ocupa?
 
-Unos 32 KB de flash, más un máximo de 4 KB para tu personalización.
+Unos 39 KB de flash, más un máximo de 4 KB para tu personalización.
 
 ## ¿Guarda historial?
 

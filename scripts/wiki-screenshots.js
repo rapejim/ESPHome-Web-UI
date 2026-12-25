@@ -99,6 +99,12 @@ async function main() {
     let page = await open(browser, 4180, { width: 1280, height: 800 });
     await shot(page, "dashboard-laptop-light.png");
     await shot(page, "top-bar.png", { clip: { x: 200, y: 0, width: 1080, height: 140 } });
+    // Edit mode, with the first group being renamed.
+    await page.locator(".topbar-actions [aria-pressed]").click();
+    await page.locator(".section-head .inline-tool").first().click();
+    await page.waitForTimeout(200);
+    await shot(page, "edit-mode.png");
+    await page.locator(".edit-bar > button:enabled").first().click();
     await openEditor(page);
     const editor = page.locator(".dashboard-editor");
     await editor.scrollIntoViewIfNeeded();

@@ -127,4 +127,6 @@ An incompatible change to any of them raises the major version. A new feature ra
 
 To rehearse the publication, use a tag with a suffix, such as `vX.Y.Z-rc.1`: it is published as a pre-release and does not show as the latest one. `node scripts/release.js` creates the ZIP and the notes in `build/` without publishing anything.
 
+To let others try a feature before merging it, publish a beta from the branch of its PR: use `X.Y.Z-beta.N` as the version in `package.json` and `CHANGELOG.md`, so that the footer of the interface shows it, and push the tag `vX.Y.Z-beta.N` on the last commit of the branch. Remove the suffix before merging the PR.
+
 In PRs, CI checks `CHANGELOG.md` and creates the ZIP. Release only runs if the PR changes `release.yml` or `scripts/release.js`: it compiles the examples from the ZIP, but does not publish.

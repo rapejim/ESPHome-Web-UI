@@ -33,7 +33,7 @@ La interfaz también se puede instalar como app. Cómo hacerlo en cada plataform
 
 ## Memoria
 
-- **Flash:** unos 32 KB (ESPHome guarda la interfaz comprimida).
+- **Flash:** unos 39 KB (ESPHome guarda la interfaz comprimida).
 - **Personalización guardada:** hasta 4 KB en la memoria del ESP, suficiente para personalizar entre 20 y 40 entidades. El editor muestra cuánto llevas usado.
 - **Historial:** el ESP no guarda historial. Las gráficas de fondo de las tarjetas se dibujan en el navegador desde que abres la página.
 

@@ -17,7 +17,10 @@ h1 { margin-bottom: 4px; font-size: clamp(1.6rem, 6vw, 2.8rem); letter-spacing: 
 .subtitle { color: var(--fg-4); font-size: .88rem; }
 .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .connection, .theme-toggle, .metric { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); color: var(--fg-3); font: inherit; font-size: .75rem; white-space: nowrap; }
-.connection { border-color: var(--bd); }
+/* The interface's own controls share a capsule, apart from the entities. */
+.app-actions { display: flex; margin-left: 8px; border: 1px solid var(--bd-2); border-radius: var(--r-pill); background: var(--sf-2); }
+.app-actions > * { min-height: 34px; border: 0; }
+.app-actions > * + *::before { align-self: center; height: 16px; margin-left: -12px; margin-right: 4px; border-left: 1px solid var(--bd-2); content: ""; }
 .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
 .online .connection-dot { background: var(--ok); box-shadow: 0 0 12px var(--ok-glow); }
 .theme-toggle, button.metric { background: none; cursor: pointer; }
@@ -32,7 +35,8 @@ h1 { margin-bottom: 4px; font-size: clamp(1.6rem, 6vw, 2.8rem); letter-spacing: 
 .off, [data-view="editor"] #dashboard-sections, :is([data-view="group"], [data-view="logs"]) dashboard-editor, :is([data-view="group"], [data-view="editor"]) .logs-section { display: none; }
 
 .section { margin-bottom: 26px; }
-h2 { margin-bottom: 14px; font-size: 1.2rem; letter-spacing: -.025em; }
+.section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+h2 { font-size: 1.2rem; letter-spacing: -.025em; }
 /* Tiles flow in equal columns and rows: a CxR size spans C columns and R
    rows. A row grows when a tile needs more room, and every tile in it takes
    the same height. Phones show three 1x1 tiles per row and wide tiles take

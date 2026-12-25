@@ -4,6 +4,34 @@
 
 The interface works without any setup, but you can change names, groups, order and sizes from the browser, without touching the YAML or recompiling. Changes are saved in the ESP's memory.
 
+There are two ways, and they share the same changes:
+
+- **Edit mode:** move, hide and rename things right on the dashboard.
+- **Settings editor:** every option in a form, including creating groups and resetting.
+
+## Edit mode
+
+Click the **pencil** in the top bar. An amber bar appears at the top and, while it is there, cards do not send commands: you can move them without switching anything by accident.
+
+<img src="https://raw.githubusercontent.com/wiki/rapejim/ESPHome-Web-UI/images/en/edit-mode.png" alt="Dashboard in edit mode, with the amber bar and the edit controls" width="720">
+
+- **Move a card:** drag it by the four-arrow icon, with a finger too. You can take it to another group that accepts its type or, for a sensor or a button, to the top bar.
+- **Hide or show a card:** click the eye next to the move icon. Hidden cards are shown dimmed and with a crossed-out eye, so you can bring them back.
+- **Card options:** click the move icon, or right-click, to move it without dragging, change its group or size, and add it to or remove it from the top bar.
+- **Move a group:** drag it by the three lines before its name, or use the up and down arrow keys.
+- **Change a name:** click the pencil next to the name of a card, a group or the device, and confirm with ✔ or discard with ✖. Descriptions are edited the same way if they already exist; to add a new one, use Settings.
+- **Restore a name:** if it was changed, an icon next to the pencil brings the original back.
+
+On the amber bar:
+
+- **Undo** reverts the changes one by one, from the last to the first.
+- **Discard** reverts them all and leaves. If you changed nothing, the button says **Exit**.
+- **Save** writes them to the ESP and leaves.
+
+## Copy the name or the value
+
+Outside the edit mode, right-click a card (or press and hold it on a phone) to copy its name or its value, or to enter the edit mode.
+
 ## Open the editor
 
 Click **Settings** in the navigation, or **Configure dashboard** at the bottom of the page.
@@ -46,19 +74,20 @@ Expand **Groups** to organise them:
 - **Rename** and **sort:** change each group's name or order number.
 - **Delete:** its entities go back to their default group.
 - **Accepted types:** tick or untick types to decide which entities can go in it.
+- **Fixed groups:** "Configuration", "Diagnostic" and "Other entities" can be renamed and sorted, but not deleted.
 - **YAML groups:** with `web_server` version 3, the groups in `sorting_groups` appear here with their name and order already filled in. You can rename them, reorder them and move any entity to them. Leaving a field empty goes back to the YAML value (see [[Add the UI to an existing device]]).
 
 ## Save, discard and reset
 
 - **Save changes** writes them to the ESP. They survive restarts, power cuts and firmware updates, and they are the same from any browser or phone.
-- **Discard** (or closing the editor without saving) goes back to what was last saved.
+- **Discard** (or closing the editor without saving) goes back to what was last saved. In the edit mode, closing the editor discards nothing: you decide in the bar at the top.
 - **Reset** removes every customization and goes back to the factory configuration: the one in the firmware, with the YAML groups and order if you have them. It asks for confirmation.
 
 The light or dark theme and the position of the back-to-top button are not saved on the ESP but in each browser.
 
 ## Available space
 
-The ESP sets aside 4 KB for customizations, enough to adjust 20 to 40 entities. The editor footer shows the **Space used** as a percentage; the ⓘ button gives the exact bytes. At the limit, the editor does not let you save.
+The ESP sets aside 4 KB for customizations, enough to adjust 20 to 40 entities. The editor footer and the bar of the edit mode show the **Space used** as a percentage; the ⓘ button gives the exact bytes. Above the limit, you cannot save.
 
 To free up space:
 

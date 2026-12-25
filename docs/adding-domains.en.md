@@ -103,7 +103,7 @@ The registry supports a `*` component as fallback for domains without a dedicate
 
 Every tile shows an SVG icon from `web/src/icons.js` (24×24 paths drawn with `currentColor`; names follow Material Design Icons). `web/src/icon-map.js` picks it, from the most to the least specific: the ESPHome `icon` attribute (`mdi:<name>`) when the drawing is in the set, the `device_class` (with an "open" variant for doors, windows, garages and locks), the climate mode, the domain and finally a generic icon. A new domain only needs an entry in `DOMAINS`.
 
-To add an icon, draw it in `icons.js` and add its name to the mapping (`DOMAINS`, a `device_class` list in `CLASSES`, `OPTIONS` or `ALIASES`). The set and its mapping must stay within 6 KB minified; `tests/icons.test.js` checks it in CI.
+To add an icon, draw it in `icons.js` and add its name to the mapping (`DOMAINS`, a `device_class` list in `CLASSES`, `OPTIONS` or `ALIASES`). The set and its mapping must stay within 6.5 KB minified; `tests/icons.test.js` checks it in CI.
 
 ### 5. Integrate the bundle
 

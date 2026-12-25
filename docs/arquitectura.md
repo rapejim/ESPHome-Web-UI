@@ -61,13 +61,14 @@ Los componentes no abren SSE, no construyen rutas REST y no dependen de la placa
 Todos los dominios se construyen con las mismas piezas:
 
 - `dom.js`: `h(tag, props, ...children)` crea elementos (el texto siempre entra como nodo de texto, nunca como HTML) y `svg(paths)` dibuja iconos con `currentColor`. Ningún módulo usa `innerHTML`.
-- `icons.js` e `icon-map.js`: conjunto de iconos SVG (nombres de Material Design Icons, ≤ 6 KB con el mapeo) y elección del icono por atributo `icon`, `device_class`, estado, modo y dominio. `tile.js` lo redibuja solo cuando cambia.
+- `icons.js` e `icon-map.js`: conjunto de iconos SVG (nombres de Material Design Icons, ≤ 6,5 KB con el mapeo) y elección del icono por atributo `icon`, `device_class`, estado, modo y dominio. `tile.js` lo redibuja solo cuando cambia.
 - `tile.js`: anatomía común. `createTile()` crea la cabecera (icono arriba a la izquierda y acción principal a la derecha), el valor grande con unidad pequeña, el nombre, el estado secundario y el cuerpo de controles; `setTile()` los actualiza, marca la tile como activa (`.on`, tinte `--tint`) y fija su tamaño en `data-size` (`1x1`, `2x1`, `2x2` o `2x3`).
 - Tendencia (`setTrend()` en `tile.js`): los tiles de `sensor` y `number` guardan en la propia tarjeta las últimas 60 muestras (como mucho una por segundo) y las dibujan como sparkline SVG de fondo. Los datos se liberan con la tarjeta o al desactivar la tendencia (global `sparklines` o por entidad `spark: false`).
 - `device-bar.js`: barra superior con métricas del dispositivo (sensores de diagnóstico de temperatura, señal WiFi y tiempo activo) y botones del dispositivo (categoría config o `device_class: restart`), que siempre piden confirmación. La elección por defecto la hace `isTopEntity()` en `dashboard-config.js`; el editor la cambia con `top`.
 - `log-panel.js`: panel de registro con resumen de una línea, filtros por nivel (atributo `data-hide`, sin reconstruir líneas), pausa y límite de 250 líneas, también para las pendientes en pausa.
 - `app-meta.js`: metadatos para instalar la interfaz como app, creados en el navegador: manifiesto como URL `data:` con el nombre del dispositivo, icono PNG dibujado en canvas a partir del icono `home`, `theme-color` según el tema y etiquetas de Apple. Ver [instalar-app.md](instalar-app.md).
 - `to-top.js`: botón flotante «Volver arriba», visible tras bajar 600 px; se arrastra al borde izquierdo o derecho y el lado se guarda en `localStorage`.
+- `edit-mode.js`: modo edición del panel y menú contextual de las tarjetas (ver «Modo edición»). Usa `inline-text.js` (textos que se editan en el sitio, con lápiz y restaurar), `context-menu.js` (menú flotante accesible) y `clipboard.js` (copiar, también por HTTP). `space-used.js` es el indicador de espacio usado, compartido con el editor.
 - `controls.js`: botón, toggle grande (`role="switch"`), slider con burbujas de valor, mínimo y máximo, campo numérico y utilidades numéricas.
 - `option-control.js`: selector desplegable accesible con chips.
 - `draft.js`: temporizadores por tile (`later`) y borradores (`hold`/`pick`) que mantienen en pantalla lo que el usuario acaba de enviar hasta que el dispositivo lo confirma.
@@ -97,6 +98,16 @@ Compartir una primitiva no implica compartir semántica de dominio: cada compone
 La navegación es el único JS de layout. `_setView()` acepta `all`, `g:<grupo>`, `logs` o `editor`, escribe `data-view` en `.shell` y marca con `.off` los grupos que no están en vista; el CSS oculta lo demás. Plegado, el registro muestra el último mensaje en una línea. `#device-actions` queda reservado para las acciones del dispositivo.
 
 La configuración declarativa y el editor visual se encuentran en `dashboard-config.js` y `dashboard-editor.js`. Los ajustes persistidos se guardan en NVS a través del endpoint `/dashboard-config`.
+
+### Modo edición — `web/src/edit-mode.js`
+
+Permite mover, ocultar, cambiar de tamaño y renombrar sobre el propio panel. No tiene estado propio de configuración: cada cambio se aplica con `_previewDashboardConfig()`, el mismo borrador del editor, y se guarda con `_saveDashboardConfig()` en una sola escritura.
+
+- Tras dibujar cada tarjeta, grupo o cabecera, la aplicación llama a `decorateTile()`, `decorateGroup()` o `decorateHeader()`, que añaden o quitan los controles de edición. Los hijos de la tarjeta quedan `inert`, así que no envían órdenes.
+- El arrastre usa eventos de puntero escuchados en `document`: mover el elemento en el DOM anularía `setPointerCapture`. Mientras dura (`dragging`), `_renderEntity()` actualiza los valores pero no recoloca nada.
+- El orden se guarda solo hasta la última tarjeta que lo necesita. Las tarjetas sin orden siguen el de llegada desde el dispositivo.
+- «Deshacer» guarda el borrador anterior a cada cambio desde que se entró en el modo. `sync()` detecta los cambios hechos desde el editor: varios seguidos cuentan como un paso. Plegar el editor no descarta el borrador mientras el modo está activo.
+- Safari en iOS no emite `contextmenu`: una pulsación larga abre el menú. `navigator.clipboard` solo existe con HTTPS o en localhost, y por HTTP se usa `execCommand("copy")`.
 
 ### 6. Presentación — `web/styles/`
 
@@ -146,6 +157,8 @@ El componente `dashboard_storage` (solo ESP32) guarda la configuración en su pr
 - Si `GET /dashboard-config` responde `404`, o la conexión se cierra sin respuesta mientras el flujo de eventos está activo (tras un reintento), el firmware no incluye el componente (se olvidó en el YAML o la placa no es ESP32). Es lo que hace el propio `web_server` con una ruta desconocida: las versiones recientes o con `captive_portal` responden `404` y las demás cierran la conexión. La interfaz abre entonces el editor solo en vista previa, con un aviso y «Guardar» y «Restablecer» desactivados. `npm run dev -- --no-storage` simula este caso.
 - Los fallos al guardar muestran mensajes distintos: sin conexión, `400` (no válida o más de 4 KB), `500` (error al escribir en la memoria) y `404` (componente ausente).
 - La configuración que guardaban las versiones hasta la 0.36.0 (preferencia de ESPHome de 768 bytes) no se migra: el proyecto aún no se había distribuido.
+
+Los cambios en grupos que no están en `groups` se guardan en `sortingGroups` (título y orden): los del YAML por su nombre y los fijos con `#` y su identificador (`#config`, `#diagnostic`, `#other`).
 
 Los ajustes de cada entidad se guardan con claves de una letra (`v` visible, `l` título, `d` subtítulo, `s` tamaño, `g` grupo, `o` orden, `p` fondo con gráfica, `t` barra superior), que `mergeDashboardConfig` traduce a los nombres largos usados en memoria. `npm run test:native` compila el componente en el host contra un NVS y un servidor simulados (`tests/native/`) y prueba lectura, guardado y límites.
 

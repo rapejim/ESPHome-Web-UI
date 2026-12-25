@@ -62,13 +62,14 @@ Components do not open SSE connections, build REST routes or depend on the board
 Shared modules decouple interaction patterns from domains:
 
 - `dom.js`: `h(tag, props, ...children)` builds elements (text always becomes a text node, never HTML) and `svg(paths)` draws `currentColor` icons. No module uses `innerHTML`.
-- `icons.js` and `icon-map.js`: SVG icon set (Material Design Icons names, ≤ 6 KB with the mapping) and icon choice from the `icon` attribute, `device_class`, state, mode and domain. `tile.js` redraws it only when it changes.
+- `icons.js` and `icon-map.js`: SVG icon set (Material Design Icons names, ≤ 6.5 KB with the mapping) and icon choice from the `icon` attribute, `device_class`, state, mode and domain. `tile.js` redraws it only when it changes.
 - `tile.js`: common anatomy. `createTile()` builds the head (icon top left, main action top right), the big value with a small unit, the name, the secondary state and the controls body; `setTile()` updates them, marks the tile active (`.on`, `--tint`) and sets its size in `data-size` (`1x1`, `2x1`, `2x2` or `2x3`, overridable per entity in the editor).
 - Trend (`setTrend()` in `tile.js`): `sensor` and `number` tiles keep the last 60 samples on the card itself (at most one per second) and draw them as a background SVG sparkline. The samples are freed with the card or when the trend is turned off (global `sparklines` or per entity `spark: false`).
 - `device-bar.js`: top bar with device metrics (diagnostic temperature, WiFi signal and uptime sensors) and device buttons (config category or `device_class: restart`), which always ask for confirmation. `isTopEntity()` in `dashboard-config.js` makes the default choice; the editor overrides it with `top`.
 - `log-panel.js`: log panel with a one-line summary, level filters (`data-hide` attribute, no lines rebuilt), pause and a 250-line limit, which also applies to lines held while paused.
 - `app-meta.js`: metadata to install the interface as an app, built in the browser: manifest as a `data:` URL with the device name, PNG icon drawn on a canvas from the `home` icon, `theme-color` following the theme and Apple tags. See [install-app.en.md](install-app.en.md).
 - `to-top.js`: floating "back to top" button, shown after scrolling 600 px down; it can be dragged to the left or right edge and the side is kept in `localStorage`.
+- `edit-mode.js`: edit mode of the dashboard and context menu of the tiles (see "Edit mode"). It uses `inline-text.js` (texts edited in place, with a pencil and restore), `context-menu.js` (accessible floating menu) and `clipboard.js` (copying, over HTTP too). `space-used.js` is the indicator of the space used, shared with the editor.
 - `controls.js`: button, large toggle (`role="switch"`), slider with value/min/max bubbles, number field and numeric helpers.
 - `draft.js`: per-tile timers (`later`) and drafts (`hold`/`pick`) that keep what the user just sent on screen until the device confirms it.
 - `option-control.js`: accessible drop-down selector with chips.
@@ -96,6 +97,16 @@ Sharing a primitive does not mean sharing domain semantics: each component retai
 Navigation is the only layout JS. `_setView()` takes `all`, `g:<group>`, `logs` or `editor`, writes `data-view` on `.shell` and marks groups out of view with `.off`; CSS hides the rest. Collapsed, the log shows its latest message on one line. `#device-actions` is reserved for device actions.
 
 Declarative configuration and the visual editor live in `dashboard-config.js` and `dashboard-editor.js`. Persisted settings are stored in NVS through the `/dashboard-config` endpoint.
+
+### Edit mode — `web/src/edit-mode.js`
+
+Moves, hides, resizes and renames on the dashboard itself. It keeps no configuration of its own: every change is applied with `_previewDashboardConfig()`, the same draft the editor uses, and saved with `_saveDashboardConfig()` in a single write.
+
+- After drawing each tile, group or header, the application calls `decorateTile()`, `decorateGroup()` or `decorateHeader()`, which add or remove the edit controls. The children of the tile are `inert`, so they send no commands.
+- Dragging uses pointer events listened to on `document`: moving the element in the DOM would cancel `setPointerCapture`. While it lasts (`dragging`), `_renderEntity()` updates values but does not reposition anything.
+- The order is saved only up to the last tile that needs one. Tiles without an order follow the one in which the device sent them.
+- "Undo" keeps the draft before each change since the mode was entered. `sync()` detects the changes made in the editor: a run of them counts as one step. Closing the editor does not drop the draft while the mode is on.
+- Safari on iOS sends no `contextmenu`: a long press opens the menu. `navigator.clipboard` only exists over HTTPS or on localhost; over HTTP, `execCommand("copy")` is used.
 
 ### 6. Presentation — `web/styles/`
 
@@ -145,6 +156,8 @@ The `dashboard_storage` component (ESP32 only) keeps the configuration in its ow
 - If `GET /dashboard-config` answers `404`, or the connection closes without a reply while the event stream is up (after one retry), the firmware lacks the component (left out of the YAML, or the board is not an ESP32). That is what the `web_server` itself does with an unknown path: recent versions or `captive_portal` answer `404`, others close the connection. The UI then opens the editor in preview only, with a notice and “Save changes” and “Reset” disabled. `npm run dev -- --no-storage` simulates this case.
 - Save failures show distinct messages: offline, `400` (invalid or over 4 KB), `500` (memory write error) and `404` (component missing).
 - The configuration saved by versions up to 0.36.0 (a 768-byte ESPHome preference) is not migrated: the project had not been distributed yet.
+
+Changes to groups that are not in `groups` are saved in `sortingGroups` (title and order): the YAML ones by name and the fixed ones with `#` and their id (`#config`, `#diagnostic`, `#other`).
 
 Entity settings are saved with one-letter keys (`v` visible, `l` title, `d` subtitle, `s` size, `g` group, `o` order, `p` chart background, `t` top bar), which `mergeDashboardConfig` turns into the long names used in memory. `npm run test:native` compiles the component on the host against a simulated NVS and web server (`tests/native/`) and tests reading, saving and limits.
 
