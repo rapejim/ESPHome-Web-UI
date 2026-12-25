@@ -5,8 +5,8 @@ external_components:
 
 esphome:
   name: esphome-web-ui-c6-poc
-  friendly_name: ESPHome Web UI C6 PoC
-  comment: Minimal proof of concept for an ESP32-C6 Super Mini
+  friendly_name: ESPHome Web UI C6
+  comment: ESPHome Web UI example for an ESP32-C6 Super Mini
 
 esp32:
   board: esp32-c6-devkitc-1

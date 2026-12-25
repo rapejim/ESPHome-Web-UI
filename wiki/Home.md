@@ -32,7 +32,7 @@ Una interfaz web moderna para tus dispositivos ESPHome. Sustituye a la página q
 
 ## Estado del proyecto
 
-El proyecto avanza hacia su primera versión estable (1.0). Funciona en placas ESP32 reales y se prueba automáticamente en cada cambio. La versión instalada aparece en el pie de la interfaz.
+La [versión 1.0](https://github.com/rapejim/ESPHome-Web-UI/releases) es la primera estable. Funciona en placas ESP32 reales y se prueba automáticamente en cada cambio. La versión instalada aparece en el pie de la interfaz.
 
 Si encuentras un fallo o tienes una idea, [abre una issue](https://github.com/rapejim/ESPHome-Web-UI/issues).
 

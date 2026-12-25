@@ -4,7 +4,7 @@
 
 Si ya tienes un ESP32 con su YAML y solo quieres cambiar su página web, añade los bloques de esta página. No hay que tocar tus sensores ni tus automatizaciones, y la conexión con Home Assistant sigue igual.
 
-Antes, copia las carpetas `web/dist/` y `components/` del proyecto junto a tu YAML, como se explica en [[Instalación rápida]]. En estos bloques están en una carpeta `esphome-web-ui/` al lado del YAML; cambia las rutas si las pones en otro sitio.
+Antes, descarga el ZIP de la [última versión](https://github.com/rapejim/ESPHome-Web-UI/releases/latest) y descomprímelo junto a tu YAML, como se explica en [[Instalación rápida]]. Los bloques usan la carpeta `esphome-web-ui/` que se crea al lado del YAML; cambia las rutas si la pones en otro sitio.
 
 ## Bloques que hay que añadir
 

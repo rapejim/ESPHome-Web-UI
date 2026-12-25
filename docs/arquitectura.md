@@ -4,7 +4,7 @@
 
 ## Propósito y alcance
 
-Este documento describe la arquitectura implementada en la PoC tras las fases de consolidación 1–6. Es una descripción del código actual, no una arquitectura futura. La guía práctica para añadir un dominio está en [Incorporar un nuevo dominio](adding-domains.md).
+Este documento describe la arquitectura implementada. Es una descripción del código actual, no una arquitectura futura. La guía práctica para añadir un dominio está en [Incorporar un nuevo dominio](adding-domains.md).
 
 ## Restricciones y decisiones
 
@@ -154,4 +154,3 @@ Los ajustes de cada entidad se guardan con claves de una letra (`v` visible, `l`
 - Implementación específica de todos los dominios ESPHome y de todas las capacidades de cada plataforma.
 - HTTPS y autenticación propia.
 - Home Assistant como backend.
-- Publicación estable.

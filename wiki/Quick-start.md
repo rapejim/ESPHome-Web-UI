@@ -8,13 +8,7 @@ You need an ESP32 board, a USB cable and ESPHome: the ESPHome Dashboard or the H
 
 ## 1. Download the project
 
-Download the ZIP with the **Code → Download ZIP** button of the [repository](https://github.com/rapejim/ESPHome-Web-UI) and unzip it, or clone it with Git:
-
-```bash
-git clone https://github.com/rapejim/ESPHome-Web-UI.git
-```
-
-The interface only needs two folders:
+Download `esphome-web-ui-vX.Y.Z.zip` from the [latest version](https://github.com/rapejim/ESPHome-Web-UI/releases/latest) and unzip it. This creates the `esphome-web-ui/` folder with the examples (`examples/`) and the two folders the interface needs:
 
 | Folder | What for |
 | --- | --- |
@@ -49,7 +43,7 @@ Choose the way you use ESPHome.
 
 The Dashboard only lists the YAML files that sit directly in its configuration folder (`/config/esphome/` in Home Assistant), so the project has to be copied there and the example's paths adjusted.
 
-1. Copy the project to `/config/esphome/esphome-web-ui/`, for example with the File editor, Samba or Studio Code Server add-ons. The `web/dist/` and `components/` folders are enough:
+1. Copy the `esphome-web-ui/` folder from the ZIP into `/config/esphome/`, for example with the File editor, Samba or Studio Code Server add-ons. The `web/dist/` and `components/` folders are enough:
 
    ```text
    /config/esphome/
@@ -83,7 +77,7 @@ The Dashboard only lists the YAML files that sit directly in its configuration f
 
 ### With the command line
 
-From the project's root folder, with the board plugged in over USB:
+From the `esphome-web-ui/` folder, with the board plugged in over USB:
 
 ```bash
 esphome run examples/esp32-basic.yaml
