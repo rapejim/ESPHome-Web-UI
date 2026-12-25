@@ -3,14 +3,14 @@
   "files": {
     "web/dist/ui.min.es.js": {
       "raw": 90112,
-      "gzip": 32768
+      "gzip": 33280
     },
     "web/dist/ui.min.en.js": {
       "raw": 90112,
-      "gzip": 32768
+      "gzip": 33280
     },
     "web/dist/ui.min.css": {
-      "raw": 27648,
+      "raw": 28160,
       "gzip": 7168
     }
   }

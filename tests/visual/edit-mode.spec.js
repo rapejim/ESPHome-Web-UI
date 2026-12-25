@@ -90,6 +90,13 @@ test("a tile is dragged, undone, saved in one write and kept after a reload", as
   await enter(page);
   await expect(barButton(page, "Guardar")).toBeDisabled();
   await expect(barButton(page, "Deshacer")).toBeDisabled();
+  // Space used, with the bytes in a tooltip.
+  await expect(bar(page).getByText(/^(Espacio usado|Usado): 1 %$/).filter({ visible: true })).toHaveCount(1);
+  await barButton(page, "Bytes ocupados").click();
+  await expect(bar(page).getByRole("tooltip")).toHaveText(/^\d+ \/ 4096 bytes$/);
+  await expect(bar(page).getByRole("tooltip")).toBeInViewport({ ratio: 1 });
+  await barButton(page, "Bytes ocupados").press("Escape");
+  await expect(bar(page).getByRole("tooltip")).toBeHidden();
   await expect(barButton(page, "Salir")).toBeEnabled();
   await group(page, "controls").scrollIntoViewIfNeeded();
   const drag = async () => {
@@ -420,6 +427,7 @@ test("changes that do not fit in the device cannot be saved", async ({ page }, t
   }
   await expect(barButton(page, "Guardar")).toBeDisabled();
   await expect(bar(page).getByRole("status")).toHaveText(/Demasiados cambios: \d+ de 4096 bytes/);
+  await expect(bar(page).getByText(/^Espacio usado: 10[1-9] %$/)).toBeVisible();
   await barButton(page, "Deshacer").click();
   await expect(barButton(page, "Guardar")).toBeEnabled();
   expect(log.errors).toEqual([]);

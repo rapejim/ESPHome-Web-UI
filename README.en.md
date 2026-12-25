@@ -20,7 +20,7 @@ A modern web interface for your ESPHome devices. It replaces the page that comes
 - 🔎 **Works with no setup.** It discovers the device's entities and gives each one its card, icon and color.
 - 🎨 **Customizable from the browser.** Change names, groups, order and sizes without touching the YAML; they are saved on the ESP.
 - 📈 **More at a glance.** Sensor trends, device metrics and a real-time log.
-- 🪶 **Lightweight.** It takes about 38 KB of flash memory.
+- 🪶 **Lightweight.** It takes about 39 KB of flash memory.
 
 It is available in Spanish and English. You choose the language when compiling.
 

@@ -11,6 +11,7 @@ import { createContextMenu, menuItem, menuSection } from "./context-menu.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
 import { createInlineTexts } from "./inline-text.js";
+import { createSpaceUsed } from "./space-used.js";
 import * as T from "./i18n/index.js";
 
 // Domains with a top bar version (device-bar.js).
@@ -35,12 +36,13 @@ function createEditMode(app) {
   const texts = createInlineTexts(() => refresh());
 
   // ---- Bar and changes ----
+  const space = createSpaceUsed("edit-space", "edit-space-tip");
   const status = h("span", { className: "edit-status", role: "status" });
   const undoButton = h("button", { type: "button", title: T.undo, "aria-label": T.undo, onclick: () => { typing = false; commit(steps.pop()); refresh(); } }, icon("undo"), h("span", null, T.undo));
   const discardButton = h("button", { type: "button", onclick: () => leave() });
   const saveButton = h("button", { type: "button", onclick: () => save() }, T.saveShort);
   const toolbar = h("div", { className: "edit-bar", role: "region", "aria-label": T.editMode, hidden: true },
-    icon("pencil"), h("strong", null, T.editMode), status, undoButton, discardButton, saveButton);
+    icon("pencil"), h("div", { className: "edit-title" }, h("strong", null, T.editMode), space.element), status, undoButton, discardButton, saveButton);
   const button = h("button", { type: "button", className: "metric", title: T.editDashboard, "aria-label": T.editDashboard, "aria-pressed": "false", onclick: () => active ? leave() : toggle(true) }, icon("pencil"));
 
   const serialize = (config) => serializeDashboardConfig(config, app.getEntities());
@@ -49,7 +51,7 @@ function createEditMode(app) {
     if (!active) return;
     const draft = serialize(app.getConfig()), bytes = configBytes(draft), busy = texts.editing || saving;
     const dirty = JSON.stringify(draft) !== JSON.stringify(serialize(app.getSavedConfig()));
-    const problem = !app.canSave() ? T.noStorageShort : bytes > CONFIG_LIMIT ? T.overLimit(bytes, CONFIG_LIMIT) : "";
+    const fits = space.set(bytes), problem = !app.canSave() ? T.noStorageShort : !fits ? T.overLimit(bytes, CONFIG_LIMIT) : "";
     status.textContent = message || problem;
     undoButton.disabled = !steps.length || busy;
     saveButton.disabled = !dirty || !!problem || busy;

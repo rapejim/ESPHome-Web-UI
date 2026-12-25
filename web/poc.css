@@ -394,6 +394,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .editor-footer .danger { order: 1; }
 .editor-status:empty { display: none; }
 .editor-size.over-limit { color: var(--err-2); }
+.space-short { display: none; }
 .info-wrap { position: relative; }
 .info { width: 16px; height: 16px; margin: 0 4px; padding: 0; border: 1.5px solid; border-radius: 50%; background: none; color: inherit; font: 700 .6rem/1 var(--font); cursor: pointer; }
 .tip { position: absolute; bottom: 150%; left: 50%; z-index: 1; translate: -50%; padding: 4px 8px; border: 1px solid var(--bd-2); border-radius: var(--r-md); background: var(--sf-2); color: var(--fg); white-space: nowrap; box-shadow: var(--shadow); }
@@ -413,13 +414,15 @@ svg .fill { fill: currentColor; stroke: none; }
    exists in this mode takes the amber of its bar. */
 .edit-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left)); background: var(--warn); color: var(--on-ac); box-shadow: var(--shadow); }
 .edit-status { flex: 1; min-width: 0; font-size: .78rem; text-align: right; }
-.edit-bar strong { white-space: nowrap; }
+.edit-title { display: flex; align-items: baseline; gap: 0 14px; white-space: nowrap; }
+.edit-space { font-size: .78rem; }
+.edit-bar .tip { top: 150%; bottom: auto; }
 .edit-status:empty { margin-left: -8px; }
 .edit-bar svg { flex: none; width: 18px; height: 18px; }
-.edit-bar button { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid; border-radius: var(--r-md); background: none; color: inherit; font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; }
-.edit-bar button:last-child { border-color: transparent; background: var(--on-ac); color: var(--warn-2); }
-.edit-bar button:disabled { opacity: .5; cursor: default; }
-.edit-bar button:focus-visible { outline-color: currentColor; }
+.edit-bar > button { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid; border-radius: var(--r-md); background: none; color: inherit; font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; }
+.edit-bar > button:last-child { border-color: transparent; background: var(--on-ac); color: var(--warn-2); }
+.edit-bar > button:disabled { opacity: .5; cursor: default; }
+.edit-bar > button:focus-visible { outline-color: currentColor; }
 [data-editing] .nav { top: 56px; }
 [data-editing] .tile { outline: 1px dashed var(--bd-2); outline-offset: 2px; }
 [data-editing] .tile-head > :not(.tile-icon) { visibility: hidden; }
@@ -479,8 +482,10 @@ svg .fill { fill: currentColor; stroke: none; }
 @media (max-width: 699px) { [data-editing] [data-size="1x1"] .tile-icon { visibility: hidden; } }
 @media (max-width: 599px) {
   .edit-bar { flex-wrap: wrap; }
-  .edit-bar button { padding: 0 11px; }
-  .edit-bar button span { display: none; }
+  .edit-bar > button { padding: 0 11px; }
+  .edit-bar > button span, .edit-space .space-full { display: none; }
+  .edit-title { flex-direction: column; }
+  .edit-space .space-short { display: inline; }
   .edit-status:not(:empty) { flex-basis: 100%; order: 1; text-align: left; }
 }
 @media (min-width: 600px) {

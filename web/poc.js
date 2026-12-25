@@ -182,6 +182,7 @@
   var badComponent = (domain) => `El componente "${domain}" debe implementar create(), update() y dispose().`;
   var groupOrder = (name) => `Orden de ${name}`;
   var topChoices = ["Sí", "Auto", "No"];
+  var spaceShort = (percent3) => `Usado: ${percent3} %`;
   var spaceUsed = (percent3) => `Espacio usado: ${percent3} %`;
   var overLimit = (bytes, limit) => `Demasiados cambios: ${bytes} de ${limit} bytes`;
   var moveTile = (name) => `Mover u opciones de ${name}`;
@@ -1266,6 +1267,44 @@
     return saved;
   }
 
+  // web/src/space-used.js
+  function createSpaceUsed(className, id) {
+    const full = h("span", { className: "space-full" }), short = h("span", { className: "space-short" });
+    const tip = h("span", { className: "tip", id, role: "tooltip", hidden: true });
+    const outside = (event) => {
+      if (!info.contains(event.target)) show(false);
+    };
+    const show = (open) => {
+      tip.hidden = !open;
+      info.setAttribute("aria-expanded", open);
+      document[(open ? "add" : "remove") + "EventListener"]("pointerdown", outside);
+    };
+    const info = h("button", {
+      type: "button",
+      className: "info",
+      "aria-label": "Bytes ocupados",
+      "aria-expanded": "false",
+      "aria-describedby": id,
+      onclick: () => show(tip.hidden),
+      onblur: () => show(false),
+      onkeydown: (event) => {
+        if (event.key === "Escape") show(false);
+      }
+    }, "i");
+    const element = h("span", { className }, full, short, h("span", { className: "info-wrap" }, info, tip));
+    return {
+      element,
+      set(bytes) {
+        const percent3 = Math.ceil(bytes * 100 / CONFIG_LIMIT), fits = bytes <= CONFIG_LIMIT;
+        full.textContent = spaceUsed(percent3);
+        short.textContent = spaceShort(percent3);
+        tip.textContent = `${bytes} / ${CONFIG_LIMIT} bytes`;
+        element.classList.toggle("over-limit", !fits);
+        return fits;
+      }
+    };
+  }
+
   // web/src/dashboard-editor.js
   var BASE_DOMAINS = DASHBOARD_CONFIG.groups.flatMap((group) => group.domains);
   var cloneGroups = (groups) => groups.map((group) => ({ ...group, domains: [...group.domains] }));
@@ -1401,33 +1440,12 @@
       entitySection.append(entityContent);
       body.append(entitySection);
       const footer = h("div", { className: "editor-footer" });
-      const usage = h("span"), tip = h("span", { className: "tip", id: "config-size-tip", role: "tooltip", hidden: true });
-      const outside = (event) => {
-        if (!info.contains(event.target)) showTip(false);
-      };
-      const showTip = (open) => {
-        tip.hidden = !open;
-        info.setAttribute("aria-expanded", open);
-        document[(open ? "add" : "remove") + "EventListener"]("pointerdown", outside);
-      };
-      const info = h("button", {
-        type: "button",
-        className: "info",
-        "aria-label": "Bytes ocupados",
-        "aria-expanded": "false",
-        "aria-describedby": "config-size-tip",
-        onclick: () => showTip(tip.hidden),
-        onblur: () => showTip(false),
-        onkeydown: (event) => {
-          if (event.key === "Escape") showTip(false);
-        }
-      }, "i");
-      const size = h("span", { className: "editor-size" }, usage, h("span", { className: "info-wrap" }, info, tip));
+      const size = createSpaceUsed("editor-size", "config-size-tip");
       const save = h("button", { type: "button", className: "button primary" }, "Guardar cambios");
       const discard = h("button", { type: "button", className: "button secondary", disabled: !this.changed, onclick: () => this.onPreview?.(null) }, "Descartar");
       const reset = h("button", { type: "button", className: "button danger", disabled: !this.storage }, "Restablecer");
       const status = h("span", { className: "editor-status", "aria-live": "polite" });
-      footer.append(size, status, reset, discard, save);
+      footer.append(size.element, status, reset, discard, save);
       body.append(footer);
       details.append(body);
       const groupOf = (entity) => defaultGroup(entity, groups, esphomeGroups).id;
@@ -1460,11 +1478,8 @@
         return serializeDashboardConfig({ deviceName: name.value.trim(), subtitle: subtitle.value.trim(), showUnconfiguredEntities: show.checked, sparklines: sparklines.checked, groups: cloneGroups(groups), entities, sortingGroups: sgEdits, esphomeGroups }, this.entities);
       };
       const updateSize = () => {
-        const bytes = configBytes(buildConfig());
-        usage.textContent = spaceUsed(Math.ceil(bytes * 100 / CONFIG_LIMIT));
-        tip.textContent = bytes + " / " + CONFIG_LIMIT + " bytes";
-        size.classList.toggle("over-limit", bytes > CONFIG_LIMIT);
-        save.disabled = !this.storage || bytes > CONFIG_LIMIT;
+        const fits = size.set(configBytes(buildConfig()));
+        save.disabled = !this.storage || !fits;
       };
       const changed = () => {
         updateSize();
@@ -2073,6 +2088,7 @@
     let drag = null, dropped = false;
     const menu = createContextMenu(shell);
     const texts = createInlineTexts(() => refresh());
+    const space = createSpaceUsed("edit-space", "edit-space-tip");
     const status = h("span", { className: "edit-status", role: "status" });
     const undoButton = h("button", { type: "button", title: "Deshacer", "aria-label": "Deshacer", onclick: () => {
       typing = false;
@@ -2085,7 +2101,7 @@
       "div",
       { className: "edit-bar", role: "region", "aria-label": "Modo edición", hidden: true },
       icon("pencil"),
-      h("strong", null, "Modo edición"),
+      h("div", { className: "edit-title" }, h("strong", null, "Modo edición"), space.element),
       status,
       undoButton,
       discardButton,
@@ -2097,7 +2113,7 @@
       if (!active) return;
       const draft = serialize(app.getConfig()), bytes = configBytes(draft), busy = texts.editing || saving;
       const dirty = JSON.stringify(draft) !== JSON.stringify(serialize(app.getSavedConfig()));
-      const problem = !app.canSave() ? "Falta dashboard_storage: no se puede guardar" : bytes > CONFIG_LIMIT ? overLimit(bytes, CONFIG_LIMIT) : "";
+      const fits = space.set(bytes), problem = !app.canSave() ? "Falta dashboard_storage: no se puede guardar" : !fits ? overLimit(bytes, CONFIG_LIMIT) : "";
       status.textContent = message || problem;
       undoButton.disabled = !steps.length || busy;
       saveButton.disabled = !dirty || !!problem || busy;
@@ -2852,7 +2868,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.3"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.4"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));

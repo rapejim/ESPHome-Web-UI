@@ -104,7 +104,7 @@ async function main() {
     await page.locator(".section-head .inline-tool").first().click();
     await page.waitForTimeout(200);
     await shot(page, "edit-mode.png");
-    await page.locator(".edit-bar button:enabled").first().click();
+    await page.locator(".edit-bar > button:enabled").first().click();
     await openEditor(page);
     const editor = page.locator(".dashboard-editor");
     await editor.scrollIntoViewIfNeeded();

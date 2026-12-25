@@ -1,6 +1,7 @@
-import { CONFIG_LIMIT, DASHBOARD_CONFIG, FIXED_GROUPS, SIZES, configBytes, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
+import { DASHBOARD_CONFIG, FIXED_GROUPS, SIZES, configBytes, defaultGroup, isTopEntity, serializeDashboardConfig } from "./dashboard-config.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import { createSpaceUsed } from "./space-used.js";
 import * as T from "./i18n/index.js";
 
 // Domain chips: every domain of the default groups plus the ones in use.
@@ -113,19 +114,12 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       body.append(entitySection);
       // Footer: size and status on their own line, then the actions.
       const footer=h("div",{className:"editor-footer"});
-      // Space used as a percentage; the info button toggles a tooltip with
-      // the bytes and closes when it loses focus or on a tap elsewhere.
-      const usage=h("span"),tip=h("span",{className:"tip",id:"config-size-tip",role:"tooltip",hidden:true});
-      const outside=event=>{if(!info.contains(event.target))showTip(false);};
-      const showTip=open=>{tip.hidden=!open;info.setAttribute("aria-expanded",open);document[(open?"add":"remove")+"EventListener"]("pointerdown",outside);};
-      const info=h("button",{type:"button",className:"info","aria-label":T.bytesUsed,"aria-expanded":"false","aria-describedby":"config-size-tip",
-        onclick:()=>showTip(tip.hidden),onblur:()=>showTip(false),onkeydown:event=>{if(event.key==="Escape")showTip(false);}},"i");
-      const size=h("span",{className:"editor-size"},usage,h("span",{className:"info-wrap"},info,tip));
+      const size=createSpaceUsed("editor-size","config-size-tip");
       const save=h("button",{type:"button",className:"button primary"},T.save);
       const discard=h("button",{type:"button",className:"button secondary",disabled:!this.changed,onclick:()=>this.onPreview?.(null)},T.discard);
       const reset=h("button",{type:"button",className:"button danger",disabled:!this.storage},T.reset);
       const status=h("span",{className:"editor-status","aria-live":"polite"});
-      footer.append(size,status,reset,discard,save);body.append(footer);details.append(body);
+      footer.append(size.element,status,reset,discard,save);body.append(footer);details.append(body);
       // The group list offers the groups of the entity's domain and the one
       // ESPHome metadata gives it (Configuración, Diagnóstico, sorting_group); the effective group
       // is selected.
@@ -155,9 +149,8 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
         return serializeDashboardConfig({deviceName:name.value.trim(),subtitle:subtitle.value.trim(),showUnconfiguredEntities:show.checked,sparklines:sparklines.checked,groups:cloneGroups(groups),entities,sortingGroups:sgEdits,esphomeGroups},this.entities);
       };
       const updateSize=()=>{
-        const bytes=configBytes(buildConfig());
-        usage.textContent=T.spaceUsed(Math.ceil(bytes*100/CONFIG_LIMIT));tip.textContent=bytes+" / "+CONFIG_LIMIT+" bytes";
-        size.classList.toggle("over-limit",bytes>CONFIG_LIMIT);save.disabled=!this.storage||bytes>CONFIG_LIMIT;
+        const fits=size.set(configBytes(buildConfig()));
+        save.disabled=!this.storage||!fits;
       };
       // Every change is previewed on the dashboard; Descartar undoes it.
       const changed=()=>{updateSize();discard.disabled=false;this.onPreview?.(buildConfig());};

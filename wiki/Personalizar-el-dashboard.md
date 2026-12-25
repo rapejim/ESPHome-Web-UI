@@ -87,7 +87,7 @@ El tema claro u oscuro y la posición del botón de volver arriba no se guardan 
 
 ## Espacio disponible
 
-El ESP reserva 4 KB para la personalización, suficiente para ajustar entre 20 y 40 entidades. El pie del editor muestra el **Espacio usado** en porcentaje; el botón ⓘ indica los bytes exactos. Si llegas al límite, el editor no deja guardar.
+El ESP reserva 4 KB para la personalización, suficiente para ajustar entre 20 y 40 entidades. El pie del editor y la barra del modo edición muestran el **Espacio usado** en porcentaje; el botón ⓘ indica los bytes exactos. Si se supera el límite, no se puede guardar.
 
 Para recuperar espacio:
 

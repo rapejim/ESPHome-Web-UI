@@ -4,7 +4,7 @@ Cambios de cada versión de ESPHome Web UI, contados para quien la usa. Las vers
 
 *Each version includes a summary in English.*
 
-## [1.1.3]
+## [1.1.4]
 
 Ahora puedes organizar el panel directamente sobre él, sin pasar por el formulario de Ajustes.
 
@@ -12,7 +12,7 @@ Ahora puedes organizar el panel directamente sobre él, sin pasar por el formula
 
 - **Modo edición:** se abre con el lápiz de la barra superior. Arrastra tarjetas y grupos con el ratón o con el dedo, o usa el menú de cada tarjeta para moverla, cambiar su grupo o tamaño, ocultarla o ponerla en la barra superior. El ojo de cada tarjeta la oculta o la muestra. Mientras está activo, las tarjetas no envían órdenes.
 - **Nombres en el sitio:** edita ahí mismo los de tarjetas, grupos y dispositivo, y recupera el original cuando quieras.
-- **Deshacer paso a paso, Descartar y Guardar** en una barra propia. Nada se graba en el ESP hasta que guardas.
+- **Deshacer paso a paso, Descartar y Guardar** en una barra propia, que también indica el espacio usado en el ESP. Nada se graba en el ESP hasta que guardas.
 - **Copiar el nombre o el valor** de una entidad con clic derecho o pulsación larga.
 - Los grupos «Configuración», «Diagnóstico» y «Otras entidades» también se pueden renombrar y ordenar.
 - En la barra superior, los botones de la interfaz (editar, tema y conexión) van juntos y separados de las entidades.
@@ -23,11 +23,11 @@ Ahora puedes organizar el panel directamente sobre él, sin pasar por el formula
 
 ### Para actualizar
 
-No hay que cambiar el YAML y se conserva tu personalización. La interfaz pasa de unos 32 a unos 38 KB de memoria flash.
+No hay que cambiar el YAML y se conserva tu personalización. La interfaz pasa de unos 32 a unos 39 KB de memoria flash.
 
 ### 🇬🇧 In English
 
-New edit mode, opened with the pencil in the top bar: drag cards and groups, rename them in place, hide them or change their size, with step-by-step undo, discard and save. Right-click or press and hold a card to copy its name or value. The fixed groups can be renamed and sorted too. No YAML changes are needed and your customization is kept; the interface now takes about 38 KB of flash.
+New edit mode, opened with the pencil in the top bar: drag cards and groups, rename them in place, hide them or change their size, with step-by-step undo, discard and save. Right-click or press and hold a card to copy its name or value. The fixed groups can be renamed and sorted too. No YAML changes are needed and your customization is kept; the interface now takes about 39 KB of flash.
 
 ## [1.0.0]
 
@@ -52,5 +52,5 @@ Descarga `esphome-web-ui-v1.0.0.zip` y sigue la [Instalación rápida](https://g
 
 First stable version of ESPHome Web UI, a modern web interface that replaces ESPHome's `web_server` page and is served by the ESP32 itself. It supports the common ESPHome entities, adapts to any screen, can be customized from the browser, installs as an app and is available in Spanish and English. Download `esphome-web-ui-v1.0.0.zip` and follow the [Quick start](https://github.com/rapejim/ESPHome-Web-UI/wiki/Quick-start).
 
-[1.1.3]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.3
+[1.1.4]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.4
 [1.0.0]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.0.0

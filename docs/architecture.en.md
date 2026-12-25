@@ -69,7 +69,7 @@ Shared modules decouple interaction patterns from domains:
 - `log-panel.js`: log panel with a one-line summary, level filters (`data-hide` attribute, no lines rebuilt), pause and a 250-line limit, which also applies to lines held while paused.
 - `app-meta.js`: metadata to install the interface as an app, built in the browser: manifest as a `data:` URL with the device name, PNG icon drawn on a canvas from the `home` icon, `theme-color` following the theme and Apple tags. See [install-app.en.md](install-app.en.md).
 - `to-top.js`: floating "back to top" button, shown after scrolling 600 px down; it can be dragged to the left or right edge and the side is kept in `localStorage`.
-- `edit-mode.js`: edit mode of the dashboard and context menu of the tiles (see "Edit mode"). It uses `inline-text.js` (texts edited in place, with a pencil and restore), `context-menu.js` (accessible floating menu) and `clipboard.js` (copying, over HTTP too).
+- `edit-mode.js`: edit mode of the dashboard and context menu of the tiles (see "Edit mode"). It uses `inline-text.js` (texts edited in place, with a pencil and restore), `context-menu.js` (accessible floating menu) and `clipboard.js` (copying, over HTTP too). `space-used.js` is the indicator of the space used, shared with the editor.
 - `controls.js`: button, large toggle (`role="switch"`), slider with value/min/max bubbles, number field and numeric helpers.
 - `draft.js`: per-tile timers (`later`) and drafts (`hold`/`pick`) that keep what the user just sent on screen until the device confirms it.
 - `option-control.js`: accessible drop-down selector with chips.

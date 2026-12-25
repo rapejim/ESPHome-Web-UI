@@ -68,7 +68,7 @@ Todos los dominios se construyen con las mismas piezas:
 - `log-panel.js`: panel de registro con resumen de una línea, filtros por nivel (atributo `data-hide`, sin reconstruir líneas), pausa y límite de 250 líneas, también para las pendientes en pausa.
 - `app-meta.js`: metadatos para instalar la interfaz como app, creados en el navegador: manifiesto como URL `data:` con el nombre del dispositivo, icono PNG dibujado en canvas a partir del icono `home`, `theme-color` según el tema y etiquetas de Apple. Ver [instalar-app.md](instalar-app.md).
 - `to-top.js`: botón flotante «Volver arriba», visible tras bajar 600 px; se arrastra al borde izquierdo o derecho y el lado se guarda en `localStorage`.
-- `edit-mode.js`: modo edición del panel y menú contextual de las tarjetas (ver «Modo edición»). Usa `inline-text.js` (textos que se editan en el sitio, con lápiz y restaurar), `context-menu.js` (menú flotante accesible) y `clipboard.js` (copiar, también por HTTP).
+- `edit-mode.js`: modo edición del panel y menú contextual de las tarjetas (ver «Modo edición»). Usa `inline-text.js` (textos que se editan en el sitio, con lápiz y restaurar), `context-menu.js` (menú flotante accesible) y `clipboard.js` (copiar, también por HTTP). `space-used.js` es el indicador de espacio usado, compartido con el editor.
 - `controls.js`: botón, toggle grande (`role="switch"`), slider con burbujas de valor, mínimo y máximo, campo numérico y utilidades numéricas.
 - `option-control.js`: selector desplegable accesible con chips.
 - `draft.js`: temporizadores por tile (`later`) y borradores (`hold`/`pick`) que mantienen en pantalla lo que el usuario acaba de enviar hasta que el dispositivo lo confirma.

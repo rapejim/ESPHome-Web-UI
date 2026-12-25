@@ -87,7 +87,7 @@ The light or dark theme and the position of the back-to-top button are not saved
 
 ## Available space
 
-The ESP sets aside 4 KB for customizations, enough to adjust 20 to 40 entities. The editor footer shows the **Space used** as a percentage; the ⓘ button gives the exact bytes. At the limit, the editor does not let you save.
+The ESP sets aside 4 KB for customizations, enough to adjust 20 to 40 entities. The editor footer and the bar of the edit mode show the **Space used** as a percentage; the ⓘ button gives the exact bytes. Above the limit, you cannot save.
 
 To free up space:
 

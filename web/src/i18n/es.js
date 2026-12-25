@@ -84,6 +84,7 @@ export const name = "Nombre";
 export const domains = "Dominios";
 export const remove = "Eliminar";
 export const bytesUsed = "Bytes ocupados";
+export const spaceShort = (percent) => `Usado: ${percent} %`;
 export const spaceUsed = (percent) => `Espacio usado: ${percent} %`;
 export const save = "Guardar cambios";
 export const discard = "Descartar";
