@@ -4,7 +4,9 @@ Cambios de cada versión de ESPHome Web UI, contados para quien la usa. Las vers
 
 *Each version includes a summary in English.*
 
-## [1.1.4]
+## [1.1.4-beta.1]
+
+> **Versión beta.** Es para probar el modo edición antes de la versión definitiva. Si prefieres no arriesgar, quédate en la 1.0.0. Cuéntanos qué tal te va, bueno o malo, [abriendo una issue](https://github.com/rapejim/ESPHome-Web-UI/issues/new): indica la placa, el navegador y, si algo falla, los pasos para repetirlo.
 
 Ahora puedes organizar el panel directamente sobre él, sin pasar por el formulario de Ajustes.
 
@@ -25,7 +27,17 @@ Ahora puedes organizar el panel directamente sobre él, sin pasar por el formula
 
 No hay que cambiar el YAML y se conserva tu personalización. La interfaz pasa de unos 32 a unos 39 KB de memoria flash.
 
+### Qué nos ayuda que pruebes
+
+- Arrastrar tarjetas y grupos, sobre todo en móviles y tablets, y en Safari.
+- Renombrar, ocultar, guardar y recargar la página para comprobar que todo sigue igual.
+- Copiar un valor con clic derecho o pulsación larga.
+
+Para volver a la 1.0.0, instala su ZIP. Conserva la personalización, salvo los nombres y el orden de los grupos «Configuración», «Diagnóstico» y «Otras entidades», que esa versión no usa.
+
 ### 🇬🇧 In English
+
+**Beta version**, to try the edit mode before the final release. Please [open an issue](https://github.com/rapejim/ESPHome-Web-UI/issues/new) with your feedback, good or bad: board, browser and, if something fails, the steps to repeat it. To go back, install the 1.0.0 ZIP.
 
 New edit mode, opened with the pencil in the top bar: drag cards and groups, rename them in place, hide them or change their size, with step-by-step undo, discard and save. Right-click or press and hold a card to copy its name or value. The fixed groups can be renamed and sorted too. No YAML changes are needed and your customization is kept; the interface now takes about 39 KB of flash.
 
@@ -52,5 +64,5 @@ Descarga `esphome-web-ui-v1.0.0.zip` y sigue la [Instalación rápida](https://g
 
 First stable version of ESPHome Web UI, a modern web interface that replaces ESPHome's `web_server` page and is served by the ESP32 itself. It supports the common ESPHome entities, adapts to any screen, can be customized from the browser, installs as an app and is available in Spanish and English. Download `esphome-web-ui-v1.0.0.zip` and follow the [Quick start](https://github.com/rapejim/ESPHome-Web-UI/wiki/Quick-start).
 
-[1.1.4]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.4
+[1.1.4-beta.1]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.1.4-beta.1
 [1.0.0]: https://github.com/rapejim/ESPHome-Web-UI/releases/tag/v1.0.0

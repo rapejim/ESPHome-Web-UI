@@ -127,4 +127,6 @@ Un cambio incompatible en alguno de ellos sube la versión mayor. Una función n
 
 Para ensayar la publicación, usa un tag con sufijo, como `vX.Y.Z-rc.1`: se publica como versión preliminar y no aparece como la última. `node scripts/release.js` genera el ZIP y las notas en `build/` sin publicar nada.
 
+Para que otros prueben una función antes de integrarla, publica una beta desde la rama de su PR: usa `X.Y.Z-beta.N` como versión en `package.json` y en `CHANGELOG.md`, para que aparezca en el pie de la interfaz, y sube el tag `vX.Y.Z-beta.N` sobre el último commit de la rama. Antes de integrar la PR, quita el sufijo.
+
 En las PR, el CI comprueba el `CHANGELOG.md` y crea el ZIP. Release solo se ejecuta si la PR cambia `release.yml` o `scripts/release.js`: compila los ejemplos desde el ZIP, pero no publica.

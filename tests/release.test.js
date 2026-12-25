@@ -11,6 +11,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 test("the tag must match the version, with an optional pre-release suffix", () => {
   checkTag("v1.2.3", "1.2.3");
   checkTag("v1.2.3-rc.1", "1.2.3");
+  checkTag("v1.2.3-beta.1", "1.2.3-beta.1");
   for (const tag of ["1.2.3", "v1.2.4", "v1.2.30", "v1.2.3-", "v1.2.3-a b", "undefined"]) {
     assert.throws(() => checkTag(tag, "1.2.3"), /does not match/, tag);
   }
