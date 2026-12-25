@@ -1,0 +1,42 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { checkTag, releaseNotes, CONTENT } = require("../scripts/release.js");
+
+const root = path.join(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+test("the tag must match the version, with an optional pre-release suffix", () => {
+  checkTag("v1.2.3", "1.2.3");
+  checkTag("v1.2.3-rc.1", "1.2.3");
+  for (const tag of ["1.2.3", "v1.2.4", "v1.2.30", "v1.2.3-", "v1.2.3-a b", "undefined"]) {
+    assert.throws(() => checkTag(tag, "1.2.3"), /does not match/, tag);
+  }
+});
+
+test("the notes are the changelog section of the version", () => {
+  const changelog = "# Log\n\n## [1.1.0] - 2026-02-01\n\nNew.\n\n### Fixed\n\n- A\n\n## [1.0.0] - 2026-01-01\n\nFirst.\n";
+  assert.equal(releaseNotes(changelog, "1.1.0"), "New.\n\n### Fixed\n\n- A\n");
+  assert.equal(releaseNotes(changelog, "1.0.0"), "First.\n");
+  assert.throws(() => releaseNotes(changelog, "2.0.0"), /no section/);
+  assert.throws(() => releaseNotes("## [1.0.0]\n\n## [0.9.0]\nx", "1.0.0"), /empty/);
+});
+
+test("the changelog has notes for the current version", () => {
+  const { version } = JSON.parse(read("package.json"));
+  assert.ok(releaseNotes(read("CHANGELOG.md"), version));
+});
+
+test("the ZIP includes every local file the examples use", () => {
+  const packed = (file) => CONTENT.some((entry) => file === entry || file.startsWith(entry + "/"));
+  for (const example of ["examples/esp32-basic.yaml", "examples/esp32-c6-mini.yaml"]) {
+    assert.ok(packed(example));
+    for (const [, file] of read(example).matchAll(/(?:css|js)_include: "([^"]+)"/g)) {
+      const local = path.posix.join("examples", file);
+      assert.ok(packed(local) && fs.existsSync(path.join(root, local)), local);
+    }
+  }
+  assert.ok(packed("components/dashboard_storage/__init__.py"));
+});

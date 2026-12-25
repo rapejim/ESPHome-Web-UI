@@ -8,13 +8,7 @@ Necesitas una placa ESP32, un cable USB y ESPHome: el ESPHome Dashboard o el com
 
 ## 1. Descarga el proyecto
 
-Descarga el ZIP desde el botón **Code → Download ZIP** del [repositorio](https://github.com/rapejim/ESPHome-Web-UI) y descomprímelo, o clónalo con Git:
-
-```bash
-git clone https://github.com/rapejim/ESPHome-Web-UI.git
-```
-
-Para la interfaz solo hacen falta dos carpetas:
+Descarga `esphome-web-ui-vX.Y.Z.zip` de la [última versión](https://github.com/rapejim/ESPHome-Web-UI/releases/latest) y descomprímelo. Se crea la carpeta `esphome-web-ui/` con los ejemplos (`examples/`) y las dos carpetas que necesita la interfaz:
 
 | Carpeta | Para qué |
 | --- | --- |
@@ -49,7 +43,7 @@ Elige la forma en la que usas ESPHome.
 
 El Dashboard solo muestra los YAML que están directamente en su carpeta de configuración (`/config/esphome/` en Home Assistant), así que hay que copiar el proyecto dentro y ajustar las rutas del ejemplo.
 
-1. Copia el proyecto en `/config/esphome/esphome-web-ui/`, por ejemplo con los complementos File editor, Samba o Studio Code Server. Basta con las carpetas `web/dist/` y `components/`:
+1. Copia la carpeta `esphome-web-ui/` del ZIP dentro de `/config/esphome/`, por ejemplo con los complementos File editor, Samba o Studio Code Server. Basta con las carpetas `web/dist/` y `components/`:
 
    ```text
    /config/esphome/
@@ -83,7 +77,7 @@ El Dashboard solo muestra los YAML que están directamente en su carpeta de conf
 
 ### Con la línea de comandos
 
-Desde la carpeta raíz del proyecto, con la placa conectada por USB:
+Desde la carpeta `esphome-web-ui/`, con la placa conectada por USB:
 
 ```bash
 esphome run examples/esp32-basic.yaml

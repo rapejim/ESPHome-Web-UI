@@ -110,4 +110,19 @@ Spanish is the main language of the documentation. English documents are maintai
 
 ## Versioning
 
-The version is maintained in `package.json` following Semantic Versioning and the build inserts it into the footer. After changing it, run `npm run build`.
+The version is maintained in `package.json` following Semantic Versioning and the build inserts it into the footer. From 1.0.0 on, what installed devices rely on is considered stable:
+
+- The YAML keys of the `dashboard_storage` component.
+- The format of the configuration saved in NVS.
+- The `/dashboard-config` endpoint (methods, format and response codes).
+- The paths and names of the files in the ZIP that YAML files refer to: `components/`, `web/dist/ui.min.css` and `web/dist/ui.min.<language>.js`.
+
+An incompatible change to any of them raises the major version. A new feature raises the minor one and a fix, the patch. Internal code, CSS classes and the readable versions (`web/poc.*`) may change in any version.
+
+## Publishing a version
+
+1. In a PR, raise the version with `npm version X.Y.Z --no-git-tag-version`, run `npm run build` and add its section to `CHANGELOG.md`, written for users and with a summary in English. That section becomes the text of the release.
+2. Once merged, push the tag from `main`: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The [Release](../.github/workflows/release.yml) workflow runs the tests, creates the ZIP, compiles the examples from it and publishes the release.
+
+To rehearse the publication, use a tag with a suffix, such as `vX.Y.Z-rc.1`: it is published as a pre-release and does not show as the latest one. `node scripts/release.js` creates the ZIP and the notes in `build/` without publishing anything.

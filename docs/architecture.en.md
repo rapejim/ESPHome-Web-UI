@@ -4,7 +4,7 @@
 
 ## Purpose and scope
 
-This document describes the architecture implemented by the PoC after consolidation phases 1–6. It documents the current code, not a future design. The practical guide for adding a domain is [Adding a new domain](adding-domains.en.md).
+This document describes the implemented architecture. It documents the current code, not a future design. The practical guide for adding a domain is [Adding a new domain](adding-domains.en.md).
 
 ## Constraints and decisions
 
@@ -153,4 +153,3 @@ Entity settings are saved with one-letter keys (`v` visible, `l` title, `d` subt
 - Domain-specific implementation for every ESPHome domain and every platform capability.
 - HTTPS and custom authentication.
 - Home Assistant as a backend.
-- Stable release.

@@ -4,9 +4,9 @@ external_components:
       path: ../components
 
 esphome:
-  name: esphome-web-ui-poc
-  friendly_name: ESPHome Web UI PoC
-  comment: Minimal proof of concept for a fully local custom web interface
+  name: esphome-web-ui-demo
+  friendly_name: ESPHome Web UI
+  comment: ESPHome Web UI example for a classic ESP32 DevKit
 
 esp32:
   board: esp32dev

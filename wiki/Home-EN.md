@@ -32,7 +32,7 @@ Do you see the warning that the device does not have the `dashboard_storage` com
 
 ## Project status
 
-The project is heading towards its first stable release (1.0). It runs on real ESP32 boards and is tested automatically on every change. The installed version is shown in the footer of the interface.
+[Version 1.0](https://github.com/rapejim/ESPHome-Web-UI/releases) is the first stable one. It runs on real ESP32 boards and is tested automatically on every change. The installed version is shown in the footer of the interface.
 
 If you find a bug or have an idea, [open an issue](https://github.com/rapejim/ESPHome-Web-UI/issues).
 
