@@ -106,7 +106,7 @@ Permite mover, ocultar, cambiar de tamaño y renombrar sobre el propio panel. No
 - Tras dibujar cada tarjeta, grupo o cabecera, la aplicación llama a `decorateTile()`, `decorateGroup()` o `decorateHeader()`, que añaden o quitan los controles de edición. Los hijos de la tarjeta quedan `inert`, así que no envían órdenes.
 - El arrastre usa eventos de puntero escuchados en `document`: mover el elemento en el DOM anularía `setPointerCapture`. Mientras dura (`dragging`), `_renderEntity()` actualiza los valores pero no recoloca nada.
 - El orden se guarda solo hasta la última tarjeta que lo necesita. Las tarjetas sin orden siguen el de llegada desde el dispositivo.
-- «Deshacer» guarda la configuración anterior al último cambio. Un cambio hecho desde el editor lo invalida (`sync()`).
+- «Deshacer» guarda el borrador anterior a cada cambio desde que se entró en el modo. `sync()` detecta los cambios hechos desde el editor: varios seguidos cuentan como un paso. Plegar el editor no descarta el borrador mientras el modo está activo.
 - Safari en iOS no emite `contextmenu`: una pulsación larga abre el menú. `navigator.clipboard` solo existe con HTTPS o en localhost, y por HTTP se usa `execCommand("copy")`.
 
 ### 6. Presentación — `web/styles/`

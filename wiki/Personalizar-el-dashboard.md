@@ -23,7 +23,7 @@ Pulsa el **lápiz** de la barra superior. Aparece una barra ámbar arriba y, mie
 
 En la barra ámbar:
 
-- **Deshacer** revierte el último cambio (un solo paso).
+- **Deshacer** revierte los cambios uno a uno, del último al primero.
 - **Descartar** revierte todos y sale. Si no has cambiado nada, el botón dice **Salir**.
 - **Guardar** los graba en el ESP y sale.
 
@@ -79,7 +79,7 @@ Despliega **Grupos** para organizarlos:
 ## Guardar, descartar y restablecer
 
 - **Guardar cambios** los graba en el ESP. Se conservan al reiniciar, al quitar la corriente y al actualizar el firmware, y son los mismos desde cualquier navegador o móvil.
-- **Descartar** (o cerrar el editor sin guardar) vuelve a lo último guardado.
+- **Descartar** (o cerrar el editor sin guardar) vuelve a lo último guardado. En el modo edición, plegar el editor no descarta nada: se decide en la barra superior.
 - **Restablecer** borra toda la personalización y vuelve a la configuración de fábrica: la que trae el firmware, con los grupos y el orden del YAML si los tienes. Pide confirmación.
 
 El tema claro u oscuro y la posición del botón de volver arriba no se guardan en el ESP sino en cada navegador.

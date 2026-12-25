@@ -268,6 +268,75 @@ test("groups are dragged with the mouse, moved with the arrows and show in the e
   expect(log.errors).toEqual([]);
 });
 
+test("undo goes back one change at a time", async ({ page }) => {
+  const log = await openDashboard(page);
+  const undo = barButton(page, "Deshacer"), title = page.locator(".topbar h1");
+  const heading = group(page, "readings").locator("h2"), name = tile(page, "sensor/Consumo").locator(".tile-name");
+  await enter(page);
+  await rename(group(page, "readings").locator(".section-head"), "Ambiente");
+  // Several letters in the editor are one step.
+  await page.getByText("Configurar dashboard").click();
+  await page.getByLabel("Nombre del panel").fill("");
+  await page.getByLabel("Nombre del panel").pressSequentially("Casa");
+  await expect(title).toHaveText("Casa");
+  await rename(tile(page, "sensor/Consumo"), "Energía");
+  await rename(group(page, "readings").locator(".section-head"), "Clima");
+  await expect(heading).toHaveText("Clima");
+  // An entity update is not a change.
+  await page.evaluate(() => fetch("/number/Brillo%20pantalla/set?value=70", { method: "POST" }));
+  await expect(tile(page, "number/Brillo pantalla").locator("output")).toHaveText("70 %");
+  await undo.click();
+  await expect(heading).toHaveText("Ambiente");
+  await expect(name).toHaveText("Energía");
+  await undo.click();
+  await expect(name).toHaveText("Consumo");
+  await expect(title).toHaveText("Casa");
+  await undo.click();
+  await expect(title).toHaveText("Dispositivo demo");
+  await expect(heading).toHaveText("Ambiente");
+  await undo.click();
+  await expect(heading).toHaveText("Sensores");
+  await expect(undo).toBeDisabled();
+  await expect(barButton(page, "Guardar")).toBeDisabled();
+  await expect(barButton(page, "Salir")).toBeEnabled();
+  expect(log.saves).toEqual([]);
+  expect(log.errors).toEqual([]);
+});
+
+test("closing the editor keeps the changes of the edit mode", async ({ page }) => {
+  const log = await openDashboard(page);
+  const summary = page.getByText("Configurar dashboard"), editor = page.locator("details.dashboard-editor");
+  const toggleEditor = async (open) => {
+    await summary.click();
+    await expect(editor).toHaveJSProperty("open", open);
+    // The toggle event arrives after the click.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  };
+  await enter(page);
+  await rename(group(page, "readings").locator(".section-head"), "Ambiente");
+  await toggleEditor(true);
+  await toggleEditor(false);
+  await expect(group(page, "readings").locator("h2")).toHaveText("Ambiente");
+  await expect(barButton(page, "Deshacer")).toBeEnabled();
+  // Changes made in the editor belong to the same draft.
+  await toggleEditor(true);
+  await page.getByLabel("Nombre del panel").fill("Casa");
+  await toggleEditor(false);
+  await expect(page.locator(".topbar h1")).toHaveText("Casa");
+  await expect(group(page, "readings").locator("h2")).toHaveText("Ambiente");
+  await barButton(page, "Descartar").click();
+  await expect(page.locator(".topbar h1")).toHaveText("Dispositivo demo");
+  await expect(group(page, "readings").locator("h2")).toHaveText("Sensores");
+  // Outside the mode, closing the editor still drops its preview.
+  await toggleEditor(true);
+  await page.getByLabel("Nombre del panel").fill("Casa");
+  await expect(page.locator(".topbar h1")).toHaveText("Casa");
+  await toggleEditor(false);
+  await expect(page.locator(".topbar h1")).toHaveText("Dispositivo demo");
+  expect(log.saves).toEqual([]);
+  expect(log.errors).toEqual([]);
+});
+
 test("outside the edit mode the menu copies the name and value of a tile", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const log = await openDashboard(page);

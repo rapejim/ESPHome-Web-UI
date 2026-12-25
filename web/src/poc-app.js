@@ -73,6 +73,7 @@ class ESPHomeWebUI extends HTMLElement {
       getEntity: (id) => this._registry.get(id),
       getEntities: () => this._registry.getAll(),
       getConfig: () => this._config(),
+      getDraft: () => this._dashboardConfig,
       getSavedConfig: () => this._savedConfig,
       canSave: () => this._storageAvailable,
       preview: (config) => { this._previewDashboardConfig(config); if (config) this._renderEditor(); },

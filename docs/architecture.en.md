@@ -105,7 +105,7 @@ Moves, hides, resizes and renames on the dashboard itself. It keeps no configura
 - After drawing each tile, group or header, the application calls `decorateTile()`, `decorateGroup()` or `decorateHeader()`, which add or remove the edit controls. The children of the tile are `inert`, so they send no commands.
 - Dragging uses pointer events listened to on `document`: moving the element in the DOM would cancel `setPointerCapture`. While it lasts (`dragging`), `_renderEntity()` updates values but does not reposition anything.
 - The order is saved only up to the last tile that needs one. Tiles without an order follow the one in which the device sent them.
-- "Undo" keeps the configuration before the last change. A change made in the editor invalidates it (`sync()`).
+- "Undo" keeps the draft before each change since the mode was entered. `sync()` detects the changes made in the editor: a run of them counts as one step. Closing the editor does not drop the draft while the mode is on.
 - Safari on iOS sends no `contextmenu`: a long press opens the menu. `navigator.clipboard` only exists over HTTPS or on localhost; over HTTP, `execCommand("copy")` is used.
 
 ### 6. Presentation — `web/styles/`

@@ -1,6 +1,6 @@
 // Edit mode of the dashboard: tiles and groups are moved, hidden, resized and
 // renamed on the page itself. While it is on, tiles do not send commands and a
-// bar on top offers undo (one step), discard and save. Every change goes
+// bar on top offers undo (step by step), discard and save. Every change goes
 // through the preview of the application, the same draft the editor uses, so
 // nothing reaches the device until it is saved.
 //
@@ -20,13 +20,15 @@ const LONG_PRESS = 500; // ms
 const NO_ORDER = 1000; // order of an entity without one
 
 // app: { shell, sections, bar, getEntity(id), getEntities(), getConfig(),
-// getSavedConfig(), canSave(), preview(config | null), refresh(), save(config),
+// getDraft() (as last previewed, saved or loaded), getSavedConfig(), canSave(), preview(config | null), refresh(), save(config),
 // onEnter() }
 function createEditMode(app) {
   const { shell, sections, bar } = app;
   let active = false, saving = false, own = false;
-  // Configuration before the last change.
-  let undo = null;
+  // Drafts before each change since the mode was entered, oldest first; the
+  // draft shown; and whether the last step is of the editor, where each letter
+  // is a change: a run of them is a single step.
+  let steps = [], shown = null, typing = false;
   // Tile or group being dragged, and whether its release must not be a click.
   let drag = null, dropped = false;
   const menu = createContextMenu(shell);
@@ -34,7 +36,7 @@ function createEditMode(app) {
 
   // ---- Bar and changes ----
   const status = h("span", { className: "edit-status", role: "status" });
-  const undoButton = h("button", { type: "button", title: T.undo, "aria-label": T.undo, onclick: () => { const config = undo; commit(config); undo = null; refresh(); } }, icon("undo"), h("span", null, T.undo));
+  const undoButton = h("button", { type: "button", title: T.undo, "aria-label": T.undo, onclick: () => { typing = false; commit(steps.pop()); refresh(); } }, icon("undo"), h("span", null, T.undo));
   const discardButton = h("button", { type: "button", onclick: () => leave() });
   const saveButton = h("button", { type: "button", onclick: () => save() }, T.saveShort);
   const toolbar = h("div", { className: "edit-bar", role: "region", "aria-label": T.editMode, hidden: true },
@@ -49,18 +51,36 @@ function createEditMode(app) {
     const dirty = JSON.stringify(draft) !== JSON.stringify(serialize(app.getSavedConfig()));
     const problem = !app.canSave() ? T.noStorageShort : bytes > CONFIG_LIMIT ? T.overLimit(bytes, CONFIG_LIMIT) : "";
     status.textContent = message || problem;
-    undoButton.disabled = !undo || busy;
+    undoButton.disabled = !steps.length || busy;
     saveButton.disabled = !dirty || !!problem || busy;
     discardButton.disabled = saving;
     discardButton.textContent = dirty ? T.discard : T.exit;
   }
 
-  // Shows a configuration as the draft.
-  function commit(config) {
+  // Shows a serialized configuration as the draft.
+  function commit(draft) {
     own = true;
-    try { app.preview(serialize(config)); } finally { own = false; }
+    try { app.preview(draft); } finally { own = false; shown = app.getDraft(); }
   }
-  function change(config) { undo = app.getConfig(); commit(config); refresh(); }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function change(config) {
+    const before = serialize(app.getConfig()), draft = serialize(config);
+    if (!same(before, draft)) { steps.push(before); typing = false; }
+    commit(draft);
+    refresh();
+  }
+  // The draft may have changed in the editor: that is one more step to undo.
+  function track() {
+    const draft = app.getDraft();
+    if (draft === shown) return;
+    const before = serialize(shown);
+    shown = draft;
+    if (same(before, serialize(draft))) return;
+    // Discarded in the editor, or loaded from the device.
+    if (draft === app.getSavedConfig()) { steps = []; typing = false; return; }
+    if (!typing) steps.push(before);
+    typing = true;
+  }
   function changeEntities(patches) {
     const config = app.getConfig(), entities = { ...config.entities };
     for (const [id, patch] of Object.entries(patches)) entities[id] = { ...entities[id], ...patch };
@@ -96,7 +116,9 @@ function createEditMode(app) {
     menu.close();
     texts.close();
     active = on;
-    undo = null;
+    steps = [];
+    typing = false;
+    shown = app.getDraft();
     if (on) app.onEnter();
     shell.toggleAttribute("data-editing", on);
     button.setAttribute("aria-pressed", String(on));
@@ -400,9 +422,8 @@ function createEditMode(app) {
     get active() { return active; },
     // Tiles and groups must stay where they are while one is dragged.
     get dragging() { return !!drag?.moved; },
-    // The configuration, the entities or the storage changed elsewhere: the
-    // step to undo no longer applies.
-    sync() { if (own || saving) return; undo = null; refresh(); },
+    // The configuration, the entities or the storage changed elsewhere.
+    sync() { if (own || saving || !active) return; track(); refresh(); },
     bind() { for (const type in documentEvents) document.addEventListener(type, documentEvents[type]); },
     dispose() { endPress(); cancelDrag(); menu.close(); for (const type in documentEvents) document.removeEventListener(type, documentEvents[type]); },
   };

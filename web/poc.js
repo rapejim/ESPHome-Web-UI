@@ -1330,7 +1330,7 @@
       const wasOpen = [...this.querySelectorAll("details")].map((d) => d.open);
       const details = h("details", { className: "dashboard-editor", open: !!wasOpen[0] });
       details.addEventListener("toggle", () => {
-        if (!details.open && !discard.disabled) this.onPreview?.(null);
+        if (!details.open && !discard.disabled && !this.closest("[data-editing]")) this.onPreview?.(null);
       });
       details.append(h("summary", null, icon("tune"), " Configurar dashboard"));
       const body = h("div", { className: "editor-body" });
@@ -2058,15 +2058,14 @@
   function createEditMode(app) {
     const { shell, sections, bar } = app;
     let active = false, saving = false, own = false;
-    let undo = null;
+    let steps = [], shown = null, typing = false;
     let drag = null, dropped = false;
     const menu = createContextMenu(shell);
     const texts = createInlineTexts(() => refresh());
     const status = h("span", { className: "edit-status", role: "status" });
     const undoButton = h("button", { type: "button", title: "Deshacer", "aria-label": "Deshacer", onclick: () => {
-      const config = undo;
-      commit(config);
-      undo = null;
+      typing = false;
+      commit(steps.pop());
       refresh();
     } }, icon("undo"), h("span", null, "Deshacer"));
     const discardButton = h("button", { type: "button", onclick: () => leave() });
@@ -2089,23 +2088,43 @@
       const dirty = JSON.stringify(draft) !== JSON.stringify(serialize(app.getSavedConfig()));
       const problem = !app.canSave() ? "Falta dashboard_storage: no se puede guardar" : bytes > CONFIG_LIMIT ? overLimit(bytes, CONFIG_LIMIT) : "";
       status.textContent = message || problem;
-      undoButton.disabled = !undo || busy;
+      undoButton.disabled = !steps.length || busy;
       saveButton.disabled = !dirty || !!problem || busy;
       discardButton.disabled = saving;
       discardButton.textContent = dirty ? "Descartar" : "Salir";
     }
-    function commit(config) {
+    function commit(draft) {
       own = true;
       try {
-        app.preview(serialize(config));
+        app.preview(draft);
       } finally {
         own = false;
+        shown = app.getDraft();
       }
     }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     function change(config) {
-      undo = app.getConfig();
-      commit(config);
+      const before = serialize(app.getConfig()), draft = serialize(config);
+      if (!same(before, draft)) {
+        steps.push(before);
+        typing = false;
+      }
+      commit(draft);
       refresh();
+    }
+    function track() {
+      const draft = app.getDraft();
+      if (draft === shown) return;
+      const before = serialize(shown);
+      shown = draft;
+      if (same(before, serialize(draft))) return;
+      if (draft === app.getSavedConfig()) {
+        steps = [];
+        typing = false;
+        return;
+      }
+      if (!typing) steps.push(before);
+      typing = true;
     }
     function changeEntities(patches) {
       const config = app.getConfig(), entities = { ...config.entities };
@@ -2145,7 +2164,9 @@
       menu.close();
       texts.close();
       active = on;
-      undo = null;
+      steps = [];
+      typing = false;
+      shown = app.getDraft();
       if (on) app.onEnter();
       shell.toggleAttribute("data-editing", on);
       button2.setAttribute("aria-pressed", String(on));
@@ -2197,8 +2218,8 @@
     }
     function openCopyMenu(id, x, y) {
       const { domain, state, attributes = {} } = app.getEntity(id), { label: label2 } = viewOf(id), tile = cardOf(id)?._tile;
-      const shown = tile?.num?.textContent;
-      const value = domain === "button" ? "" : !tile ? barItem(id)?.textContent : shown && shown !== "—" ? `${shown} ${tile.unit.textContent}`.trim() : tile.state.textContent || [state, attributes.unit_of_measurement].filter((part) => part != null).join(" ");
+      const shown2 = tile?.num?.textContent;
+      const value = domain === "button" ? "" : !tile ? barItem(id)?.textContent : shown2 && shown2 !== "—" ? `${shown2} ${tile.unit.textContent}`.trim() : tile.state.textContent || [state, attributes.unit_of_measurement].filter((part) => part != null).join(" ");
       const copy = (name, text3) => menuItem(name, async (event) => {
         const item = event.currentTarget;
         item.textContent = await copyText(text3) ? "✓ Copiado" : "No se pudo copiar";
@@ -2473,11 +2494,10 @@
       get dragging() {
         return !!drag?.moved;
       },
-      // The configuration, the entities or the storage changed elsewhere: the
-      // step to undo no longer applies.
+      // The configuration, the entities or the storage changed elsewhere.
       sync() {
-        if (own || saving) return;
-        undo = null;
+        if (own || saving || !active) return;
+        track();
         refresh();
       },
       bind() {
@@ -2807,7 +2827,7 @@
           // Docked and open from the start on wide screens.
           log.panel
         ),
-        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.0"), " · Sin servicios externos"),
+        h("footer", null, "ESPHome Web UI · ", h("span", { id: "app-version" }, "v1.1.1"), " · Sin servicios externos"),
         // Floating "back to top" button, shown once the page has scrolled.
         (this._toTop = createToTop(storage())).button
       ));
@@ -2818,6 +2838,7 @@
         getEntity: (id) => this._registry.get(id),
         getEntities: () => this._registry.getAll(),
         getConfig: () => this._config(),
+        getDraft: () => this._dashboardConfig,
         getSavedConfig: () => this._savedConfig,
         canSave: () => this._storageAvailable,
         preview: (config) => {

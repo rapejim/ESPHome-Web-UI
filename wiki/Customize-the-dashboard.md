@@ -23,7 +23,7 @@ Click the **pencil** in the top bar. An amber bar appears at the top and, while 
 
 On the amber bar:
 
-- **Undo** reverts the last change (one step only).
+- **Undo** reverts the changes one by one, from the last to the first.
 - **Discard** reverts them all and leaves. If you changed nothing, the button says **Exit**.
 - **Save** writes them to the ESP and leaves.
 
@@ -79,7 +79,7 @@ Expand **Groups** to organise them:
 ## Save, discard and reset
 
 - **Save changes** writes them to the ESP. They survive restarts, power cuts and firmware updates, and they are the same from any browser or phone.
-- **Discard** (or closing the editor without saving) goes back to what was last saved.
+- **Discard** (or closing the editor without saving) goes back to what was last saved. In the edit mode, closing the editor discards nothing: you decide in the bar at the top.
 - **Reset** removes every customization and goes back to the factory configuration: the one in the firmware, with the YAML groups and order if you have them. It asks for confirmation.
 
 The light or dark theme and the position of the back-to-top button are not saved on the ESP but in each browser.

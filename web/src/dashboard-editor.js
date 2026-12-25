@@ -53,8 +53,9 @@ const BASE_DOMAINS=DASHBOARD_CONFIG.groups.flatMap((group)=>group.domains);
       // Re-rendering (new entities, saves, discards) keeps open what was open.
       const wasOpen=[...this.querySelectorAll("details")].map(d=>d.open);
       const details=h("details",{className:"dashboard-editor",open:!!wasOpen[0]});
-      // Closing the editor without saving drops the preview.
-      details.addEventListener("toggle",()=>{if(!details.open&&!discard.disabled)this.onPreview?.(null);});
+      // Closing the editor without saving drops the preview, except in the
+      // edit mode: there it is the draft of the mode, which has its own bar.
+      details.addEventListener("toggle",()=>{if(!details.open&&!discard.disabled&&!this.closest("[data-editing]"))this.onPreview?.(null);});
       details.append(h("summary",null,icon("tune")," "+T.configure));
       const body=h("div",{className:"editor-body"});
       body.append(this.storage?h("p",{className:"editor-help"},T.editorHelp):h("div",{className:"editor-warning",role:"note"},
