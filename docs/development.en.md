@@ -126,3 +126,5 @@ An incompatible change to any of them raises the major version. A new feature ra
 3. The [Release](../.github/workflows/release.yml) workflow runs the tests, creates the ZIP, compiles the examples from it and publishes the release.
 
 To rehearse the publication, use a tag with a suffix, such as `vX.Y.Z-rc.1`: it is published as a pre-release and does not show as the latest one. `node scripts/release.js` creates the ZIP and the notes in `build/` without publishing anything.
+
+In PRs, CI checks `CHANGELOG.md` and creates the ZIP. Release only runs if the PR changes `release.yml` or `scripts/release.js`: it compiles the examples from the ZIP, but does not publish.

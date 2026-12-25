@@ -3,8 +3,9 @@ name: Release
 # Publishes a GitHub release with the installation ZIP when a v* tag is pushed.
 # The tag must match the version in package.json, and CHANGELOG.md must have a
 # section for it. A tag with a suffix (v1.2.3-rc.1) publishes a pre-release.
-# On pull requests that touch the release files, and when run by hand, it does
-# everything except publishing and leaves the ZIP as an artifact.
+# On pull requests that change this workflow or its script, and when run by hand,
+# it does everything except publishing and leaves the ZIP as an artifact. Other
+# pull requests check the changelog and create the ZIP in the CI workflow.
 
 on:
   push:
@@ -16,7 +17,6 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - "scripts/release.js"
-      - "CHANGELOG.md"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,8 @@ permissions:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  # A new commit replaces the run of its pull request, never that of a tag.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   package:

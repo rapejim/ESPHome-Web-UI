@@ -269,6 +269,9 @@ jobs:
       - name: Check frontend size budget
         run: npm run size:check
 
+      - name: Check that the release ZIP and notes can be created
+        run: node scripts/release.js
+
       - name: Check JavaScript syntax
         if: ${{ hashFiles('web/**/*.js') != '' }}
         shell: bash
