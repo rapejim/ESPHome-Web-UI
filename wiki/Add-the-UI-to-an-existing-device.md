@@ -63,7 +63,7 @@ esp32:
       CONFIG_HTTPD_MAX_REQ_HDR_LEN: "4096"
 ```
 
-Over HTTPS, Chrome and Edge send more headers and the proxy adds its own; without this setting the ESP answers with error 431. It only uses extra memory when long headers arrive, and frees it after each request.
+Over HTTPS, Chrome and Edge send more headers and the proxy adds its own; without this setting the ESP answers with error 431. The full setup is in [[HTTPS access with a reverse proxy]]. It only uses extra memory when long headers arrive, and frees it after each request.
 
 ### Do not add `local: true`
 

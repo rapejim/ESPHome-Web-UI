@@ -71,7 +71,7 @@ Has llegado al límite de 4 KB de personalización. El pie del editor muestra el
 
 ## No se puede instalar como app
 
-Chrome y Edge solo instalan apps desde HTTPS. Por HTTP (`http://192.168.x.x`) no ofrecen la instalación o muestran el error `not-from-secure-origin`. Las soluciones están en [Instalar la interfaz como app](https://github.com/rapejim/ESPHome-Web-UI/blob/main/docs/instalar-app.md): Safari en iPhone, iPad y Mac, un ajuste de Chrome y Edge, o un proxy con HTTPS.
+Chrome y Edge solo instalan apps desde HTTPS. Por HTTP (`http://192.168.x.x`) no ofrecen la instalación o muestran el error `not-from-secure-origin`. Las soluciones están en [[Instalar como app]]: Safari en iPhone, iPad y Mac, un ajuste de Chrome y Edge, o un proxy con HTTPS.
 
 ## Pide la contraseña cada vez
 
